@@ -8,6 +8,42 @@
       "all": "Alle Anbieter",
       "showOffers": "Angebote ansehen"
     },
+    "greeting": {
+      "label": "Ihre Buchungen und Schlüssel",
+      "hello": "Guten Tag",
+      "helloName": "Guten Tag, {name}",
+      "loading": "Wird geladen …",
+      "nextBooking": {
+        "title": "Nächste Buchung",
+        "link": "Buchung ansehen",
+        "none": "Keine anstehende Buchung.",
+        "all": "Meine Buchungen"
+      },
+      "key": {
+        "title": "Mobile Key",
+        "readyTitle": "Zutritt für {day} ist bereit.",
+        "readyText": "Türen öffnen Sie ab {time} Uhr direkt am Gerät.",
+        "activeTitle": "Ihr Zutritt ist jetzt aktiv.",
+        "activeText": "Türen öffnen Sie bis {time} Uhr direkt am Gerät.",
+        "none": "Kein anstehender Zutritt.",
+        "link": "Schlüssel ansehen"
+      },
+      "favorites": {
+        "title": "Favoriten",
+        "count": "Keine gemerkten Angebote | {count} gemerktes Angebot | {count} gemerkte Angebote",
+        "link": "Favoriten ansehen"
+      }
+    },
+    "nearby": {
+      "title": "In Ihrer Nähe",
+      "count": "Kein Angebot mit Standort | {count} Angebot mit Standort | {count} Angebote mit Standort",
+      "countNearby": "Kein Angebot im Umkreis von {radius} km | {count} Angebot im Umkreis von {radius} km | {count} Angebote im Umkreis von {radius} km",
+      "useLocation": "Mein Standort",
+      "noneNearby": "Im Umkreis von {radius} km gibt es keine Angebote, die Karte zeigt alle.",
+      "locationUnavailable": "Ihr Standort ist nicht verfügbar, die Karte zeigt alle Angebote.",
+      "openSearch": "Karte in der Suche öffnen",
+      "hint": "Ein Klick auf einen Pin zeigt das Angebot. Filter und Liste gibt es auf der Suchseite."
+    },
     "howItWorks": {
       "title": "So funktioniert das Buchen",
       "steps": {
@@ -523,6 +559,10 @@
     "noEvents": "Keine Veranstaltungen gefunden",
     "noEvent": "Keine Veranstaltung gefunden",
     "participationLink": "Teilnahme-Link",
+    "contactPerson": "Kontaktperson:",
+    "speakers": "Referent:innen",
+    "program": "Programm",
+    "programTime": "{time} Uhr",
     "format": {
       "label": "Format",
       "presence": "Präsenz",
@@ -555,6 +595,7 @@
     "viewBookingOptions": "Buchungsoptionen ansehen",
     "book": "Buchen",
     "unavailable": "Nicht verfügbar",
+    "availabilityUnchecked": "Nicht geprüft",
     "viewAll": "Alles ansehen",
     "descriptionTitle": "Beschreibung von {title}",
     "moreInfo": "Weitere Informationen",
@@ -619,6 +660,8 @@
     "eventsSection": "Veranstaltungen",
     "customFieldsBookablesOnly": "Gilt für Buchungsobjekte.",
     "fittingResults": "{count} passendes Ergebnis | {count} passende Ergebnisse",
+    "uncheckedResults": "{count} nicht geprüft | {count} nicht geprüft",
+    "availabilityUnchecked": "Verfügbarkeit im Zeitraum nicht geprüft",
     "provider": "Anbieter"
   },
 
@@ -891,6 +934,8 @@
       "sectionPeriod": "Zeitraum",
       "sectionContact": "Kontakt",
       "sectionPayment": "Zahlung",
+      "showCancellationTerms": "Anzeigen",
+      "hideCancellationTerms": "Ausblenden",
       "dateLabel": "Datum",
       "bookingLabel": "Buchung",
       "addonsLabel": "Zusatzobjekte",
@@ -914,7 +959,7 @@
     "manualApproval": {
       "bannerTitle": "Manuelle Freigabe erforderlich",
       "bannerDescription": "Für dieses Buchungsobjekt prüft der Anbieter Ihre Anfrage, bevor die Buchung bestätigt wird. Sie erhalten eine Rückmeldung per E-Mail.",
-      "submitHint": "Mit dem Absenden senden Sie eine unverbindliche Buchungsanfrage. Die Buchung wird erst nach Freigabe durch den Anbieter verbindlich."
+      "submitHint": "Mit dem Absenden stellen Sie eine verbindliche Buchungsanfrage. Diese muss durch den Anbieter geprüft und freigegeben werden."
     },
     "steps": {
       "periodTitle": "Zeitraum & Extras auswählen",
@@ -1758,6 +1803,7 @@
     "inMapViewCount": "keine Angebote | {count} Angebot | {count} Angebote",
     "listView": "Listenansicht",
     "mapView": "Kartenansicht",
+    "viewSwitch": "Ansicht wählen",
     "atThisLocation": "Ergebnisse an diesem Standort:",
     "clickToOpen": "Klicken Sie, um die Auswahl zu öffnen",
     "clickToSeeAll": "Klicken Sie, um alle anzusehen",
@@ -1780,7 +1826,7 @@
     "flatRate": "Pauschalpreis",
     "information": "Preisinformationen",
     "allInclVat": "(Alle Preise inklusive Mehrwertsteuer.)",
-    "inclVat": "(inkl. MwSt.)",
+    "inclVat": "(inkl.\u00a0MwSt.)",
     "vat": "MwSt.",
     "total": "Gesamt",
     "duration": "Dauer",
