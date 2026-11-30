@@ -12,6 +12,7 @@ import PriceSummaryBar from "~/components/checkout/PriceSummaryBar.vue";
 import { sortedRefundTiers } from "~/utils/cancellationRefundTiers.js";
 import CheckoutContactStep from "~/components/checkout/CheckoutContactStep.vue";
 import { isBusinessContact } from "~/utils/businessBooking.js";
+import { rightOfWithdrawalUrlOf } from "~/utils/bookingWithdrawal.js";
 import CheckoutCustomFields from "~/components/checkout/CheckoutCustomFields.vue";
 import CheckoutPaymentStep from "~/components/checkout/CheckoutPaymentStep.vue";
 import CheckoutReviewStep from "~/components/checkout/CheckoutReviewStep.vue";
@@ -699,6 +700,12 @@ const cancellationRefundTiers = computed(() =>
   Number(summary.value?.total ?? 0) > 0.005
     ? sortedRefundTiers(leadBookable.value?.cancellationRefundTiers)
     : [],
+);
+
+// The withdrawal terms show for every booking; the tenant's right of
+// withdrawal is linked where it has filed one.
+const rightOfWithdrawalUrl = computed(() =>
+  rightOfWithdrawalUrlOf(tenant.value),
 );
 
 const needsPaymentSelectionStep = computed(
@@ -3137,6 +3144,7 @@ function onReviewEdit(section) {
               :show-payment-summary="showPaymentSummary"
               :can-edit-payment="needsPaymentSelectionStep"
               :cancellation-refund-tiers="cancellationRefundTiers"
+              :right-of-withdrawal-url="rightOfWithdrawalUrl"
               :amounts="amounts"
               :lead-bookable-id="bookableID"
               :enable-coupons="couponsEnabled"
