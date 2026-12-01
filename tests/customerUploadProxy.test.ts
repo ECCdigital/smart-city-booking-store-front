@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Readable } from "node:stream";
 
 /**
  * The Nitro route of a customer upload: it streams
@@ -119,6 +120,46 @@ describe("the customer upload route", () => {
     state.responseHeaders = {};
     state.status = 200;
     state.instance = { customerUploadLimits: { maxFileSizeMb: 1 } };
+  });
+
+  it("reads the request only as fast as the backend takes it", async () => {
+    const chunk = new Uint8Array(16 * 1024);
+    let produced = 0;
+    const req = Object.assign(
+      new Readable({
+        read() {
+          produced += 1;
+          this.push(produced > 64 ? null : chunk);
+        },
+      }),
+      { socket: { remoteAddress: "203.0.113.7" } },
+    );
+    let whileWaiting = -1;
+    let received = 0;
+    const fetchImpl = vi.fn(async (_url: string, init: RequestInit) => {
+      const reader = (init.body as ReadableStream<Uint8Array>).getReader();
+      received += (await reader.read()).value?.byteLength ?? 0;
+      // A slow backend: nothing more is taken for a while.
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      whileWaiting = produced;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        received += value.byteLength;
+      }
+      return new Response("{}", { status: 201 });
+    });
+
+    await forwardCustomerUpload(
+      {
+        params: { tenantID: "t1", bookingId: "B1", fieldId: "f1" },
+        node: { req },
+      } as never,
+      { method: "POST", path: PATH, fetchImpl: fetchImpl as never },
+    );
+
+    expect(received).toBe(64 * 16 * 1024);
+    expect(whileWaiting).toBeLessThan(16);
   });
 
   it("streams the body to the backend with the token and answers its state", async () => {

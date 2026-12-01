@@ -1,4 +1,5 @@
 import type { H3Event } from "h3";
+import { Readable } from "node:stream";
 import AuthService from "~~/server/service/AuthService.js";
 import { clientIpHeaders } from "~~/server/utils/rateLimit";
 import { BACKEND_UNREACHABLE_STATUS } from "~~/server/utils/proxyError";
@@ -196,6 +197,21 @@ async function readBody(response: Response): Promise<unknown> {
 }
 
 /**
+ * The request's body as a web stream that keeps backpressure: Node's
+ * request read only as fast as the backend takes it. h3's
+ * `getRequestWebStream` queues every chunk as it comes, so a slow backend
+ * let a chunked body pile up in memory past the limit. Without a Node
+ * request (a test's event), h3's stream.
+ */
+function requestBodyOf(event: H3Event): ReadableStream<Uint8Array> | undefined {
+  const req = event.node?.req as unknown as Readable | undefined;
+  if (req && typeof req.pipe === "function") {
+    return Readable.toWeb(req) as unknown as ReadableStream<Uint8Array>;
+  }
+  return getRequestWebStream(event) ?? undefined;
+}
+
+/**
  * Streams the multipart body of the request to the backend's customer
  * upload route and answers what the backend answers.
  *
@@ -258,7 +274,7 @@ export async function forwardCustomerUpload(
     token = (await AuthService.renewAccessToken(event)) ?? token;
   }
 
-  const body = getRequestWebStream(event);
+  const body = requestBodyOf(event);
   if (!body) {
     throw createError(
       customerUploadRefusal(400, CUSTOMER_UPLOAD_CODES.FILE_MISSING),
