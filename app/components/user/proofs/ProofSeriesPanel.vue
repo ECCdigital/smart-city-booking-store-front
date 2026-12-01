@@ -235,7 +235,7 @@
           :accept="acceptOf(entry.field.formats)"
           multiple
           @change="onFileChosen(entry, $event)"
-        >
+        />
 
         <p
           v-if="entry.field.consentText"
@@ -306,7 +306,7 @@ import {
   proofBookingTitleOf,
   seriesDraftDatesOf,
   seriesProofFieldsOf,
-  seriesSubmissionsOf,
+  seriesRequestsOf,
   submissionOrderOf,
   submissionOutcomeOf,
 } from "~/utils/customerUploads.js";
@@ -559,32 +559,43 @@ async function submit() {
   submitError.value = "";
   busy.value = true;
   const storedIds = [];
-  const refusals = [];
+  const { requests, gone } = seriesRequestsOf(waiting.value, props.bookings);
+  const refusals = [...gone];
   let failure = null;
-  for (const { bookingId, drafts: list } of seriesSubmissionsOf(
-    waiting.value,
-  )) {
-    const booking = props.bookings.find((b) => b.id === bookingId);
-    const sent = submissionOrderOf(list);
-    const { data, error } = await submitAll(booking.tenantId, bookingId, sent);
-    if (error) {
-      failure = error;
-      continue;
+  try {
+    for (const { booking, drafts: list } of requests) {
+      const sent = submissionOrderOf(list);
+      const { data, error } = await submitAll(
+        booking.tenantId,
+        booking.id,
+        sent,
+      );
+      if (error) {
+        failure = { error, fieldId: list[0]?.fieldId };
+        continue;
+      }
+      const outcome = submissionOutcomeOf(sent, data?.refused ?? []);
+      storedIds.push(...outcome.storedIds);
+      refusals.push(...outcome.refusals);
     }
-    const outcome = submissionOutcomeOf(sent, data?.refused ?? []);
-    storedIds.push(...outcome.storedIds);
-    refusals.push(...outcome.refusals);
+  } finally {
+    drafts.settle(SERIES, { storedIds, refusals });
+    busy.value = false;
   }
-  drafts.settle(SERIES, { storedIds, refusals });
-  busy.value = false;
   if (storedIds.length > 0) emit("reload");
 
   if (failure) {
-    const { code, params } = customerUploadErrorOf(failure);
-    submitError.value = messageOf(entries.value[0]?.field ?? {}, {
-      code,
-      params,
-    });
+    const { code, params } = customerUploadErrorOf(failure.error);
+    // The formats and size of the field the refusal is about.
+    const fieldId = params?.fieldId ?? failure.fieldId;
+    const entry = entries.value.find((e) => e.fieldId === fieldId);
+    submitError.value = messageOf(
+      entry?.field ?? entries.value[0]?.field ?? {},
+      {
+        code,
+        params,
+      },
+    );
   } else if (refusals.length === 0) {
     notification.success(t("customerUploads.submitted"));
   } else if (storedIds.length > 0) {

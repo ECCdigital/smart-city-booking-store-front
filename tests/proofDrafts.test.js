@@ -200,6 +200,48 @@ describe("proofs for several dates of a series", () => {
     ]);
   });
 
+  it("counts the drafts that claim a date already, but not the draft asked about", () => {
+    const own = booking("B1", 1000, [field("card")]);
+    const bookings = [
+      own,
+      booking("B2", 2000, [field("card")]),
+      booking("B3", 3000, [field("card")]),
+    ];
+    const drafts = createProofDrafts();
+    // A file chosen at B3 for B3 and B2 takes the one place of B2.
+    drafts.add("B3", {
+      fieldId: "card",
+      file: file("a.pdf"),
+      alsoFor: [{ bookingId: "B2", fieldId: "card" }],
+    });
+    // A file chosen at B3 itself takes its place too.
+    const ids = (options) => options.map((option) => option.bookingId);
+
+    expect(
+      ids(seriesTargetOptionsOf(own, bookings, "card", null, drafts.all())),
+    ).toEqual([]);
+
+    // Asked about the draft at B3 itself, its own claim does not count.
+    const [claim] = drafts.of("B3");
+    const fromB3 = seriesTargetOptionsOf(
+      bookings[2],
+      bookings,
+      "card",
+      null,
+      drafts.all(),
+      claim.id,
+    );
+    expect(ids(fromB3)).toEqual(["B1", "B2"]);
+
+    // A refused draft holds no place.
+    drafts.settle("B3", {
+      refusals: [{ id: claim.id, refusal: { code: "x" } }],
+    });
+    expect(
+      ids(seriesTargetOptionsOf(own, bookings, "card", null, drafts.all())),
+    ).toEqual(["B2", "B3"]);
+  });
+
   it("offers nothing outside a series", () => {
     const own = booking("B1", 1000, [field("card")], null);
     expect(seriesTargetOptionsOf(own, [own], "card")).toEqual([]);
@@ -208,7 +250,11 @@ describe("proofs for several dates of a series", () => {
   it("notes the other dates at a draft, none for a replacement", () => {
     const drafts = createProofDrafts();
     const target = { bookingId: "B2", fieldId: "card" };
-    drafts.add("B1", { fieldId: "card", file: file("a.pdf"), alsoFor: [target] });
+    drafts.add("B1", {
+      fieldId: "card",
+      file: file("a.pdf"),
+      alsoFor: [target],
+    });
     drafts.add("B1", {
       fieldId: "card",
       replacing: "M1",
@@ -233,7 +279,12 @@ describe("proofs for several dates of a series", () => {
         file: file("b.pdf"),
         alsoFor: [{ ...target, fieldLabel: "x" }],
       },
-      { fieldId: "card", replacing: "M1", file: file("c.pdf"), alsoFor: [target] },
+      {
+        fieldId: "card",
+        replacing: "M1",
+        file: file("c.pdf"),
+        alsoFor: [target],
+      },
     ];
     expect(submissionAlsoForOf(ordered)).toEqual({ 1: [target] });
 

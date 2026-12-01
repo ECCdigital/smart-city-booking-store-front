@@ -29,6 +29,14 @@ export function createProofDrafts() {
     of,
     /** The drafts of a booking still to hand in. */
     waiting,
+    /**
+     * The drafts of every booking still to hand in, each with its
+     * `bookingId`: the places they claim at the dates of a series.
+     */
+    all: () =>
+      Object.keys(byBooking).flatMap((bookingId) =>
+        waiting(bookingId).map((draft) => ({ ...draft, bookingId })),
+      ),
     /** The drafts of an upload field of a booking. */
     ofField: (bookingId, fieldId) =>
       of(bookingId).filter((draft) => draft.fieldId === fieldId),

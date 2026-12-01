@@ -197,17 +197,37 @@ export function submissionAlsoForOf(ordered = []) {
   return alsoFor;
 }
 
+/** How many drafts of the page take a place in a field of a booking. */
+function claimsAt(drafts, bookingId, fieldId, exceptId) {
+  return drafts.filter(
+    (draft) =>
+      draft.id !== exceptId &&
+      ((draft.bookingId === bookingId &&
+        draft.fieldId === fieldId &&
+        !draft.replacing) ||
+        (draft.alsoFor ?? []).some(
+          (target) =>
+            target.bookingId === bookingId && target.fieldId === fieldId,
+        )),
+  ).length;
+}
+
 /**
  * The other dates of a booking's series a new file can count for too: the
  * same upload field at each of the other bookings, where it has room for a
- * file and is not fulfilled, by their begin; all of them preset. With the
- * file, only the fields that take it by size and format. None outside a
- * series.
+ * file and is not fulfilled, by their begin; all of them preset. The room
+ * left counts the drafts of the page that claim a place there already - a
+ * new file at that booking, or one chosen elsewhere for it - but not the
+ * draft asked about. With the file, only the fields that take it by size
+ * and format. None outside a series.
  *
  * @param {Object} booking The booking the file is chosen at
  * @param {Object[]} bookings The customer's bookings
  * @param {string} fieldId The field the file is chosen for
  * @param {{ name?: string, type?: string, size: number }|null} [file]
+ * @param {Array<{ id: number, bookingId: string, fieldId: string, replacing?: string|null, alsoFor?: Array<{ bookingId: string, fieldId: string }> }>} [drafts]
+ *   The drafts of the page still to hand in
+ * @param {number|null} [exceptId] The draft the options are for
  * @returns {Array<{bookingId: string, fieldId: string, timeBegin: number|null, timeEnd: number|null}>}
  */
 export function seriesTargetOptionsOf(
@@ -215,6 +235,8 @@ export function seriesTargetOptionsOf(
   bookings = [],
   fieldId,
   file = null,
+  drafts = [],
+  exceptId = null,
 ) {
   const members = new Set(
     booking?.customerUploadState?.group?.bookingIds ?? [],
@@ -230,7 +252,9 @@ export function seriesTargetOptionsOf(
           (field) =>
             field.fieldId === fieldId &&
             field.state !== S.FULFILLED &&
-            (field.remainingFiles ?? 0) > 0 &&
+            (field.remainingFiles ?? 0) -
+              claimsAt(drafts, other.id, field.fieldId, exceptId) >
+              0 &&
             (!file || precheckCustomerUpload(file, field) === null),
         )
         .map((field) => ({
@@ -646,6 +670,37 @@ export function seriesSubmissionsOf(drafts = []) {
     byBooking.get(first.bookingId).push({ ...draft, alsoFor: rest });
   }
   return [...byBooking].map(([bookingId, list]) => ({ bookingId, drafts: list }));
+}
+
+/**
+ * {@link seriesSubmissionsOf} with the booking of each request. A file whose
+ * first date is no longer among the bookings - its booking ended since the
+ * page was read - is not sent: it is refused as a guest's link to an ended
+ * booking is.
+ *
+ * @template {{ id: number, alsoFor: Array<{ bookingId: string, fieldId: string }> }} T
+ * @param {T[]} drafts
+ * @param {Object[]} bookings The bookings of the page
+ * @returns {{ requests: Array<{ booking: Object, drafts: T[] }>,
+ *   gone: Array<{ id: number, refusal: { code: string, params: Object } }> }}
+ */
+export function seriesRequestsOf(drafts = [], bookings = []) {
+  const requests = [];
+  const gone = [];
+  for (const { bookingId, drafts: list } of seriesSubmissionsOf(drafts)) {
+    const booking = bookings.find((b) => b.id === bookingId);
+    if (booking) {
+      requests.push({ booking, drafts: list });
+      continue;
+    }
+    gone.push(
+      ...list.map((draft) => ({
+        id: draft.id,
+        refusal: { code: "customer_upload_link_expired", params: {} },
+      })),
+    );
+  }
+  return { requests, gone };
 }
 
 /** What the customer has to do first: rejected, overdue, open, submitted. */

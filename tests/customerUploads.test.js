@@ -25,6 +25,7 @@ import {
   seriesDraftDatesOf,
   seriesProofFieldsOf,
   seriesSubmissionsOf,
+  seriesRequestsOf,
   missingProofBookingsOf,
   precheckCheckoutUpload,
   precheckCustomerUpload,
@@ -389,6 +390,19 @@ describe("the page of a guest's series", () => {
       },
       { bookingId: "B2", drafts: [{ ...b, alsoFor: [] }] },
     ]);
+  });
+
+  it("refuses the files of a date that is gone, sending the rest", () => {
+    const a = { id: 1, fieldId: "f1", alsoFor: [{ bookingId: "B1", fieldId: "f1" }] };
+    const b = { id: 2, fieldId: "f1", alsoFor: [{ bookingId: "B9", fieldId: "f1" }, { bookingId: "B1", fieldId: "f1" }] };
+    const B1 = { id: "B1", tenantId: "t1" };
+
+    expect(seriesRequestsOf([a, b], [B1])).toEqual({
+      requests: [{ booking: B1, drafts: [{ ...a, alsoFor: [] }] }],
+      gone: [
+        { id: 2, refusal: { code: "customer_upload_link_expired", params: {} } },
+      ],
+    });
   });
 });
 

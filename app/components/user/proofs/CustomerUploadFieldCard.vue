@@ -53,7 +53,10 @@
         class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2 bg-gray-50 dark:bg-gray-800 rounded px-3 py-2 mt-2 text-sm"
       >
         <span class="flex items-center gap-1 min-w-0 sm:flex-1">
-          <UIcon name="i-lucide-file-check" class="shrink-0 self-start mt-0.5 sm:self-auto sm:mt-0" />
+          <UIcon
+            name="i-lucide-file-check"
+            class="shrink-0 self-start mt-0.5 sm:self-auto sm:mt-0"
+          />
           <span
             class="break-all sm:truncate"
             :title="pendingUpload.originalFileName"
@@ -240,7 +243,7 @@
       class="hidden"
       :accept="acceptOf(field.formats)"
       @change="onFileChosen"
-    >
+    />
 
     <UAlert
       v-if="errorMessage"
@@ -318,7 +321,7 @@ const fieldDrafts = computed(() =>
 // A booking of a series: the fields of its other dates a new file can count
 // for too. A guest's link covers one booking.
 const { formatDate } = useFormatting();
-function seriesOptionsFor(file) {
+function seriesOptionsFor(file, exceptId = null) {
   return props.link
     ? []
     : seriesTargetOptionsOf(
@@ -326,12 +329,17 @@ function seriesOptionsFor(file) {
         bookingStore.getBookings ?? [],
         props.field.fieldId,
         file,
+        drafts.all(),
+        exceptId,
       );
 }
 
-/** The fields a chosen file can count for too: those that take it. */
+/**
+ * The fields a chosen file can count for too: those that take it, with
+ * room left beside the other drafts of the page.
+ */
 function optionsOf(draft) {
-  return seriesOptionsFor(draft.file);
+  return seriesOptionsFor(draft.file, draft.id);
 }
 
 const sameTarget = (a, b) =>
