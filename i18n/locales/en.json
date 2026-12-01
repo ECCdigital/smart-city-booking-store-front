@@ -1816,7 +1816,8 @@
     "missingBanner": {
       "title": "Proofs are still missing for {count} booking | Proofs are still missing for {count} bookings",
       "nextDeadline": "Next deadline: {deadline}",
-      "overdue": "The deadline has passed. You can still submit."
+      "overdue": "The deadline has passed. You can still submit.",
+      "withoutDeadline": "Please submit the missing proofs."
     },
     "toBooking": "To the booking",
     "errors": {

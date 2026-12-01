@@ -480,20 +480,30 @@ export function missingProofsChipOf(booking) {
 /**
  * The banner „Für N Buchungen fehlen noch Nachweise“ above „Meine
  * Buchungen“: how many bookings miss a required
- * proof and the next deadline among them not passed yet; without one, only
- * passed deadlines are left (`overdue`). Null where no booking misses one.
+ * proof and the next deadline among them not passed yet. Without one, its
+ * text says the deadline has passed only where the backend counts a booking
+ * overdue; a proof without a deadline (no start, before the release) has
+ * none to pass. Null where no booking misses one.
  *
  * @param {Object[]} bookings As `GET /api/bookings` answers them
  * @returns {{ bookingCount: number, nextDeadline: number|null,
- *   overdue: boolean }|null}
+ *   overdue: boolean, textKey: string }|null}
  */
 export function missingProofsBannerOf(bookings = []) {
   const missing = missingProofBookingsOf(bookings);
   if (missing.length === 0) return null;
+  const nextDeadline = earliest(missing.map((entry) => entry.nextDeadline));
+  const overdue = missing.some((entry) => entry.overdue);
   return {
     bookingCount: missing.length,
-    nextDeadline: earliest(missing.map((entry) => entry.nextDeadline)),
-    overdue: missing.some((entry) => entry.overdue),
+    nextDeadline,
+    overdue,
+    textKey:
+      nextDeadline !== null
+        ? "customerUploads.missingBanner.nextDeadline"
+        : overdue
+          ? "customerUploads.missingBanner.overdue"
+          : "customerUploads.missingBanner.withoutDeadline",
   };
 }
 

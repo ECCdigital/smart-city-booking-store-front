@@ -745,6 +745,7 @@ describe("the missing proofs of „Meine Buchungen“ (ECCdigital/tickets#828)",
       bookingCount: 3,
       nextDeadline: NOW + 2 * DAY,
       overdue: true,
+      textKey: "customerUploads.missingBanner.nextDeadline",
     });
   });
 
@@ -755,7 +756,28 @@ describe("the missing proofs of „Meine Buchungen“ (ECCdigital/tickets#828)",
           field({ state: "overdue", deadline: NOW - DAY, pastDeadline: true }),
         ]),
       ]),
-    ).toEqual({ bookingCount: 1, nextDeadline: null, overdue: true });
+    ).toEqual({
+      bookingCount: 1,
+      nextDeadline: null,
+      overdue: true,
+      textKey: "customerUploads.missingBanner.overdue",
+    });
+  });
+
+  it("the banner says nothing has passed where no missing proof has a deadline", () => {
+    for (const booking of [
+      bookingWith("missing", [field({ deadline: null })]),
+      bookingWith("missing", [
+        field({ timing: "beforeRelease", deadline: null }),
+      ]),
+    ]) {
+      expect(missingProofsBannerOf([booking])).toEqual({
+        bookingCount: 1,
+        nextDeadline: null,
+        overdue: false,
+        textKey: "customerUploads.missingBanner.withoutDeadline",
+      });
+    }
   });
 
   it("the banner's choice lists overdue bookings first, then by deadline, then by start", () => {

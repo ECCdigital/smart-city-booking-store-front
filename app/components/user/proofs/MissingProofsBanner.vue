@@ -110,14 +110,13 @@ const missing = computed(() => missingProofBookingsOf(props.bookings));
 
 const choosing = ref(false);
 
-const description = computed(() => {
-  if (banner.value.nextDeadline) {
-    return t("customerUploads.missingBanner.nextDeadline", {
-      deadline: formatDay(banner.value.nextDeadline),
-    });
-  }
-  return t("customerUploads.missingBanner.overdue");
-});
+const description = computed(() =>
+  t(banner.value.textKey, {
+    deadline: banner.value.nextDeadline
+      ? formatDay(banner.value.nextDeadline)
+      : "",
+  }),
+);
 
 /** The period, its day named once where it begins and ends on the same day. */
 function periodOf({ timeBegin, timeEnd }) {
