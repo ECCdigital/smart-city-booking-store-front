@@ -16,7 +16,7 @@ import CheckoutCustomFields from "~/components/checkout/CheckoutCustomFields.vue
 import CheckoutCustomerUploads from "~/components/checkout/CheckoutCustomerUploads.vue";
 import CheckoutGroupCustomerUploads from "~/components/checkout/CheckoutGroupCustomerUploads.vue";
 import {
-  checkoutUploadFieldsOf,
+  checkoutUploadFieldsOfBookables,
   checkoutUploadRefusalOf,
   customerUploadErrorKey,
   formatsLabel,
@@ -650,8 +650,9 @@ const reviewCustomFieldRows = computed(() => {
 // go with the checkout of a single booking - in a series each file with the
 // dates it counts for. Files live in memory only,
 // never in the stored checkout state.
+// The fields of the offer and of the add-ons booked with it.
 const checkoutUploadFields = computed(() =>
-  checkoutUploadFieldsOf(leadBookable.value),
+  checkoutUploadFieldsOfBookables(bookablesInCheckout.value),
 );
 const checkoutUploadFiles = ref({});
 // The files of a series, each `{ key, fieldId, file, attempts }`.

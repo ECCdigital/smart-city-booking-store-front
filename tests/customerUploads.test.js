@@ -7,6 +7,7 @@ import {
   proofTargetOf,
   acceptOf,
   checkoutUploadFieldsOf,
+  checkoutUploadFieldsOfBookables,
   checkoutUploadParts,
   checkoutUploadRefusalOf,
   customerUploadErrorKey,
@@ -925,5 +926,22 @@ describe("the files of a series checkout (ECCdigital/tickets#833)", () => {
     expect(customerUploadErrorKey("customer_upload_target_invalid")).toBe(
       "customerUploads.errors.targetInvalid",
     );
+  });
+});
+
+describe("the upload fields of a checkout with add-ons", () => {
+  it("asks for the fields of every offer booked, each field once", () => {
+    const card = { id: "card", label: "Vereinsausweis" };
+    const briefing = { id: "briefing", label: "Einweisung" };
+
+    expect(
+      checkoutUploadFieldsOfBookables([
+        { checkoutUploadFields: [card] },
+        { checkoutUploadFields: [briefing, card] },
+        null,
+        {},
+      ]),
+    ).toEqual([card, briefing]);
+    expect(checkoutUploadFieldsOfBookables([])).toEqual([]);
   });
 });

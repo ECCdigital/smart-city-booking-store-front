@@ -784,6 +784,27 @@ export function checkoutUploadFieldsOf(bookable) {
 }
 
 /**
+ * The upload fields a checkout asks for: those of every offer booked - the
+ * offer and the add-ons with it, mandatory or chosen - each field once, as
+ * the backend asks for the fields of every offer of a booking.
+ *
+ * @param {Array<Object|null>} bookables
+ * @returns {Object[]}
+ */
+export function checkoutUploadFieldsOfBookables(bookables = []) {
+  const seen = new Set();
+  const fields = [];
+  for (const bookable of bookables || []) {
+    for (const field of checkoutUploadFieldsOf(bookable)) {
+      if (seen.has(field.id)) continue;
+      seen.add(field.id);
+      fields.push(field);
+    }
+  }
+  return fields;
+}
+
+/**
  * What the checkout checks before a file is added to a field: size,
  * number, format, as on the page „Nachweise einreichen“.
  *
