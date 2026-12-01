@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { HERO_PREVIEW_ROUTES } from "./shared/utils/heroPreviewRoutes";
+import { CUSTOMER_UPLOAD_ROUTES } from "./shared/utils/customerUploadRoutes";
 
 // The Hero's Live Preview is framed by the admin UI, so it alone drops
 // `X-Frame-Options` and is kept out of search indexes. Which origin may frame
@@ -36,6 +37,14 @@ const proxyRouteRule = {
   security: { rateLimiter: { tokensPerInterval: 2000 } },
 };
 const PROXY_ROUTES = ["/api/img", "/api/_nuxt_icon/**"];
+
+// The routes of customer uploads stream their files to the backend and check
+// the size against the instance limits themselves: nuxt-security's limiter
+// (8 MB for multipart) and XSS validator (reads the whole body) stay out of
+// the way. See `shared/utils/customerUploadRoutes.ts`.
+const customerUploadRouteRule = {
+  security: { requestSizeLimiter: false, xssValidator: false },
+};
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
@@ -104,6 +113,9 @@ export default defineNuxtConfig({
     ),
     ...Object.fromEntries(
       PROXY_ROUTES.map((route) => [route, proxyRouteRule]),
+    ),
+    ...Object.fromEntries(
+      CUSTOMER_UPLOAD_ROUTES.map((route) => [route, customerUploadRouteRule]),
     ),
   },
 

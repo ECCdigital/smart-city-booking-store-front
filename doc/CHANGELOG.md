@@ -33,6 +33,7 @@ Every release `v<major>.<minor>.<patch>` is tagged on its branch `version/<major
 
 ### Fixed
 
+- Proofs above 8 MB reach the backend: the routes of customer uploads (checkout with uploads, „Nachweise einreichen“ under the account and by link, `shared/utils/customerUploadRoutes.ts`) skip nuxt-security's request size limiter, which refused multipart above 8 MB with a bare `413`, and its XSS validator, which read the whole body into memory and refused a file name with `<` or `>`. The proxy checks the size against the instance limits itself
 - On a small screen the page „Nachweise einreichen“ shows the whole name of a file handed in or chosen: the size and the buttons „Ersetzen“, „Löschen“ and „Entfernen“ go below it instead of pressing it to a few letters; a replacement only says „Ersetzt bestehende Datei – noch nicht eingereicht“ there, without the old name
 - The reason of a rejected proof and the note on a passed deadline, on „Nachweise einreichen“ and in the booking details, are red in the tone of the badge „Abgelehnt“ / „Frist abgelaufen“ (`text-error`) instead of a darker one
 - „Passwort vergessen“ names a hit rate limit (ECCdigital/tickets#302): a `429` of `/api/auth/forgot-password` shows „Zu viele Anfragen“ (`errors.page.tooManyRequests`) instead of the general error; the form stays
