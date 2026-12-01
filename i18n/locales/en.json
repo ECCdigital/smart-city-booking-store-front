@@ -129,6 +129,7 @@
       "checkoutStatus": "Booking status",
       "accountBookings": "My bookings",
       "accountBookingDetail": "Booking details",
+      "accountProofs": "Submit proofs",
       "accountKeys": "Keys",
       "accountKeyDetail": "Key details",
       "accountInvoices": "Documents",
@@ -416,6 +417,8 @@
     "insufficient_lead_time": "The booking is too soon. There must be sufficient preparation time within service hours between booking and start.",
     "time_in_past": "The chosen start lies in the past. Please choose a time from now on.",
     "address_blacklisted": "No booking is possible with this address. If you have questions, please write to {contact}.",
+    "customer_upload_required": "Please add the required proofs: {fields}.",
+    "customer_upload_refused": "A proof could not be accepted. Nothing was booked.",
     "address_blacklisted_operator": "the operator of this offer",
     "address_blacklisted_title": "Booking not possible",
     "address_blacklisted_copy": "Copy mail address",
@@ -1035,7 +1038,7 @@
     "favoritesTitle": "Favourites",
     "appearanceDescription": "Manage how the app looks. You can switch between a light and a dark theme, and change the language of the interface.",
     "bookedItems": "Booked items",
-    "invoicesAndReceipts": "Invoices and receipts",
+    "receipts": "Receipts",
     "attachments": "Attachments",
     "changePassword": "Change password",
     "newPasswordRepeat": "New password (repeat)",
@@ -1811,5 +1814,119 @@
       "noMatches": "No favourite matches your search or the chosen filters.",
       "loadFailed": "Your favourites could not be loaded."
     }
+  },
+  "customerUploads": {
+    "alsoFor": "Also counts for these dates of the series:",
+    "alsoForOption": "Booking #{id} · {date}",
+    "series": {
+      "dates": "Series · {count} date | Series · {count} dates",
+      "stateAtDates": "State at the dates"
+    },
+    "group": {
+      "intro": "Each date of your series needs the following proofs. You can use one file for several dates.",
+      "for": "Counts for the dates",
+      "member": "Date {n} · {date}",
+      "memberUndated": "Date {n}",
+      "missing": "Still missing for: {members}",
+      "maxFiles": "at most {count} files per date"
+    },
+    "title": "Proofs",
+    "required": "Required",
+    "optional": "Optional",
+    "sensitive": "Especially sensitive",
+    "sensitiveHint": "This proof holds especially sensitive data. The provider therefore deletes the file right after the review.",
+    "state": {
+      "open": "Open · until {deadline} ({days} day left) | Open · until {deadline} ({days} days left)",
+      "openWithoutDeadline": "Open",
+      "openBeforeRelease": "Open · Due before approval",
+      "submitted": "Submitted · being reviewed",
+      "rejected": "Rejected · upload again",
+      "requestedAgain": "Requested again · upload again",
+      "overdue": "Deadline passed on {deadline}",
+      "fulfilled": "Reviewed on {reviewedAt} · file deleted",
+      "fulfilledKept": "Reviewed on {reviewedAt}"
+    },
+    "rejectionReason": "Reason for the rejection: {reason}",
+    "requestAgainReason": "Reason: {reason}",
+    "lateHint": "The deadline has passed. You can still submit; the provider “{tenant}” decides whether the proof is still accepted.",
+    "replace": "Replace",
+    "delete": "Delete",
+    "changeUntilReview": "Until the review you can replace or delete the file.",
+    "changeUntilReviewSensitive": "Until the review you can replace or delete the file. After the review {tenant} deletes it.",
+    "dropHint": "Drag a file here or",
+    "chooseFile": "Choose file",
+    "remove": "Remove",
+    "checkoutIntro": "The following proofs are required for your booking:",
+    "limits": "{formats} · max. {size} MB",
+    "maxFiles": "up to {count} files",
+    "submitNow": "Submit now",
+    "nothingMissing": "No proofs are missing.",
+    "bookingNotFound": "This booking was not found.",
+    "chooseBooking": {
+      "title": "Which booking do you want to hand in proofs for?",
+      "text": "These bookings are still missing proofs."
+    },
+    "provider": "Provider",
+    "providerReviews": "sees and reviews these proofs",
+    "bookingNumber": "Booking #{id}",
+    "manage": "Manage proofs",
+    "missingChip": {
+      "withDeadline": "{count} proof missing · until {deadline} | {count} proofs missing · until {deadline}",
+      "withoutDeadline": "{count} proof missing | {count} proofs missing",
+      "beforeRelease": "{count} proof missing · before approval | {count} proofs missing · before approval"
+    },
+    "missingBanner": {
+      "title": "Proofs are still missing for {count} booking | Proofs are still missing for {count} bookings",
+      "nextDeadline": "Next deadline: {deadline}",
+      "overdue": "The deadline has passed. You can still submit.",
+      "withoutDeadline": "Please submit the missing proofs."
+    },
+    "toBooking": "To the booking",
+    "errors": {
+      "targetInvalid": "This file cannot count for the chosen dates. Please choose the dates again.",
+      "format": "This file is not in an allowed format. Allowed: {formats}.",
+      "size": "The file is too large. At most {size} MB are allowed.",
+      "fieldFull": "This proof allows at most {count} documents. You have already uploaded {count} documents. Replace or delete existing documents.",
+      "bookingLimit": "This booking already holds as many proofs as allowed.",
+      "virus": "Malware was found in the file. It was not stored.",
+      "scanner": "The file cannot be checked right now. Please try again later.",
+      "rateLimit": "Too many attempts. Please try again later.",
+      "notOpen": "You cannot submit proofs for this booking right now.",
+      "alreadyReviewed": "This proof has already been reviewed and can no longer be changed.",
+      "fileMissing": "Please choose a file.",
+      "requiredMissing": "Please add this proof.",
+      "notFound": "This proof was not found. Please reload the page.",
+      "generic": "The file could not be uploaded. Please try again.",
+      "linkInvalid": "This link is invalid. Please use the link from your latest email about the booking.",
+      "linkExpired": "The booking has ended. You can no longer hand in proofs with this link."
+    },
+    "link": {
+      "intro": "The provider {name} still needs proofs for the booking. They can be handed in until the end of the booking and replaced or deleted until the provider has reviewed them. The provider deletes especially sensitive proofs once reviewed.",
+      "introSeries": "The provider {name} still needs proofs for the dates of your series. One file can count for several dates: choose the dates at each file. Proofs can be handed in until the end of each date and deleted until they are reviewed. The provider deletes especially sensitive proofs once reviewed.",
+      "invalid": {
+        "title": "Invalid link",
+        "text": "This link is invalid. Please use the link from your latest email about the booking."
+      },
+      "expired": {
+        "title": "Link expired",
+        "text": "The booking has ended. You can no longer hand in proofs with this link."
+      },
+      "error": {
+        "title": "Booking not loaded",
+        "text": "The booking could not be loaded right now. Please try again later."
+      }
+    },
+    "submitAll": "Submit proofs",
+    "draft": "Not submitted yet",
+    "draftReplacement": "Replaces “{name}” – not submitted yet",
+    "draftReplacementShort": "Replaces existing file – not submitted yet",
+    "draftRemove": "Remove",
+    "draftsPending": "{count} file is waiting to be submitted. | {count} files are waiting to be submitted.",
+    "draftsNone": "Choose files, then submit them all at once.",
+    "submitted": "Your proofs have been submitted.",
+    "draftRefused": "Error",
+    "submittedPartly": "An error occurred while uploading some proofs. The affected files are marked at their proof.",
+    "submittedNone": "Error while submitting the proofs.",
+    "unsavedLeave": "Some proofs have not been submitted yet. They will be lost if you leave this page. Leave anyway?"
   }
 }

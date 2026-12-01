@@ -129,6 +129,7 @@
       "checkoutStatus": "Buchungsstatus",
       "accountBookings": "Meine Buchungen",
       "accountBookingDetail": "Buchungsdetails",
+      "accountProofs": "Nachweise einreichen",
       "accountKeys": "Schlüssel",
       "accountKeyDetail": "Schlüsseldetails",
       "accountInvoices": "Belege",
@@ -797,6 +798,8 @@
     "insufficient_lead_time": "Die Buchung liegt zu kurzfristig. Zwischen Buchung und Beginn muss ausreichend Vorbereitungszeit in den Servicezeiten liegen.",
     "time_in_past": "Der gewählte Beginn liegt in der Vergangenheit. Bitte wählen Sie einen Zeitpunkt ab jetzt.",
     "address_blacklisted": "Mit dieser Adresse ist keine Buchung möglich. Bei Fragen wenden Sie sich per Mail an {contact}.",
+    "customer_upload_required": "Bitte fügen Sie die verlangten Nachweise hinzu: {fields}.",
+    "customer_upload_refused": "Ein Nachweis konnte nicht angenommen werden. Es wurde nichts gebucht.",
     "address_blacklisted_operator": "den Betreiber dieses Angebots",
     "address_blacklisted_title": "Buchung nicht möglich",
     "address_blacklisted_copy": "Mailadresse kopieren",
@@ -1382,7 +1385,7 @@
     "favoritesTitle": "Favoriten",
     "appearanceDescription": "Verwalten Sie die Darstellung der Anwendung. Sie können beispielsweise zwischen einem hellen und einem dunklen Design wechseln. Optional können Sie auch die Sprache der Benutzeroberfläche anpassen.",
     "bookedItems": "Gebuchte Objekte",
-    "invoicesAndReceipts": "Rechnungen und Zahlungsbelege",
+    "receipts": "Belege",
     "attachments": "Anhänge",
     "changePassword": "Passwort ändern",
     "newPasswordRepeat": "Neues Passwort (Wiederholung)",
@@ -1880,5 +1883,119 @@
       "noMatches": "Kein Favorit passt zu Ihrer Suche oder den gewählten Filtern.",
       "loadFailed": "Ihre Favoriten konnten nicht geladen werden."
     }
+  },
+  "customerUploads": {
+    "alsoFor": "Gilt auch für diese Termine der Serie:",
+    "alsoForOption": "Buchung #{id} · {date}",
+    "series": {
+      "dates": "Serie · {count} Termin | Serie · {count} Termine",
+      "stateAtDates": "Stand an den Terminen"
+    },
+    "group": {
+      "intro": "Für jeden Termin Ihrer Serie werden folgende Nachweise benötigt. Eine Datei können Sie für mehrere Termine verwenden.",
+      "for": "Gilt für die Termine",
+      "member": "Termin {n} · {date}",
+      "memberUndated": "Termin {n}",
+      "missing": "Fehlt noch für: {members}",
+      "maxFiles": "höchstens {count} Dateien je Termin"
+    },
+    "title": "Nachweise",
+    "required": "Pflicht",
+    "optional": "Optional",
+    "sensitive": "Besonders schutzwürdig",
+    "sensitiveHint": "Dieser Nachweis enthält besonders schützenswerte Daten. Der Anbieter löscht die Datei deshalb sofort nach der Prüfung.",
+    "state": {
+      "open": "Offen · bis {deadline} (noch {days} Tag) | Offen · bis {deadline} (noch {days} Tage)",
+      "openWithoutDeadline": "Offen",
+      "openBeforeRelease": "Offen · Vor Freigabe einzureichen",
+      "submitted": "Eingereicht · wird geprüft",
+      "rejected": "Abgelehnt · neu hochladen",
+      "requestedAgain": "Erneut angefordert · neu hochladen",
+      "overdue": "Frist abgelaufen am {deadline}",
+      "fulfilled": "Geprüft am {reviewedAt} · Datei gelöscht",
+      "fulfilledKept": "Geprüft am {reviewedAt}"
+    },
+    "rejectionReason": "Grund der Ablehnung: {reason}",
+    "requestAgainReason": "Grund: {reason}",
+    "lateHint": "Die Frist ist vorbei. Sie können trotzdem einreichen, der Anbieter „{tenant}“ entscheidet, ob der Nachweis noch angenommen wird.",
+    "replace": "Ersetzen",
+    "delete": "Löschen",
+    "changeUntilReview": "Bis zur Prüfung können Sie die Datei ersetzen oder löschen.",
+    "changeUntilReviewSensitive": "Bis zur Prüfung können Sie die Datei ersetzen oder löschen. Nach der Prüfung löscht {tenant} sie.",
+    "dropHint": "Datei hierher ziehen oder",
+    "chooseFile": "Datei auswählen",
+    "remove": "Entfernen",
+    "checkoutIntro": "Für Ihre Buchung werden folgende Nachweise benötigt:",
+    "limits": "{formats} · max. {size} MB",
+    "maxFiles": "höchstens {count} Dateien",
+    "submitNow": "Jetzt einreichen",
+    "nothingMissing": "Es fehlen keine Nachweise.",
+    "bookingNotFound": "Diese Buchung wurde nicht gefunden.",
+    "chooseBooking": {
+      "title": "Für welche Buchung möchten Sie Nachweise einreichen?",
+      "text": "Für diese Buchungen fehlen noch Nachweise."
+    },
+    "provider": "Anbieter",
+    "providerReviews": "sieht und prüft diese Nachweise",
+    "bookingNumber": "Buchung #{id}",
+    "manage": "Nachweise verwalten",
+    "missingChip": {
+      "withDeadline": "{count} Nachweis fehlt · bis {deadline} | {count} Nachweise fehlen · bis {deadline}",
+      "withoutDeadline": "{count} Nachweis fehlt | {count} Nachweise fehlen",
+      "beforeRelease": "{count} Nachweis fehlt · vor Freigabe | {count} Nachweise fehlen · vor Freigabe"
+    },
+    "missingBanner": {
+      "title": "Für {count} Buchung fehlen noch Nachweise | Für {count} Buchungen fehlen noch Nachweise",
+      "nextDeadline": "Nächste Frist: {deadline}",
+      "overdue": "Die Frist ist abgelaufen. Sie können trotzdem noch einreichen.",
+      "withoutDeadline": "Bitte reichen Sie die fehlenden Nachweise ein."
+    },
+    "toBooking": "Zur Buchung",
+    "errors": {
+      "targetInvalid": "Diese Datei kann nicht für die gewählten Termine gelten. Bitte wählen Sie die Termine erneut.",
+      "format": "Diese Datei hat kein erlaubtes Format. Erlaubt: {formats}.",
+      "size": "Die Datei ist zu groß. Erlaubt sind höchstens {size} MB.",
+      "fieldFull": "Für diesen Nachweis sind maximal {count} Dokumente erlaubt. Sie haben bereits {count} Dokumente hochgeladen. Ersetzen oder löschen Sie bestehende Dokumente.",
+      "bookingLimit": "Für diese Buchung sind schon so viele Nachweise gespeichert wie erlaubt.",
+      "virus": "In der Datei wurde Schadsoftware gefunden. Sie wurde nicht gespeichert.",
+      "scanner": "Die Datei kann gerade nicht geprüft werden. Bitte versuchen Sie es später erneut.",
+      "rateLimit": "Zu viele Versuche. Bitte versuchen Sie es später erneut.",
+      "notOpen": "Für diese Buchung können Sie gerade keine Nachweise einreichen.",
+      "alreadyReviewed": "Dieser Nachweis wurde schon geprüft und kann nicht mehr geändert werden.",
+      "fileMissing": "Bitte wählen Sie eine Datei aus.",
+      "requiredMissing": "Bitte fügen Sie diesen Nachweis hinzu.",
+      "notFound": "Dieser Nachweis wurde nicht gefunden. Bitte laden Sie die Seite neu.",
+      "generic": "Die Datei konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.",
+      "linkInvalid": "Dieser Link ist ungültig. Bitte nutzen Sie den Link aus Ihrer letzten E-Mail zur Buchung.",
+      "linkExpired": "Die Buchung ist beendet. Über diesen Link können Sie keine Nachweise mehr einreichen."
+    },
+    "link": {
+      "intro": "Der Anbieter {name} benötigt für die Buchung noch Nachweise. Diese können bis zum Ende der Buchung eingereicht und bis zur Prüfung durch den Anbieter ersetzt oder gelöscht werden. Besonders schutzwürdige Nachweise löscht der Anbieter nach der Prüfung.",
+      "introSeries": "Der Anbieter {name} benötigt für die Termine Ihrer Serie noch Nachweise. Eine Datei kann für mehrere Termine gelten: Wählen Sie bei jeder Datei die Termine aus. Nachweise können bis zum Ende des jeweiligen Termins eingereicht und bis zur Prüfung gelöscht werden. Besonders schutzwürdige Nachweise löscht der Anbieter nach der Prüfung.",
+      "invalid": {
+        "title": "Link ungültig",
+        "text": "Dieser Link ist ungültig. Bitte nutzen Sie den Link aus Ihrer letzten E-Mail zur Buchung."
+      },
+      "expired": {
+        "title": "Link abgelaufen",
+        "text": "Die Buchung ist beendet. Über diesen Link können Sie keine Nachweise mehr einreichen."
+      },
+      "error": {
+        "title": "Buchung nicht geladen",
+        "text": "Die Buchung konnte gerade nicht geladen werden. Bitte versuchen Sie es später noch einmal."
+      }
+    },
+    "submitAll": "Nachweise einreichen",
+    "draft": "Noch nicht eingereicht",
+    "draftReplacement": "Ersetzt „{name}“ – noch nicht eingereicht",
+    "draftReplacementShort": "Ersetzt bestehende Datei – noch nicht eingereicht",
+    "draftRemove": "Entfernen",
+    "draftsPending": "{count} Datei wartet auf das Einreichen. | {count} Dateien warten auf das Einreichen.",
+    "draftsNone": "Wählen Sie Dateien aus und reichen Sie sie dann gesammelt ein.",
+    "submitted": "Ihre Nachweise sind eingereicht.",
+    "draftRefused": "Fehler",
+    "submittedPartly": "Beim Upload einzelner Nachweise ist ein Fehler aufgetreten. Die betroffenen Dateien sind am jeweiligen Nachweis markiert.",
+    "submittedNone": "Fehler beim Einreichen der Nachweise.",
+    "unsavedLeave": "Es gibt Nachweise, die Sie noch nicht eingereicht haben. Wenn Sie die Seite verlassen, gehen sie verloren. Seite trotzdem verlassen?"
   }
 }
