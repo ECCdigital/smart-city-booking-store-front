@@ -229,9 +229,9 @@
   },
   "rateLimit": {
     "title": "Zu viele Versuche",
-    "seconds": "Bitte versuche es in {count} Sekunde erneut. | Bitte versuche es in {count} Sekunden erneut.",
-    "minutes": "Bitte versuche es in {count} Minute erneut. | Bitte versuche es in {count} Minuten erneut.",
-    "later": "Bitte versuche es später erneut."
+    "seconds": "Bitte versuchen Sie es in {count} Sekunde erneut. | Bitte versuchen Sie es in {count} Sekunden erneut.",
+    "minutes": "Bitte versuchen Sie es in {count} Minute erneut. | Bitte versuchen Sie es in {count} Minuten erneut.",
+    "later": "Bitte versuchen Sie es später erneut."
   },
   "login": {
     "logoutErrorMessage": {
@@ -291,7 +291,7 @@
     },
     "passwordStrengthCheck": {
       "description": "Muss enthalten",
-      "nonePassword": "Gib ein Passwort ein",
+      "nonePassword": "Geben Sie ein Passwort ein",
       "weakPassword": "Schwaches Passwort",
       "mediumPassword": "Mittleres Passwort",
       "strongPassword": "Starkes Passwort",
@@ -301,10 +301,10 @@
       "number": "Mindestens eine Zahl (0-9)"
     },
     "success": {
-      "heading": "Bitte prüfe dein Postfach",
-      "description": "Du erhältst in Kürze eine E-Mail, um deine Registrierung abzuschließen.",
+      "heading": "Bitte prüfen Sie Ihr Postfach",
+      "description": "Sie erhalten in Kürze eine E-Mail, um Ihre Registrierung abzuschließen.",
       "resent": "Wenn die E-Mail-Adresse zu einem noch nicht bestätigten Konto gehört, haben wir den Bestätigungslink erneut gesendet.",
-      "spamHint": "Wenn du die E-Mail nicht findest, überprüfe bitte auch deinen Spam- oder Werbeordner.",
+      "spamHint": "Wenn Sie die E-Mail nicht finden, überprüfen Sie bitte auch Ihren Spam- oder Werbeordner.",
       "toHome": "Zur Startseite",
       "toLogin": "Zur Anmeldung"
     }
@@ -752,7 +752,7 @@
     "time_period_mismatch": "Für dieses Objekt muss ein vollständiger Zeitslot gebucht werden.",
     "insufficient_lead_time": "Die Buchung liegt zu kurzfristig. Zwischen Buchung und Beginn muss ausreichend Vorbereitungszeit in den Servicezeiten liegen.",
     "time_in_past": "Der gewählte Beginn liegt in der Vergangenheit. Bitte wählen Sie einen Zeitpunkt ab jetzt.",
-    "address_blacklisted": "Mit dieser Adresse ist keine Buchung möglich. Bei Fragen wende dich per Mail an {contact}.",
+    "address_blacklisted": "Mit dieser Adresse ist keine Buchung möglich. Bei Fragen wenden Sie sich per Mail an {contact}.",
     "customer_upload_required": "Bitte füge die verlangten Nachweise hinzu: {fields}.",
     "customer_upload_refused": "Ein Nachweis konnte nicht angenommen werden. Es wurde nichts gebucht.",
     "address_blacklisted_operator": "den Betreiber dieses Angebots",
@@ -760,7 +760,7 @@
     "address_blacklisted_copy": "Mailadresse kopieren",
     "address_blacklisted_copied": "Mailadresse kopiert",
     "address_blacklisted_copy_failed": "Die Mailadresse ließ sich nicht kopieren. Bitte markieren und kopieren Sie sie von Hand.",
-    "address_blacklisted_registration": "Mit dieser E-Mail-Adresse ist keine Registrierung möglich. Bei Fragen wende dich per Mail an {contact}.",
+    "address_blacklisted_registration": "Mit dieser E-Mail-Adresse ist keine Registrierung möglich. Bei Fragen wenden Sie sich per Mail an {contact}.",
     "address_blacklisted_registration_title": "Registrierung nicht möglich",
     "generateGroupBooking": "Keine Seriebuchung erzeugt",
     "selectTimePeriodTitle": "Kein Zeitraum ausgewählt",
@@ -1855,11 +1855,11 @@
     },
     "rejectionReason": "Grund der Ablehnung: {reason}",
     "requestAgainReason": "Grund: {reason}",
-    "lateHint": "Die Frist ist vorbei. Du kannst trotzdem einreichen, der Anbieter „{tenant}“ entscheidet, ob der Nachweis noch angenommen wird.",
+    "lateHint": "Die Frist ist vorbei. Sie können trotzdem einreichen, der Anbieter „{tenant}“ entscheidet, ob der Nachweis noch angenommen wird.",
     "replace": "Ersetzen",
     "delete": "Löschen",
-    "changeUntilReview": "Bis zur Prüfung kannst du die Datei ersetzen oder löschen.",
-    "changeUntilReviewSensitive": "Bis zur Prüfung kannst du die Datei ersetzen oder löschen. Nach der Prüfung löscht {tenant} sie.",
+    "changeUntilReview": "Bis zur Prüfung können Sie die Datei ersetzen oder löschen.",
+    "changeUntilReviewSensitive": "Bis zur Prüfung können Sie die Datei ersetzen oder löschen. Nach der Prüfung löscht {tenant} sie.",
     "dropHint": "Datei hierher ziehen oder",
     "chooseFile": "Datei auswählen",
     "remove": "Entfernen",
@@ -1870,7 +1870,7 @@
     "nothingMissing": "Es fehlen keine Nachweise.",
     "bookingNotFound": "Diese Buchung wurde nicht gefunden.",
     "chooseBooking": {
-      "title": "Für welche Buchung möchtest du Nachweise einreichen?",
+      "title": "Für welche Buchung möchten Sie Nachweise einreichen?",
       "text": "Für diese Buchungen fehlen noch Nachweise."
     },
     "provider": "Anbieter",
@@ -1885,7 +1885,7 @@
     "missingBanner": {
       "title": "Für {count} Buchung fehlen noch Nachweise | Für {count} Buchungen fehlen noch Nachweise",
       "nextDeadline": "Nächste Frist: {deadline}",
-      "overdue": "Die Frist ist abgelaufen. Du kannst trotzdem noch einreichen.",
+      "overdue": "Die Frist ist abgelaufen. Sie können trotzdem noch einreichen.",
       "withoutDeadline": "Bitte reichen Sie die fehlenden Nachweise ein."
     },
     "toBooking": "Zur Buchung",
@@ -1896,31 +1896,31 @@
       "fieldFull": "Für diesen Nachweis sind maximal {count} Dokumente erlaubt. Sie haben bereits {count} Dokumente hochgeladen. Ersetzen oder löschen Sie bestehende Dokumente.",
       "bookingLimit": "Für diese Buchung sind schon so viele Nachweise gespeichert wie erlaubt.",
       "virus": "In der Datei wurde Schadsoftware gefunden. Sie wurde nicht gespeichert.",
-      "scanner": "Die Datei kann gerade nicht geprüft werden. Bitte versuche es später erneut.",
-      "rateLimit": "Zu viele Versuche. Bitte versuche es später erneut.",
-      "notOpen": "Für diese Buchung kannst du gerade keine Nachweise einreichen.",
+      "scanner": "Die Datei kann gerade nicht geprüft werden. Bitte versuchen Sie es später erneut.",
+      "rateLimit": "Zu viele Versuche. Bitte versuchen Sie es später erneut.",
+      "notOpen": "Für diese Buchung können Sie gerade keine Nachweise einreichen.",
       "alreadyReviewed": "Dieser Nachweis wurde schon geprüft und kann nicht mehr geändert werden.",
-      "fileMissing": "Bitte wähle eine Datei aus.",
+      "fileMissing": "Bitte wählen Sie eine Datei aus.",
       "requiredMissing": "Bitte füge diesen Nachweis hinzu.",
-      "notFound": "Dieser Nachweis wurde nicht gefunden. Bitte lade die Seite neu.",
-      "generic": "Die Datei konnte nicht hochgeladen werden. Bitte versuche es erneut.",
-      "linkInvalid": "Dieser Link ist ungültig. Bitte nutze den Link aus deiner letzten E-Mail zur Buchung.",
-      "linkExpired": "Die Buchung ist beendet. Über diesen Link kannst du keine Nachweise mehr einreichen."
+      "notFound": "Dieser Nachweis wurde nicht gefunden. Bitte laden Sie die Seite neu.",
+      "generic": "Die Datei konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.",
+      "linkInvalid": "Dieser Link ist ungültig. Bitte nutzen Sie den Link aus Ihrer letzten E-Mail zur Buchung.",
+      "linkExpired": "Die Buchung ist beendet. Über diesen Link können Sie keine Nachweise mehr einreichen."
     },
     "link": {
       "intro": "Der Anbieter {name} benötigt für die Buchung noch Nachweise. Diese können bis zum Ende der Buchung eingereicht und bis zur Prüfung durch den Anbieter ersetzt oder gelöscht werden. Besonders schutzwürdige Nachweise löscht der Anbieter nach der Prüfung.",
-      "introSeries": "Der Anbieter {name} benötigt für die Termine deiner Serie noch Nachweise. Eine Datei kann für mehrere Termine gelten: Wähle bei jeder Datei die Termine aus. Nachweise können bis zum Ende des jeweiligen Termins eingereicht und bis zur Prüfung gelöscht werden. Besonders schutzwürdige Nachweise löscht der Anbieter nach der Prüfung.",
+      "introSeries": "Der Anbieter {name} benötigt für die Termine Ihrer Serie noch Nachweise. Eine Datei kann für mehrere Termine gelten: Wählen Sie bei jeder Datei die Termine aus. Nachweise können bis zum Ende des jeweiligen Termins eingereicht und bis zur Prüfung gelöscht werden. Besonders schutzwürdige Nachweise löscht der Anbieter nach der Prüfung.",
       "invalid": {
         "title": "Link ungültig",
-        "text": "Dieser Link ist ungültig. Bitte nutze den Link aus deiner letzten E-Mail zur Buchung."
+        "text": "Dieser Link ist ungültig. Bitte nutzen Sie den Link aus Ihrer letzten E-Mail zur Buchung."
       },
       "expired": {
         "title": "Link abgelaufen",
-        "text": "Die Buchung ist beendet. Über diesen Link kannst du keine Nachweise mehr einreichen."
+        "text": "Die Buchung ist beendet. Über diesen Link können Sie keine Nachweise mehr einreichen."
       },
       "error": {
         "title": "Buchung nicht geladen",
-        "text": "Die Buchung konnte gerade nicht geladen werden. Bitte versuche es später noch einmal."
+        "text": "Die Buchung konnte gerade nicht geladen werden. Bitte versuchen Sie es später noch einmal."
       }
     },
     "submitAll": "Nachweise einreichen",
@@ -1929,11 +1929,11 @@
     "draftReplacementShort": "Ersetzt bestehende Datei – noch nicht eingereicht",
     "draftRemove": "Entfernen",
     "draftsPending": "{count} Datei wartet auf das Einreichen. | {count} Dateien warten auf das Einreichen.",
-    "draftsNone": "Wähle Dateien aus und reiche sie dann gesammelt ein.",
-    "submitted": "Deine Nachweise sind eingereicht.",
+    "draftsNone": "Wählen Sie Dateien aus und reichen Sie sie dann gesammelt ein.",
+    "submitted": "Ihre Nachweise sind eingereicht.",
     "draftRefused": "Fehler",
     "submittedPartly": "Beim Upload einzelner Nachweise ist ein Fehler aufgetreten. Die betroffenen Dateien sind am jeweiligen Nachweis markiert.",
     "submittedNone": "Fehler beim Einreichen der Nachweise.",
-    "unsavedLeave": "Es gibt Nachweise, die du noch nicht eingereicht hast. Wenn du die Seite verlässt, gehen sie verloren. Seite trotzdem verlassen?"
+    "unsavedLeave": "Es gibt Nachweise, die Sie noch nicht eingereicht haben. Wenn Sie die Seite verlassen, gehen sie verloren. Seite trotzdem verlassen?"
   }
 }

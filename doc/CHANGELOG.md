@@ -9,6 +9,7 @@ Every release `v<major>.<minor>.<patch>` is tagged on its branch `version/<major
 
 ### Changed
 
+- The storefront addresses everyone with „Sie“: the German texts still in „du“ now say „Sie“ - the notice after the registration („Bitte prüfen Sie Ihr Postfach“, „Sie erhalten in Kürze eine E-Mail, um Ihre Registrierung abzuschließen.“), the refusal of a blacklisted address („Bei Fragen wenden Sie sich per Mail an …“), a hit rate limit („Bitte versuchen Sie es …“), the password strength („Geben Sie ein Passwort ein“) and the texts of „Nachweise einreichen“, its banner, the guest's link and its errors
 - Booking details: „Rechnungen und Zahlungsbelege“ is now „Belege“, and the sections „Belege“, „Anhänge“ and „Nachweise“ open and close by their heading, with the number of entries beside it. All three start open
 - An open proof due before the release (`timing: beforeRelease`, no deadline) shows „Offen · Vor Freigabe einzureichen“ instead of „Offen“; the chip on the booking card and in the banner's choice says „N Nachweise fehlen · vor Freigabe“ where no deadline is still ahead
 - Deletion of proofs told by their category: a checked field shows „Geprüft am …“ and adds „· Datei gelöscht“ only where the check deleted the file; „Nach der Prüfung löscht … sie.“ below a file handed in stands only at a field „besonders schutzwürdig“; the page „Nachweise einreichen“ says „Besonders schutzwürdige Nachweise löscht der Anbieter nach der Prüfung.“ A normal proof stays with the booking. Needs the backend with `fileDeleted` only for a deleted file
