@@ -44,6 +44,7 @@ describe("the BookingCard's withdrawal entry", () => {
       label: "Buchung widerrufen",
       icon: "i-lucide-mail",
       slot: "withdrawal",
+      hint: "Öffnet eine vorbereitete E-Mail an den Anbieter. Der Anbieter prüft Ihren Widerruf und meldet sich bei Ihnen.",
       to: MAILTO,
       external: true,
     });

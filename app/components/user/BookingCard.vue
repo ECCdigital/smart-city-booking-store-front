@@ -62,7 +62,7 @@
               <UTooltip
                 v-model:open="withdrawalHintOpen"
                 :delay-duration="WITHDRAWAL_HINT_DELAY_MS"
-                :text="$t('booking.withdrawal.hint')"
+                :text="item.hint"
                 :content="{ side: 'left', sideOffset: 12 }"
                 :ui="{
                   content: 'h-auto max-w-xs items-start py-1.5',
@@ -74,7 +74,7 @@
                 </span>
               </UTooltip>
               <span :id="withdrawalHintId" hidden>
-                {{ $t("booking.withdrawal.hint") }}
+                {{ item.hint }}
               </span>
             </template>
             <UButton
@@ -118,6 +118,7 @@
         <BookingStatusChip :booking="booking" />
         <BookingPayedChip v-if="!isFree" :booking="booking" />
         <BookingOpenCancellationRequestChip :booking="booking" short-mode />
+        <BookingOpenWithdrawalRequestChip :booking="booking" short-mode />
       </div>
 
       <!-- Zusatzinformationen -->
@@ -142,6 +143,7 @@ import BookingStatusChip from "~/components/user/bookings/BookingStatusChip.vue"
 import BookingPayedChip from "~/components/user/bookings/BookingPayedChip.vue";
 import BookingCancellationDialog from "~/components/user/bookings/BookingCancellationDialog.vue";
 import BookingOpenCancellationRequestChip from "~/components/user/bookings/BookingOpenCancellationRequestChip.vue";
+import BookingOpenWithdrawalRequestChip from "~/components/user/bookings/BookingOpenWithdrawalRequestChip.vue";
 import { useFormatting } from "~/composables/utils/useFormatting.js";
 import { useIcalDownload } from "~/composables/api/useIcalDownload.js";
 import { isFreeBooking, isLiveBooking } from "~/utils/bookingStatus.js";
