@@ -237,7 +237,7 @@ describe("the customer upload route", () => {
 
     expect(err.statusCode).toBe(429);
     expect(err.data.code).toBe("customer_upload_rate_limited");
-    expect(state.responseHeaders["Retry-After"]).toBe("42");
+    expect(state.responseHeaders["Retry-After"]).toBe(42);
   });
 
   it("falls back to 10 MB when the backend names no limit", async () => {

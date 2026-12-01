@@ -293,8 +293,9 @@ export async function forwardCustomerUpload(
 
   const data = await readBody(response);
   if (!response.ok) {
-    const retryAfter = response.headers.get("retry-after");
-    if (retryAfter) {
+    // The backend answers seconds, as `rateLimit` hands them on.
+    const retryAfter = Number(response.headers.get("retry-after"));
+    if (Number.isFinite(retryAfter) && retryAfter > 0) {
       setResponseHeader(event, "Retry-After", retryAfter);
     }
     throw createError({

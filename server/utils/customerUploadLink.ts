@@ -116,6 +116,12 @@ export function linkFieldPath(
   return withMedia ? `${field}/${param("mediaId")}` : field;
 }
 
+/** The call to the backend `forwardByLink` makes, `$fetch` by default. */
+type BackendFetch = (
+  url: string,
+  options: { method: "GET" | "DELETE"; headers: Record<string, string> },
+) => Promise<unknown>;
+
 /**
  * A request without a body to the backend for the link's booking, without
  * the session; the backend's refusal is passed on with its status, body and
@@ -131,13 +137,16 @@ export async function forwardByLink<T>(
   event: H3Event,
   method: "GET" | "DELETE",
   rest = "",
-  fetchImpl: typeof $fetch = $fetch,
+  fetchImpl?: BackendFetch,
   { all = false }: { all?: boolean } = {},
 ): Promise<T> {
   const { apiBaseUrl } = useRuntimeConfig();
   const { path, headers } = linkRequestOf(event, rest, { all });
+  // A plain signature: `$fetch` typed by the routes of the app makes the
+  // compiler compare every route against a URL that is a plain string.
+  const call = fetchImpl ?? ($fetch as unknown as BackendFetch);
   try {
-    return (await fetchImpl(`${apiBaseUrl}${path}`, {
+    return (await call(`${apiBaseUrl}${path}`, {
       method,
       headers: { ...headers, ...clientIpHeaders(event) },
     })) as T;

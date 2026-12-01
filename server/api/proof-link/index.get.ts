@@ -11,5 +11,5 @@ import { forwardByLink } from "~~/server/utils/customerUploadLink";
  */
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, "Cache-Control", "no-store");
-  return forwardByLink(event, "GET", "", $fetch, { all: true });
+  return forwardByLink(event, "GET", "", undefined, { all: true });
 });
