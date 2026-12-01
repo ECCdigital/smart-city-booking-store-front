@@ -6,12 +6,15 @@ import en from "~~/i18n/locales/en.json";
 import {
   REFUND_METHOD,
   WITHDRAWAL_FAILURE,
+  WITHDRAWAL_SCOPE,
+  offersSeriesWithdrawal,
   openWithdrawalRequestOf,
   readWithdrawalForm,
   resolveWithdrawalFailure,
   withdrawalFormErrorsOf,
   withdrawalMenuItemOf,
   withdrawalRequestBodyOf,
+  withdrawalScopeOf,
   withdrawalTargetOf,
   withoutWithdrawalToken,
 } from "~/utils/bookingWithdrawal.js";
@@ -124,9 +127,16 @@ describe("readWithdrawalForm", () => {
       timeEnd: 2,
     },
     tenantName: "Stadt",
-    group: { id: "G-1", bookingCount: 4 },
+    group: {
+      id: "G-1",
+      bookingCount: 4,
+      withdrawableCount: 3,
+      paid: true,
+      paidCount: 2,
+      amountEur: 60,
+    },
     paid: true,
-    amountEur: 120,
+    amountEur: 30,
     withdrawalOffered: true,
     openRequest: null,
   };
@@ -142,11 +152,33 @@ describe("readWithdrawalForm", () => {
         timeEnd: 2,
       },
       tenantName: "Stadt",
-      group: { id: "G-1", bookingCount: 4 },
+      group: {
+        id: "G-1",
+        bookingCount: 4,
+        withdrawableCount: 3,
+        paid: true,
+        paidCount: 2,
+        amountEur: 60,
+      },
       paid: true,
-      amountEur: 120,
+      amountEur: 30,
       withdrawalOffered: true,
       openRequest: null,
+    });
+  });
+
+  it("reads an older answer's series without the dates still open", () => {
+    const read = readWithdrawalForm({
+      ...answer,
+      group: { id: "G-1", bookingCount: 4 },
+    });
+    expect(read.group).toEqual({
+      id: "G-1",
+      bookingCount: 4,
+      withdrawableCount: 0,
+      paid: false,
+      paidCount: 0,
+      amountEur: null,
     });
   });
 
@@ -259,14 +291,70 @@ describe("withdrawalFormErrorsOf", () => {
   });
 });
 
+describe("withdrawalScopeOf", () => {
+  const details = readWithdrawalForm({
+    booking: { id: "B-1" },
+    group: {
+      id: "G-1",
+      bookingCount: 4,
+      withdrawableCount: 3,
+      paid: true,
+      paidCount: 2,
+      amountEur: 60,
+    },
+    paid: false,
+    withdrawalOffered: true,
+  });
+
+  it("offers the series where more than this date is still open", () => {
+    expect(offersSeriesWithdrawal(details)).toBe(true);
+    expect(
+      offersSeriesWithdrawal({
+        ...details,
+        group: { ...details.group, withdrawableCount: 1 },
+      }),
+    ).toBe(false);
+    expect(offersSeriesWithdrawal({ ...details, group: null })).toBe(false);
+  });
+
+  it("takes the figures of the booking or of the series' open dates", () => {
+    expect(withdrawalScopeOf(details, WITHDRAWAL_SCOPE.BOOKING)).toEqual({
+      paid: false,
+      amountEur: null,
+      paidCount: 0,
+    });
+    // Of the three open dates two are paid: the 60 € are theirs.
+    expect(withdrawalScopeOf(details, WITHDRAWAL_SCOPE.SERIES)).toEqual({
+      paid: true,
+      amountEur: 60,
+      paidCount: 2,
+    });
+  });
+});
+
 describe("withdrawalRequestBodyOf", () => {
-  it("sends only token and group for an unpaid booking", () => {
+  it("sends only the token for an unpaid booking", () => {
     expect(
       withdrawalRequestBodyOf(
         { refundMethod: REFUND_METHOD.BANK, iban: VALID_IBAN },
-        { paid: false, token: "abc", groupId: "G-1" },
+        { paid: false, token: "abc" },
       ),
-    ).toEqual({ token: "abc", groupId: "G-1" });
+    ).toEqual({ token: "abc" });
+  });
+
+  it("names the series where it is withdrawn as a whole", () => {
+    expect(
+      withdrawalRequestBodyOf(
+        {},
+        { paid: false, scope: WITHDRAWAL_SCOPE.SERIES },
+      ),
+    ).toEqual({ scope: "series" });
+    expect(
+      withdrawalRequestBodyOf(
+        {},
+        { paid: false, scope: WITHDRAWAL_SCOPE.BOOKING },
+      ),
+    ).toEqual({});
   });
 
   it("sends the original payment as a note, without bank details", () => {

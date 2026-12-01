@@ -198,17 +198,69 @@ export function rightOfWithdrawalUrlOf(tenant) {
  * owner without one:
  *
  * `{ booking: { id, tenantId, title, bookableTitles, timeBegin, timeEnd }, tenantName,
- *    group: { id, bookingCount } | null, paid, amountEur, withdrawalOffered,
+ *    group: { id, bookingCount, withdrawableCount, paid, paidCount, amountEur } | null,
+ *    paid, amountEur, withdrawalOffered,
  *    openRequest: { timeCreated, refundMethod, ibanMasked } | null }`
  *
  * `null` for an answer that names no booking.
  */
+function positiveOrNull(value) {
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+function countOf(value) {
+  const count = Number(value);
+  return Number.isFinite(count) ? count : 0;
+}
+
+/**
+ * The series of the booking: its size and the dates still open for a
+ * withdrawal together (`withdrawableCount`, this booking among them), with
+ * what was paid for those.
+ */
+function seriesOf(group) {
+  const bookingCount = Number(group?.bookingCount);
+  if (!group?.id || !Number.isFinite(bookingCount)) return null;
+  return {
+    id: String(group.id),
+    bookingCount,
+    withdrawableCount: countOf(group.withdrawableCount),
+    paid: group.paid === true,
+    // The open dates paid for: the refund `amountEur` is theirs.
+    paidCount: countOf(group.paidCount),
+    amountEur: positiveOrNull(Number(group.amountEur)),
+  };
+}
+
+/** What a withdrawal takes: this booking alone, or the series' open dates. */
+export const WITHDRAWAL_SCOPE = Object.freeze({
+  BOOKING: "booking",
+  SERIES: "series",
+});
+
+/** Whether the form offers the series: more than this date still open. */
+export function offersSeriesWithdrawal(details) {
+  return (details?.group?.withdrawableCount ?? 0) > 1;
+}
+
+/** The figures the form works with for the scope chosen. */
+export function withdrawalScopeOf(details, scope) {
+  if (scope === WITHDRAWAL_SCOPE.SERIES && offersSeriesWithdrawal(details)) {
+    const { paid, amountEur, paidCount } = details.group;
+    return { paid, amountEur, paidCount };
+  }
+  return {
+    paid: details.paid,
+    amountEur: details.amountEur,
+    paidCount: details.paid ? 1 : 0,
+  };
+}
+
 export function readWithdrawalForm(answer) {
   const booking = answer?.booking;
   if (!booking || typeof booking !== "object" || !booking.id) {
     return null;
   }
-  const bookingCount = Number(answer.group?.bookingCount);
   const amountEur = Number(answer.amountEur);
   return {
     booking: {
@@ -227,12 +279,9 @@ export function readWithdrawalForm(answer) {
       timeEnd: Number.isFinite(booking.timeEnd) ? booking.timeEnd : null,
     },
     tenantName: typeof answer.tenantName === "string" ? answer.tenantName : "",
-    group:
-      answer.group?.id && Number.isFinite(bookingCount)
-        ? { id: String(answer.group.id), bookingCount }
-        : null,
+    group: seriesOf(answer.group),
     paid: answer.paid === true,
-    amountEur: Number.isFinite(amountEur) && amountEur > 0 ? amountEur : null,
+    amountEur: positiveOrNull(amountEur),
     withdrawalOffered: answer.withdrawalOffered === true,
     openRequest: withdrawalRequestOf(answer.openRequest),
   };
@@ -279,14 +328,15 @@ export function withdrawalFormErrorsOf(form, { paid }) {
 
 /**
  * The body the BFF sends on: the token from the mail where there is one,
- * the group a series is withdrawn as, the optional message to the tenant,
+ * the series where its open dates are withdrawn together, the optional
+ * message to the tenant,
  * and for a paid booking the refund - with the bank details and consent
  * only for the transfer.
  */
-export function withdrawalRequestBodyOf(form, { paid, token, groupId }) {
+export function withdrawalRequestBodyOf(form, { paid, token, scope }) {
   const body = {};
   if (token) body.token = token;
-  if (groupId) body.groupId = groupId;
+  if (scope === WITHDRAWAL_SCOPE.SERIES) body.scope = WITHDRAWAL_SCOPE.SERIES;
   const message = String(form.message ?? "")
     .trim()
     .slice(0, MESSAGE_MAX_LENGTH);

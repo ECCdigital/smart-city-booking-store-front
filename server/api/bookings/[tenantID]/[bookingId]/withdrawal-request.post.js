@@ -10,12 +10,10 @@ function trimmedString(value) {
 }
 
 /**
- * The withdrawal request of a booking or of its whole group
- *. Backend routes as this storefront expects them:
- * `POST /api/:tenant/bookings/:id/withdrawal-request`, or with `groupId`
- * `POST /api/:tenant/group-bookings/:groupId/withdrawal-request` - a series
- * is always withdrawn as a whole. Authorised by the signed token from the
- * booking mails or for the signed-in owner.
+ * The withdrawal request of a booking, or with `scope: "series"` of every
+ * date of its series still open: `POST /api/:tenant/bookings/:id/withdrawal-request`.
+ * Authorised by the signed token from the booking mails or for the
+ * signed-in owner.
  *
  * The backend keeps the request as a hook with the bank details encrypted;
  * the booking stays as it is until the tenant's staff decide. It checks IBAN
@@ -39,6 +37,9 @@ export default defineEventHandler(async (event) => {
   if (token) {
     payload.token = token;
   }
+  if (body.scope === "series") {
+    payload.scope = "series";
+  }
   const message = trimmedString(body.message).slice(0, MESSAGE_MAX_LENGTH);
   if (message) {
     payload.message = message;
@@ -58,20 +59,13 @@ export default defineEventHandler(async (event) => {
     payload.consent = body.consent === true;
   }
 
-  const groupId = trimmedString(body.groupId);
-  const tenant = encodeURIComponent(tenantID);
-  const path = groupId
-    ? `/api/${tenant}/group-bookings/${encodeURIComponent(
-        groupId,
-      )}/withdrawal-request`
-    : `/api/${tenant}/bookings/${encodeURIComponent(
-        bookingId,
-      )}/withdrawal-request`;
-
-  const { data, error } = await serverFetch(event, path, {
-    method: "POST",
-    body: payload,
-  });
+  const { data, error } = await serverFetch(
+    event,
+    `/api/${encodeURIComponent(tenantID)}/bookings/${encodeURIComponent(
+      bookingId,
+    )}/withdrawal-request`,
+    { method: "POST", body: payload },
+  );
 
   if (error) {
     console.error("Error requesting withdrawal:", error);

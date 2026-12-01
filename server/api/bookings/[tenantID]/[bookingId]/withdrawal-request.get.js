@@ -9,7 +9,8 @@ import { proxyErrorOf } from "~~/server/utils/proxyError";
  * for guests) or for the signed-in owner of the booking.
  *
  * Answer: `{ booking: { id, tenantId, title, timeBegin, timeEnd }, tenantName,
- * group: { id, bookingCount } | null, paid, amountEur, withdrawalOffered,
+ * group: { id, bookingCount, withdrawableCount, paid, paidCount, amountEur } | null,
+ * paid, amountEur, withdrawalOffered,
  * openRequest: { timeCreated, refundMethod, ibanMasked } | null }`. The IBAN
  * is only ever masked. A wrong token or someone else's booking: 401, 403 or
  * 404.

@@ -64,18 +64,19 @@
         <div
           class="mt-6 flex items-start gap-2 rounded-xl px-4 py-3 text-sm"
           :class="
-            details.paid
+            scoped.paid
               ? 'bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-100 dark:ring-emerald-900'
               : 'bg-sky-50 text-sky-900 ring-1 ring-sky-200 dark:bg-sky-950/30 dark:text-sky-100 dark:ring-sky-900'
           "
         >
           <UIcon
-            :name="details.paid ? 'i-lucide-badge-percent' : 'i-lucide-info'"
+            :name="scoped.paid ? 'i-lucide-badge-percent' : 'i-lucide-info'"
             class="mt-0.5 h-4 w-4 shrink-0"
           />
           <p class="leading-6">
-            <strong class="font-semibold">{{ paymentTitle }}.</strong>
-            {{ paymentText }}
+            <!-- Only the state and amount bold; the series and the rest not. -->
+            <strong class="font-semibold">{{ paymentTitle }}</strong
+            >{{ paidForSeries ? ` ${paidForSeries}` : "" }}. {{ paymentText }}
           </p>
         </div>
 
@@ -95,8 +96,34 @@
         </dl>
       </article>
 
+      <!-- A date of a series: this one alone, or every date still open. -->
       <section
-        v-if="details.paid"
+        v-if="offersSeries"
+        aria-labelledby="withdrawal-scope-heading"
+        class="flex flex-col gap-4 rounded-md bg-gray-50 p-6 dark:bg-gray-900/60 md:p-8"
+      >
+        <h2
+          id="withdrawal-scope-heading"
+          class="text-lg font-semibold text-gray-900 dark:text-white"
+        >
+          {{ $t("booking.withdrawal.form.scopeHeading") }}
+        </h2>
+        <URadioGroup
+          v-model="scope"
+          :legend="$t('booking.withdrawal.form.scopeLegend')"
+          :items="scopeItems"
+          variant="card"
+          color="secondary"
+          :disabled="submitting"
+          :ui="{
+            legend: 'text-sm font-medium mb-2',
+            description: 'text-gray-600 dark:text-gray-300',
+          }"
+        />
+      </section>
+
+      <section
+        v-if="scoped.paid"
         aria-labelledby="withdrawal-refund-heading"
         class="flex flex-col gap-4 rounded-md bg-gray-50 p-6 dark:bg-gray-900/60 md:p-8"
       >
@@ -241,7 +268,7 @@
     <aside class="lg:sticky lg:top-6 lg:self-start">
       <div class="rounded-lg bg-gray-50 px-5 py-6 dark:bg-gray-900/60">
         <!-- What comes back, only where something was paid. -->
-        <template v-if="details.paid">
+        <template v-if="scoped.paid">
           <p class="text-sm font-medium text-gray-600 dark:text-gray-300">
             {{ $t("booking.withdrawal.form.summary") }}
           </p>
@@ -255,14 +282,14 @@
               </dd>
             </div>
             <div
-              v-if="details.amountEur"
+              v-if="scoped.amountEur"
               class="flex items-center justify-between gap-3 py-3"
             >
               <dt class="text-sm text-gray-600 dark:text-gray-300">
                 {{ $t("booking.withdrawal.form.refundAmount") }}
               </dt>
               <dd class="text-lg font-semibold text-gray-900 dark:text-white">
-                {{ formatPrice(details.amountEur) }}
+                {{ formatPrice(scoped.amountEur) }}
               </dd>
             </div>
           </dl>
@@ -271,7 +298,7 @@
         <div
           class="flex flex-col gap-3"
           :class="
-            details.paid
+            scoped.paid
               ? 'mt-4 border-t border-gray-200 pt-6 dark:border-gray-800'
               : ''
           "
@@ -349,9 +376,12 @@ import {
   MESSAGE_MAX_LENGTH,
   REFUND_METHOD,
   WITHDRAWAL_FAILURE,
+  WITHDRAWAL_SCOPE,
+  offersSeriesWithdrawal,
   resolveWithdrawalFailure,
   withdrawalFormErrorsOf,
   withdrawalRequestBodyOf,
+  withdrawalScopeOf,
 } from "~/utils/bookingWithdrawal.js";
 import { formatIban, maskIban, normalizeBic } from "~/utils/iban.js";
 import { useAuthStore } from "~~/stores/auth.js";
@@ -453,20 +483,52 @@ const paymentBadge = computed(() =>
       : "booking.withdrawal.form.unpaidTitle",
   ),
 );
+/** This booking alone, or every date of its series still open. */
+const scope = ref(WITHDRAWAL_SCOPE.BOOKING);
+const offersSeries = computed(() => offersSeriesWithdrawal(props.details));
+/** Paid and amount of what the withdrawal takes. */
+const scoped = computed(() => withdrawalScopeOf(props.details, scope.value));
+const scopeItems = computed(() => [
+  {
+    value: WITHDRAWAL_SCOPE.BOOKING,
+    label: t("booking.withdrawal.form.scopeBooking"),
+    description: t("booking.withdrawal.form.scopeBookingDescription", {
+      id: props.details.booking.id,
+    }),
+  },
+  {
+    value: WITHDRAWAL_SCOPE.SERIES,
+    label: t("booking.withdrawal.form.scopeSeries", {
+      count: props.details.group?.withdrawableCount ?? 0,
+    }),
+    description: t("booking.withdrawal.form.scopeSeriesDescription"),
+  },
+]);
+
 /** The payment state as the hint box names it, and what comes back. */
 const paymentTitle = computed(() => {
-  if (!props.details.paid) {
+  if (!scoped.value.paid) {
     return t("booking.withdrawal.form.unpaidTitle");
   }
-  return props.details.amountEur
+  return scoped.value.amountEur
     ? t("booking.withdrawal.form.paidTitle", {
-        amount: formatPrice(props.details.amountEur),
+        amount: formatPrice(scoped.value.amountEur),
       })
     : t("booking.withdrawal.form.paidTitleNoAmount");
 });
+/** Where the series is withdrawn: how many of its dates the amount pays. */
+const paidForSeries = computed(() =>
+  scope.value === WITHDRAWAL_SCOPE.SERIES && scoped.value.paidCount > 0
+    ? t(
+        "booking.withdrawal.form.paidForSeries",
+        { count: scoped.value.paidCount },
+        scoped.value.paidCount,
+      )
+    : "",
+);
 const paymentText = computed(() =>
   t(
-    props.details.paid
+    scoped.value.paid
       ? "booking.withdrawal.form.paidText"
       : "booking.withdrawal.form.nothingPaid",
   ),
@@ -504,7 +566,7 @@ const bic = computed({
 });
 
 const localErrors = computed(() =>
-  withdrawalFormErrorsOf(form, { paid: props.details.paid }),
+  withdrawalFormErrorsOf(form, { paid: scoped.value.paid }),
 );
 const hasErrors = computed(
   () =>
@@ -568,16 +630,16 @@ async function send() {
       props.details.booking.tenantId,
       props.details.booking.id,
       withdrawalRequestBodyOf(form, {
-        paid: props.details.paid,
+        paid: scoped.value.paid,
         token: props.token,
-        groupId: props.details.group?.id,
+        scope: scope.value,
       }),
     );
     emit("sent", {
       timeCreated: Date.now(),
-      refundMethod: props.details.paid ? form.refundMethod : null,
+      refundMethod: scoped.value.paid ? form.refundMethod : null,
       ibanMasked:
-        props.details.paid && form.refundMethod === REFUND_METHOD.BANK
+        scoped.value.paid && form.refundMethod === REFUND_METHOD.BANK
           ? maskIban(form.iban)
           : "",
     });
