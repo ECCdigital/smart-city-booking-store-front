@@ -8,7 +8,13 @@
     v-if="chip"
     v-bind="
       linked
-        ? { to: proofPageLink(booking.id, mostUrgentProofFieldOf(booking)) }
+        ? {
+            to: proofPageLink(
+              booking.id,
+              mostUrgentProofFieldOf(booking),
+              tenantPath,
+            ),
+          }
         : {}
     "
     class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium"
@@ -20,6 +26,7 @@
   </component>
 </template>
 <script setup>
+import { useTenantRoute } from "~/composables/useTenantRoute";
 import {
   missingProofsChipOf,
   mostUrgentProofFieldOf,
@@ -42,6 +49,7 @@ const props = defineProps({
 const NuxtLink = resolveComponent("NuxtLink");
 
 const { t } = useI18n();
+const { tenantPath } = useTenantRoute();
 const { formatDay } = useFormatting();
 
 const chip = computed(() => missingProofsChipOf(props.booking));

@@ -38,7 +38,7 @@
             variant="soft"
             size="lg"
             class="text-gray-700 dark:text-gray-300"
-            :to="proofPageLink(booking.id, field.fieldId)"
+            :to="proofPageLink(booking.id, field.fieldId, tenantPath)"
           />
         </UTooltip>
       </div>
@@ -46,6 +46,7 @@
   </BookingDetailsCollapsible>
 </template>
 <script setup>
+import { useTenantRoute } from "~/composables/useTenantRoute";
 import CustomerUploadStateChip from "~/components/user/proofs/CustomerUploadStateChip.vue";
 import BookingDetailsCollapsible from "~/components/user/bookings/BookingDetailsCollapsible.vue";
 import {
@@ -69,6 +70,7 @@ const props = defineProps({
   },
 });
 
+const { tenantPath } = useTenantRoute();
 const fields = computed(() => customerUploadFieldsOf(props.booking));
 
 /** Whether the page „Nachweise einreichen“ has something for the field. */

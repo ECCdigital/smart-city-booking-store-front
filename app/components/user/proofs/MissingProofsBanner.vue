@@ -38,7 +38,7 @@
         >
           <li v-for="entry in missing" :key="entry.booking.id">
             <NuxtLink
-              :to="proofPageLink(entry.booking.id)"
+              :to="proofPageLink(entry.booking.id, null, tenantPath)"
               class="flex items-center gap-3 py-2.5 px-2 -mx-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800 focus-visible:outline-2 focus-visible:outline-primary"
               @click="choosing = false"
             >
@@ -81,6 +81,7 @@
   </div>
 </template>
 <script setup>
+import { useTenantRoute } from "~/composables/useTenantRoute";
 import { useMediaQuery } from "@vueuse/core";
 import MissingProofsChip from "~/components/user/proofs/MissingProofsChip.vue";
 import {
@@ -99,6 +100,7 @@ const props = defineProps({
 });
 
 const { t } = useI18n();
+const { tenantPath } = useTenantRoute();
 const { formatDay, formatDate, formatTime } = useFormatting();
 
 // The button beside the text from `sm` on, below it on a phone, where it

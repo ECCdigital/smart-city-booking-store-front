@@ -6,7 +6,7 @@
         color="neutral"
         icon="i-lucide-arrow-left"
         :label="$t('meta.pages.accountBookings')"
-        to="/account/bookings"
+        :to="tenantPath('/account/bookings')"
         class="px-0"
       />
     </div>
@@ -37,7 +37,7 @@
             color="neutral"
             size="sm"
             :label="$t('customerUploads.toBooking')"
-            :to="`/account/bookings/${booking.id}`"
+            :to="tenantPath(`/account/bookings/${booking.id}`)"
           />
         </template>
       </ProofBookingPanel>
@@ -54,6 +54,7 @@ import {
   useUnsavedProofsGuard,
 } from "~/composables/useProofDrafts.js";
 import { proofTargetOf } from "~/utils/customerUploads.js";
+import { useTenantRoute } from "~/composables/useTenantRoute";
 
 /**
  * The page „Nachweise einreichen“ under the account, for one booking
@@ -74,10 +75,11 @@ const { t } = useI18n();
 usePageTitle(() => t("meta.pages.accountProofs"));
 
 const route = useRoute();
+const { tenantPath } = useTenantRoute();
 const target = computed(() => proofTargetOf(route.query));
 
 if (!target.value) {
-  await navigateTo("/account/bookings", { replace: true });
+  await navigateTo(tenantPath("/account/bookings"), { replace: true });
 }
 
 const bookingStore = useBookingStore();

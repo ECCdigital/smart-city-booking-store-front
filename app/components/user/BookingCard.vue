@@ -127,6 +127,7 @@ import BookingCancellationDialog from "~/components/user/bookings/BookingCancell
 import BookingOpenCancellationRequestChip from "~/components/user/bookings/BookingOpenCancellationRequestChip.vue";
 import MissingProofsChip from "~/components/user/proofs/MissingProofsChip.vue";
 import { useFormatting } from "~/composables/utils/useFormatting.js";
+import { useTenantRoute } from "~/composables/useTenantRoute";
 import { useIcalDownload } from "~/composables/api/useIcalDownload.js";
 import { isFreeBooking, isLiveBooking } from "~/utils/bookingStatus.js";
 import {
@@ -157,6 +158,7 @@ const props = defineProps({
     }),
   },
 });
+const { tenantPath } = useTenantRoute();
 
 const isFree = computed(() => isFreeBooking(props.booking));
 
@@ -228,8 +230,8 @@ const actionOptions = computed(() => {
       onSelect: () =>
         useRouter().push(
           hasPendingProofs(props.booking)
-            ? proofPageLink(props.booking.id)
-            : { path: `/account/bookings/${props.booking.id}` },
+            ? proofPageLink(props.booking.id, null, tenantPath)
+            : { path: tenantPath(`/account/bookings/${props.booking.id}`) },
         ),
     });
   }

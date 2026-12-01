@@ -333,8 +333,14 @@ describe("the page of a guest's series", () => {
 
   it("shows each field once with every date, numbered by begin, a checked one left out", () => {
     const entries = seriesProofFieldsOf([
-      member("B2", 200, [field({ state: "submitted" }), field({ fieldId: "f2", state: "fulfilled" })]),
-      member("B1", 100, [field({ state: "fulfilled" }), field({ fieldId: "f2", state: "fulfilled" })]),
+      member("B2", 200, [
+        field({ state: "submitted" }),
+        field({ fieldId: "f2", state: "fulfilled" }),
+      ]),
+      member("B1", 100, [
+        field({ state: "fulfilled" }),
+        field({ fieldId: "f2", state: "fulfilled" }),
+      ]),
     ]);
 
     expect(entries.map((entry) => entry.fieldId)).toEqual(["f1"]);
@@ -377,9 +383,24 @@ describe("the page of a guest's series", () => {
   });
 
   it("hands the files in by their first date, the others as alsoFor", () => {
-    const a = { id: 1, fieldId: "f1", alsoFor: [{ bookingId: "B1", fieldId: "f1" }, { bookingId: "B2", fieldId: "f1" }] };
-    const b = { id: 2, fieldId: "f2", alsoFor: [{ bookingId: "B2", fieldId: "f2" }] };
-    const c = { id: 3, fieldId: "f2", alsoFor: [{ bookingId: "B1", fieldId: "f2" }] };
+    const a = {
+      id: 1,
+      fieldId: "f1",
+      alsoFor: [
+        { bookingId: "B1", fieldId: "f1" },
+        { bookingId: "B2", fieldId: "f1" },
+      ],
+    };
+    const b = {
+      id: 2,
+      fieldId: "f2",
+      alsoFor: [{ bookingId: "B2", fieldId: "f2" }],
+    };
+    const c = {
+      id: 3,
+      fieldId: "f2",
+      alsoFor: [{ bookingId: "B1", fieldId: "f2" }],
+    };
 
     expect(seriesSubmissionsOf([a, b, c])).toEqual([
       {
@@ -394,14 +415,28 @@ describe("the page of a guest's series", () => {
   });
 
   it("refuses the files of a date that is gone, sending the rest", () => {
-    const a = { id: 1, fieldId: "f1", alsoFor: [{ bookingId: "B1", fieldId: "f1" }] };
-    const b = { id: 2, fieldId: "f1", alsoFor: [{ bookingId: "B9", fieldId: "f1" }, { bookingId: "B1", fieldId: "f1" }] };
+    const a = {
+      id: 1,
+      fieldId: "f1",
+      alsoFor: [{ bookingId: "B1", fieldId: "f1" }],
+    };
+    const b = {
+      id: 2,
+      fieldId: "f1",
+      alsoFor: [
+        { bookingId: "B9", fieldId: "f1" },
+        { bookingId: "B1", fieldId: "f1" },
+      ],
+    };
     const B1 = { id: "B1", tenantId: "t1" };
 
     expect(seriesRequestsOf([a, b], [B1])).toEqual({
       requests: [{ booking: B1, drafts: [{ ...a, alsoFor: [] }] }],
       gone: [
-        { id: 2, refusal: { code: "customer_upload_link_expired", params: {} } },
+        {
+          id: 2,
+          refusal: { code: "customer_upload_link_expired", params: {} },
+        },
       ],
     });
   });
@@ -805,9 +840,11 @@ describe("the missing proofs of „Meine Buchungen“ (ECCdigital/tickets#828)",
         id: "noDeadline",
         timeBegin: 50,
       }),
-      bookingWith("overdue", [
-        field({ state: "overdue", deadline: NOW - DAY, pastDeadline: true }),
-      ], { id: "overdue", timeBegin: 300 }),
+      bookingWith(
+        "overdue",
+        [field({ state: "overdue", deadline: NOW - DAY, pastDeadline: true })],
+        { id: "overdue", timeBegin: 300 },
+      ),
       bookingWith("missing", [field({ deadline: NOW + 6 * DAY })], {
         id: "sameDeadlineEarlier",
         timeBegin: 10,
@@ -821,7 +858,11 @@ describe("the missing proofs of „Meine Buchungen“ (ECCdigital/tickets#828)",
       "later",
       "noDeadline",
     ]);
-    expect(list[0]).toMatchObject({ count: 1, deadline: NOW - DAY, overdue: true });
+    expect(list[0]).toMatchObject({
+      count: 1,
+      deadline: NOW - DAY,
+      overdue: true,
+    });
   });
 });
 
@@ -883,11 +924,20 @@ describe("the files of a series checkout (ECCdigital/tickets#833)", () => {
 
   it("checks size and format first, then the number at each date", () => {
     expect(
-      precheckGroupCheckoutUpload(pdf("big.pdf", 2 * 1024 * 1024), card, [0], [])
-        ?.code,
+      precheckGroupCheckoutUpload(
+        pdf("big.pdf", 2 * 1024 * 1024),
+        card,
+        [0],
+        [],
+      )?.code,
     ).toBe("customer_upload_too_large");
     expect(
-      precheckGroupCheckoutUpload(pdf(), card, [0, 1], [upload("a", "card", [1])]),
+      precheckGroupCheckoutUpload(
+        pdf(),
+        card,
+        [0, 1],
+        [upload("a", "card", [1])],
+      ),
     ).toEqual({
       code: "customer_upload_field_full",
       params: { maxFiles: 1, attempt: 1 },
@@ -900,7 +950,11 @@ describe("the files of a series checkout (ECCdigital/tickets#833)", () => {
 
   it("names the required fields still missing at each date", () => {
     expect(
-      missingGroupCheckoutUploads([card, social], [upload("a", "card", [0, 2])], 3),
+      missingGroupCheckoutUploads(
+        [card, social],
+        [upload("a", "card", [0, 2])],
+        3,
+      ),
     ).toEqual([{ attempt: 1, field: card }]);
   });
 
@@ -943,5 +997,20 @@ describe("the upload fields of a checkout with add-ons", () => {
       ]),
     ).toEqual([card, briefing]);
     expect(checkoutUploadFieldsOfBookables([])).toEqual([]);
+  });
+});
+
+describe("the link to „Nachweise einreichen“", () => {
+  it("keeps the tenant of the page it is followed from", () => {
+    const tenantPath = (path) => `/t/stadt${path}`;
+
+    expect(proofPageLink("B1", "f1", tenantPath)).toEqual({
+      path: "/t/stadt/account/proofs",
+      query: { booking: "B1", field: "f1" },
+    });
+    expect(proofPageLink("B1")).toEqual({
+      path: "/account/proofs",
+      query: { booking: "B1" },
+    });
   });
 });

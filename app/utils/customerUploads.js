@@ -457,7 +457,9 @@ export function missingProofsOf(booking) {
   );
   if (!fields.some((field) => field.required)) return null;
   const nextDeadline = earliest(
-    fields.filter((field) => !field.pastDeadline).map((field) => field.deadline),
+    fields
+      .filter((field) => !field.pastDeadline)
+      .map((field) => field.deadline),
   );
   const beforeRelease = fields.some(
     (field) => field.timing === UPLOAD_TIMING_BEFORE_RELEASE,
@@ -609,7 +611,9 @@ export function seriesProofFieldsOf(bookings = []) {
       if (!byField.has(field.fieldId)) {
         byField.set(field.fieldId, { fieldId: field.fieldId, dates: [] });
       }
-      byField.get(field.fieldId).dates.push({ booking, field, number: index + 1 });
+      byField
+        .get(field.fieldId)
+        .dates.push({ booking, field, number: index + 1 });
     }
   });
   return [...byField.values()]
@@ -641,7 +645,9 @@ export function seriesDraftDatesOf(entry, file, drafts = []) {
         draft.fieldId === field.fieldId &&
         (draft.alsoFor ?? []).some((t) => t.bookingId === booking.id),
     );
-    return precheckCustomerUpload(file, fieldWithDrafts(field, chosenHere)) === null;
+    return (
+      precheckCustomerUpload(file, fieldWithDrafts(field, chosenHere)) === null
+    );
   });
   const waiting = (field) => MISSING_FIELD_STATES.includes(field.state);
   const anyWaiting = takes.some(({ field }) => waiting(field));
@@ -669,7 +675,10 @@ export function seriesSubmissionsOf(drafts = []) {
     if (!byBooking.has(first.bookingId)) byBooking.set(first.bookingId, []);
     byBooking.get(first.bookingId).push({ ...draft, alsoFor: rest });
   }
-  return [...byBooking].map(([bookingId, list]) => ({ bookingId, drafts: list }));
+  return [...byBooking].map(([bookingId, list]) => ({
+    bookingId,
+    drafts: list,
+  }));
 }
 
 /**
@@ -929,12 +938,16 @@ export function proofAnchorId(bookingId, fieldId = null) {
  *
  * @param {string} bookingId
  * @param {string|null} [fieldId]
+ * @param {((path: string) => string)|null} [tenantPath] The prefix of the
+ *   page's tenant, `useTenantRoute().tenantPath`
  * @returns {{ path: string, query: Object }}
  */
-export function proofPageLink(bookingId, fieldId = null) {
+export function proofPageLink(bookingId, fieldId = null, tenantPath = null) {
   const query = { booking: bookingId };
   if (fieldId) query.field = fieldId;
-  return { path: "/account/proofs", query };
+  const path = "/account/proofs";
+  // Under `/t/:tenantID` the link stays there (`useTenantRoute().tenantPath`).
+  return { path: tenantPath ? tenantPath(path) : path, query };
 }
 
 /**
