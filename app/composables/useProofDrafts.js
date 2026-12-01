@@ -12,6 +12,15 @@ import { onBeforeUnmount, onMounted, reactive } from "vue";
 
 export const PROOF_DRAFTS_KEY = Symbol("proofDrafts");
 
+/**
+ * Whether a draft was refused for the dates it was chosen for
+ * (`customer_upload_target_invalid`, „Bitte wählen Sie die Termine
+ * erneut.“): its dates are offered again, and choosing them sends it anew.
+ */
+export function choosesDatesAgain(draft) {
+  return draft?.refusal?.code === "customer_upload_target_invalid";
+}
+
 let nextDraftId = 0;
 
 /**
@@ -68,7 +77,14 @@ export function createProofDrafts() {
     /** The other bookings of the series a chosen file counts for. */
     setAlsoFor(bookingId, draftId, alsoFor) {
       byBooking[bookingId] = of(bookingId).map((draft) =>
-        draft.id === draftId ? { ...draft, alsoFor } : draft,
+        draft.id === draftId
+          ? {
+              ...draft,
+              alsoFor,
+              // New dates answer a refusal of the dates, nothing else.
+              refusal: choosesDatesAgain(draft) ? null : draft.refusal,
+            }
+          : draft,
       );
     },
     /** Takes a chosen file off again. */

@@ -180,7 +180,11 @@
       <!-- a new file of a series: the other dates it counts for too
  -->
       <fieldset
-        v-if="!draft.replacing && !draft.refusal && optionsOf(draft).length"
+        v-if="
+          !draft.replacing &&
+          (!draft.refusal || choosesDatesAgain(draft)) &&
+          optionsOf(draft).length
+        "
         data-test="proof-draft-also-for"
         class="mt-2"
       >
@@ -257,7 +261,10 @@
 <script setup>
 import CustomerUploadStateChip from "~/components/user/proofs/CustomerUploadStateChip.vue";
 import { useCustomerUploads } from "~/composables/api/useCustomerUploads.js";
-import { PROOF_DRAFTS_KEY } from "~/composables/useProofDrafts.js";
+import {
+  PROOF_DRAFTS_KEY,
+  choosesDatesAgain,
+} from "~/composables/useProofDrafts.js";
 import { useBookingStore } from "~~/stores/bookings.js";
 import { useFormatting } from "~/composables/utils/useFormatting.js";
 import {

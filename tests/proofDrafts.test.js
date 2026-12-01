@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { createProofDrafts } from "~/composables/useProofDrafts.js";
+import {
+  choosesDatesAgain,
+  createProofDrafts,
+} from "~/composables/useProofDrafts.js";
 import {
   fieldWithDrafts,
   seriesTargetOptionsOf,
@@ -291,5 +294,47 @@ describe("proofs for several dates of a series", () => {
     const form = submissionFormOf(ordered);
     expect(JSON.parse(form.get("alsoFor"))).toEqual({ 1: [target] });
     expect(submissionFormOf([ordered[0]]).get("alsoFor")).toBeNull();
+  });
+});
+
+describe("a file refused for its dates", () => {
+  const file = new File(["%PDF-1.4"], "a.pdf", { type: "application/pdf" });
+
+  it("asks for the dates again and is sent anew once they are chosen", () => {
+    const drafts = createProofDrafts();
+    drafts.add("series", { fieldId: "card", file, alsoFor: [] });
+    const [draft] = drafts.of("series");
+    drafts.settle("series", {
+      refusals: [
+        { id: draft.id, refusal: { code: "customer_upload_target_invalid" } },
+      ],
+    });
+    expect(choosesDatesAgain(drafts.of("series")[0])).toBe(true);
+    expect(drafts.waiting("series")).toEqual([]);
+
+    drafts.setAlsoFor("series", draft.id, [
+      { bookingId: "B2", fieldId: "card" },
+    ]);
+
+    expect(drafts.of("series")[0].refusal).toBe(null);
+    expect(drafts.waiting("series")).toHaveLength(1);
+  });
+
+  it("keeps any other refusal: new dates do not change the file", () => {
+    const drafts = createProofDrafts();
+    drafts.add("series", { fieldId: "card", file, alsoFor: [] });
+    const [draft] = drafts.of("series");
+    drafts.settle("series", {
+      refusals: [
+        { id: draft.id, refusal: { code: "customer_upload_virus_found" } },
+      ],
+    });
+    expect(choosesDatesAgain(drafts.of("series")[0])).toBe(false);
+
+    drafts.setAlsoFor("series", draft.id, []);
+
+    expect(drafts.of("series")[0].refusal.code).toBe(
+      "customer_upload_virus_found",
+    );
   });
 });

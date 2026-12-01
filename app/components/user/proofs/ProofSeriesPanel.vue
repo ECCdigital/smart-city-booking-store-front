@@ -178,7 +178,10 @@
               @click="drafts.remove(SERIES, draft.id)"
             />
           </div>
-          <fieldset v-if="!draft.refusal" class="mt-2">
+          <fieldset
+            v-if="!draft.refusal || choosesDatesAgain(draft)"
+            class="mt-2"
+          >
             <legend class="text-xs text-gray-600 dark:text-gray-300">
               {{ $t("customerUploads.group.for") }}
             </legend>
@@ -291,7 +294,10 @@
 <script setup>
 import CustomerUploadStateChip from "~/components/user/proofs/CustomerUploadStateChip.vue";
 import { useCustomerUploads } from "~/composables/api/useCustomerUploads.js";
-import { PROOF_DRAFTS_KEY } from "~/composables/useProofDrafts.js";
+import {
+  PROOF_DRAFTS_KEY,
+  choosesDatesAgain,
+} from "~/composables/useProofDrafts.js";
 import { useNotification } from "~/composables/useNotification.js";
 import { useFormatting } from "~/composables/utils/useFormatting.js";
 import {
