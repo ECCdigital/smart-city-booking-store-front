@@ -21,12 +21,37 @@ function isNitroRequestError(args) {
   return typeof args[0] === "string" && args[0].startsWith("[request error]");
 }
 
+/**
+ * Nitro's line for a crash of the process: `[uncaughtException]` or
+ * `[unhandledRejection]` and the error. Its type, or `null` for another line.
+ */
+function nitroCrash(args) {
+  const match = typeof args[0] === "string" && /^\[(uncaughtException|unhandledRejection)\]$/.exec(args[0]);
+  return match ? match[1] : null;
+}
+
+/**
+ * A crash of the process is one line `process.crash` on fatal, as in the
+ * REST API. The storefront keeps running, as Nitro does.
+ */
+function logCrash(type, reason) {
+  logger.fatal(
+    {
+      log_event: "process.crash",
+      ...(reason instanceof Error ? { err: reason } : { err_message: String(reason).slice(0, MSG_MAX) }),
+    },
+    type,
+  );
+}
+
 const nuxtLogReporter = {
   log(logObj) {
     const args = logObj.message
       ? [logObj.message, ...(logObj.additional ?? []), ...(logObj.args ?? [])]
       : (logObj.args ?? []);
     if (isNitroRequestError(args)) return;
+    const crash = nitroCrash(args);
+    if (crash) return logCrash(crash, args[1]);
 
     const err = args.find((arg) => arg instanceof Error);
     const rest = args.filter((arg) => arg !== err);
