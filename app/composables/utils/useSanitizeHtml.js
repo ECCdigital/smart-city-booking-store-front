@@ -11,8 +11,7 @@ export function useSanitizeHtml() {
             removeDangerousNodes(doc);
 
             return render(doc);
-        } catch (err) {
-            console.error("[useSanitizeHtml] Error at Cleaning:", err);
+        } catch {
             return "";
         }
     }

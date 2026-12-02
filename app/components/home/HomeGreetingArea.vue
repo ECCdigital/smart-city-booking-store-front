@@ -199,9 +199,8 @@ async function loadKeys() {
       includeEligibility: "true",
     });
     accessBookings.value = response?.data ?? response ?? [];
-  } catch (error) {
+  } catch {
     // The card says there is no key; the key page has the real error.
-    console.error("[home] access bookings failed:", error);
   } finally {
     keysLoaded.value = true;
   }

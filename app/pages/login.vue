@@ -47,7 +47,6 @@ const handleLogin = async () => {
         t("notifications.loginError.title"),
       );
     }
-    console.error("Login failed:", err);
   } finally {
     loading.value = false;
   }

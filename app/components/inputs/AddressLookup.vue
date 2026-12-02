@@ -316,8 +316,7 @@ async function searchAddress(query) {
         onSelect(matchedSuggestion);
       }
     }
-  } catch (error) {
-    console.error("Adress-Lookup fehlgeschlagen:", error);
+  } catch {
     suggestions.value = [];
   } finally {
     loading.value = false;

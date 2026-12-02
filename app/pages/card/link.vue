@@ -31,7 +31,6 @@ function fecthVerificationStatus() {
       verificationStatus.value = "success";
     })
     .catch((e) => {
-      console.error("Link verification failed:", e.statusCode);
       if (e.statusCode === 400) {
         errorType.value = "invalidToken";
         verificationStatus.value = "failed";
