@@ -90,7 +90,15 @@ export function createBackend({ rejectsBadTokenOnPublicRoutes = true }: BackendO
     userGone: false,
     /** While set, `/auth/refresh` fails with a 503, as if the backend were briefly down. */
     refreshUnavailable: false,
+    /** Every request the backend got, with the `x-request-id` it carried. */
+    requests: [] as { path: string; requestId: string | null }[],
+    /** While set, nobody answers: the connection is refused. */
+    down: false,
+    /** While set, the backend takes every request and never answers. */
+    hangs: false,
   };
+  /** Answers given instead of the routes', by path without the query. */
+  const fixedAnswers = new Map<string, { status: number; body: unknown }>();
 
   function issue() {
     generation += 1;
@@ -204,12 +212,39 @@ export function createBackend({ rejectsBadTokenOnPublicRoutes = true }: BackendO
     );
 
   const app = createApp();
+  app.use(
+    eventHandler((event) => {
+      state.requests.push({ path: event.path, requestId: getHeader(event, "x-request-id") ?? null });
+      const fixed = fixedAnswers.get(event.path.split("?")[0]);
+      if (!fixed) return;
+      setResponseStatus(event, fixed.status);
+      return fixed.body;
+    }),
+  );
   app.use(router);
-  const handle = toWebHandler(app);
+  const webHandle = toWebHandler(app);
+
+  /** Like a server behind `fetch`: refused while down, silent while it hangs, and aborted by the caller's signal. */
+  function handle(request: Request): Promise<Response> {
+    if (state.down) {
+      return Promise.reject(new TypeError("fetch failed", { cause: Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" }) }));
+    }
+    const answer = state.hangs ? new Promise<Response>(() => {}) : webHandle(request);
+    const { signal } = request;
+    if (signal.aborted) return Promise.reject(signal.reason);
+    return new Promise((resolve, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+      answer.then(resolve, reject);
+    });
+  }
 
   return {
     state,
     handle,
+    /** From now on, `path` (without its query) answers `status` with `body`. */
+    answerWith(path: string, status: number, body: unknown) {
+      fixedAnswers.set(path, { status, body });
+    },
     /** The token of the given kind and generation, e.g. `token("access", 2)`. */
     token,
     /** Cookies of a session whose access token has expired. */
@@ -245,7 +280,11 @@ export function createStorefront(
   render: () => Promise<unknown> = async () => null,
 ) {
   const bffRouter = createRouter();
-  for (const [path, handler] of Object.entries(routes)) bffRouter.get(path, handler);
+  // A key is the path of a GET route, or the method and the path ("POST /api/…").
+  for (const [key, handler] of Object.entries(routes)) {
+    const [method, path] = key.includes(" ") ? key.split(" ") : ["GET", key];
+    bffRouter.use(path, handler, method.toLowerCase() as never);
+  }
   const bffApp = createApp();
   bffApp.use(bffRouter);
   logRequests(bffApp);
@@ -339,8 +378,9 @@ export function createBrowser(cookies: Record<string, string>) {
     handler: (req: Request) => Promise<Response>,
     path: string,
     headers: Record<string, string> = {},
+    init: RequestInit = {},
   ) {
-    const response = await send(handler, new Request(new URL(path, "http://storefront"), { headers }));
+    const response = await send(handler, new Request(new URL(path, "http://storefront"), { ...init, headers }));
     const text = await response.text();
     let body = null;
     try {
@@ -366,5 +406,11 @@ export function createBrowser(cookies: Record<string, string>) {
       path: string,
       headers?: Record<string, string>,
     ) => open(storefront.bff, path, headers),
+    /** A form the client code posts to a BFF route, as JSON. */
+    post: (
+      storefront: { bff: (req: Request) => Promise<Response> },
+      path: string,
+      body: unknown = {},
+    ) => open(storefront.bff, path, { "content-type": "application/json" }, { method: "POST", body: JSON.stringify(body) }),
   };
 }
