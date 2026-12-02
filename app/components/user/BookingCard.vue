@@ -100,6 +100,7 @@
         <BookingStatusChip :booking="booking" />
         <BookingPayedChip v-if="!isFree" :booking="booking" />
         <BookingOpenCancellationRequestChip :booking="booking" short-mode />
+        <MissingProofsChip :booking="booking" />
       </div>
 
       <!-- Zusatzinformationen -->
@@ -124,9 +125,16 @@ import BookingStatusChip from "~/components/user/bookings/BookingStatusChip.vue"
 import BookingPayedChip from "~/components/user/bookings/BookingPayedChip.vue";
 import BookingCancellationDialog from "~/components/user/bookings/BookingCancellationDialog.vue";
 import BookingOpenCancellationRequestChip from "~/components/user/bookings/BookingOpenCancellationRequestChip.vue";
+import MissingProofsChip from "~/components/user/proofs/MissingProofsChip.vue";
 import { useFormatting } from "~/composables/utils/useFormatting.js";
+import { useTenantRoute } from "~/composables/useTenantRoute";
 import { useIcalDownload } from "~/composables/api/useIcalDownload.js";
 import { isFreeBooking, isLiveBooking } from "~/utils/bookingStatus.js";
+import {
+  customerUploadFieldsOf,
+  hasPendingProofs,
+  proofPageLink,
+} from "~/utils/customerUploads.js";
 import {
   CANCELLATION_AVAILABILITY,
   cancellationAvailabilityOf,
@@ -150,6 +158,7 @@ const props = defineProps({
     }),
   },
 });
+const { tenantPath } = useTenantRoute();
 
 const isFree = computed(() => isFreeBooking(props.booking));
 
@@ -207,6 +216,23 @@ const actionOptions = computed(() => {
       label: t("booking.downloadAppointment"),
       icon: "i-lucide-calendar-arrow-down",
       onSelect: onDownloadIcal,
+    });
+  }
+
+  // Proofs asked for: to the page „Nachweise
+  // einreichen“ at the whole booking, marked, while a field is not checked,
+  // else to the details, whose section
+  // „Nachweise“ shows the checked ones.
+  if (customerUploadFieldsOf(props.booking).length > 0) {
+    options.push({
+      label: t("customerUploads.manage"),
+      icon: "i-lucide-file-check",
+      onSelect: () =>
+        useRouter().push(
+          hasPendingProofs(props.booking)
+            ? proofPageLink(props.booking.id, null, tenantPath)
+            : { path: tenantPath(`/account/bookings/${props.booking.id}`) },
+        ),
     });
   }
 

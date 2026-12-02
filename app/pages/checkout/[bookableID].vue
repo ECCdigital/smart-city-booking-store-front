@@ -9,9 +9,20 @@ import InputWeekSelection from "~/components/checkout/InputWeekSelection.vue";
 import InputMonthSelection from "../../components/checkout/InputMonthSelection.vue";
 import InputBlockPeriodSelection from "~/components/checkout/InputBlockPeriodSelection.vue";
 import PriceSummaryBar from "~/components/checkout/PriceSummaryBar.vue";
+import { sortedRefundTiers } from "~/utils/cancellationRefundTiers.js";
 import CheckoutContactStep from "~/components/checkout/CheckoutContactStep.vue";
 import { isBusinessContact } from "~/utils/businessBooking.js";
 import CheckoutCustomFields from "~/components/checkout/CheckoutCustomFields.vue";
+import CheckoutCustomerUploads from "~/components/checkout/CheckoutCustomerUploads.vue";
+import CheckoutGroupCustomerUploads from "~/components/checkout/CheckoutGroupCustomerUploads.vue";
+import {
+  checkoutUploadFieldsOfBookables,
+  checkoutUploadRefusalOf,
+  customerUploadErrorKey,
+  formatsLabel,
+  missingCheckoutUploads,
+  missingGroupCheckoutUploads,
+} from "~/utils/customerUploads.js";
 import CheckoutPaymentStep from "~/components/checkout/CheckoutPaymentStep.vue";
 import CheckoutReviewStep from "~/components/checkout/CheckoutReviewStep.vue";
 import CheckoutAddressBlacklistedAlert from "~/components/checkout/CheckoutAddressBlacklistedAlert.vue";
@@ -624,8 +635,53 @@ const reviewCustomFieldRows = computed(() => {
       value: display,
     });
   }
+  for (const field of checkoutUploadFields.value) {
+    const names = isGroupBookingActive.value
+      ? groupCheckoutUploads.value
+          .filter((upload) => upload.fieldId === field.id)
+          .map((upload) => upload.file.name)
+      : (checkoutUploadFiles.value[field.id] || []).map((file) => file.name);
+    rows.push({ label: field.label, value: names.join(", ") || "–" });
+  }
   return rows;
 });
+
+// The upload fields "in the checkout": the files
+// go with the checkout of a single booking - in a series each file with the
+// dates it counts for. Files live in memory only,
+// never in the stored checkout state.
+// The fields of the offer and of the add-ons booked with it.
+const checkoutUploadFields = computed(() =>
+  checkoutUploadFieldsOfBookables(bookablesInCheckout.value),
+);
+const checkoutUploadFiles = ref({});
+// The files of a series, each `{ key, fieldId, file, attempts }`.
+const groupCheckoutUploads = ref([]);
+// The backend's refusal of a file, shown under its field.
+const checkoutUploadRefusal = ref(null);
+
+watch([checkoutUploadFiles, groupCheckoutUploads], () => {
+  checkoutUploadRefusal.value = null;
+});
+
+/** The message of a refused customer upload of the checkout. */
+function checkoutUploadMessage({ code, params = {} }) {
+  if (code === "customer_upload_required_missing") {
+    return t("checkout.customer_upload_required", {
+      fields: (params.labels || []).join(", "),
+    });
+  }
+  const field = checkoutUploadFields.value.find(
+    (candidate) => candidate.id === params.fieldId,
+  );
+  const message = t(customerUploadErrorKey(code), {
+    formats: formatsLabel(params.formats ?? field?.formats ?? []),
+    size: params.maxFileSizeMb ?? field?.maxFileSizeMb,
+    count: params.maxFiles ?? field?.maxFiles,
+    tenant: "",
+  });
+  return field ? `${field.label}: ${message}` : message;
+}
 
 const contactForm = reactive({
   firstName: "",
@@ -693,8 +749,21 @@ const hasResolvedFreeCheckout = computed(() => {
   );
 });
 
+// Refunds only matter where the booking costs something.
+const cancellationRefundTiers = computed(() =>
+  Number(summary.value?.total ?? 0) > 0.005
+    ? sortedRefundTiers(leadBookable.value?.cancellationRefundTiers)
+    : [],
+);
+
 const needsPaymentSelectionStep = computed(
   () => paymentProviders.value.length > 1 && !hasResolvedFreeCheckout.value,
+);
+
+// The summary names the payment method also where the tenant offers only
+// one and the checkout skips the choice.
+const showPaymentSummary = computed(
+  () => paymentProviders.value.length > 0 && !hasResolvedFreeCheckout.value,
 );
 
 function applyUserToContactForm(user, force = false) {
@@ -848,6 +917,19 @@ const isDataStepComplete = computed(() => {
     } else {
       if (!isNonEmptyContactValue(value)) return false;
     }
+  }
+  const missingUploads = isGroupBookingActive.value
+    ? missingGroupCheckoutUploads(
+        checkoutUploadFields.value,
+        groupCheckoutUploads.value,
+        groupBookingAttempts.value.length,
+      )
+    : missingCheckoutUploads(
+        checkoutUploadFields.value,
+        checkoutUploadFiles.value,
+      );
+  if (missingUploads.length > 0) {
+    return false;
   }
   return true;
 });
@@ -1068,6 +1150,18 @@ const groupBookingAttemptStatuses = ref({});
 
 const isGroupBookingActive = computed(
   () => groupBookingEnabled.value && useGroupBooking.value,
+);
+
+// Another series, or none: the files chosen for the dates of the old one
+// name them by position, so they go.
+watch(
+  () =>
+    isGroupBookingActive.value
+      ? groupBookingAttempts.value.map((a) => `${a.start}-${a.end}`).join(",")
+      : "",
+  () => {
+    groupCheckoutUploads.value = [];
+  },
 );
 
 watch(groupBookingEnabled, (enabled) => {
@@ -2510,15 +2604,31 @@ async function handleFinish() {
       ? buildGroupCheckoutPayload()
       : buildCheckoutPayload();
 
+    checkoutUploadRefusal.value = null;
     const { data, error } = isGroupBookingActive.value
-      ? await completeGroupCheckout(payload)
-      : await completeCheckout(payload);
+      ? await completeGroupCheckout(payload, groupCheckoutUploads.value)
+      : await completeCheckout(payload, checkoutUploadFiles.value);
 
     // useApiClient has checked the session after a 401: a refused or failed
     // token renewal has signed the person out by now (tickets#108).
     const auth = { isLoggedIn: authStore.isLoggedIn };
     if (isLoginRefusal(error, auth) || isLoginRefusal(data, auth)) {
       offerLoginAfterRefusal();
+      return;
+    }
+
+    // A file refused, or a required one missing:
+    // nothing was booked; back to the data step, the reason at its field.
+    const uploadRefusal = checkoutUploadRefusalOf(
+      data?.success === false ? data.error : backendErrorBodyOf(error),
+    );
+    if (uploadRefusal) {
+      checkoutUploadRefusal.value = {
+        fieldId: uploadRefusal.params.fieldId ?? null,
+        ...uploadRefusal,
+      };
+      notifyError(checkoutUploadMessage(uploadRefusal));
+      currentStep.value = stepNumberByKey("data") ?? currentStep.value;
       return;
     }
 
@@ -2747,11 +2857,11 @@ function onReviewEdit(section) {
           :tenant="tenant"
         />
 
-        <!-- Spacer -->
-        <div class="flex-1" />
+        <!-- Spacer: keeps the card at the column's foot where it is sticky -->
+        <div class="hidden lg:block flex-1" />
 
-        <!-- Price Summary  -->
-        <div class="sticky bottom-4 md:bottom-6 mt-6 z-10">
+        <!-- Price Summary: under the bookable in one column, sticky in two -->
+        <div class="mt-6 lg:sticky lg:bottom-6 lg:z-10">
           <PriceSummaryBar
             v-if="currentStepKey !== 'confirm'"
             :summary="summary"
@@ -2764,6 +2874,7 @@ function onReviewEdit(section) {
             :max-amounts-per-booking="maxAmountsPerBooking"
             :lead-bookable-id="bookableID"
             :mandatory-ids="mandatoryBookableIds"
+            :cancellation-refund-tiers="cancellationRefundTiers"
             @update:amount="handleAmountUpdate"
           />
         </div>
@@ -3068,7 +3179,26 @@ function onReviewEdit(section) {
                     :required-field-keys="mergedRequiredContactFields"
                     :comment-required="isCommentRequired"
                     :attachments="checkoutVisibleAttachments"
-                  />
+                  >
+                    <template #after-documents>
+                      <CheckoutGroupCustomerUploads
+                        v-if="
+                          isGroupBookingActive &&
+                            checkoutUploadFields.length > 0
+                        "
+                        v-model:uploads="groupCheckoutUploads"
+                        :fields="checkoutUploadFields"
+                        :members="groupBookingAttempts"
+                        :refusal="checkoutUploadRefusal"
+                      />
+                      <CheckoutCustomerUploads
+                        v-else-if="checkoutUploadFields.length > 0"
+                        v-model:files="checkoutUploadFiles"
+                        :fields="checkoutUploadFields"
+                        :refusal="checkoutUploadRefusal"
+                      />
+                    </template>
+                  </CheckoutContactStep>
                 </div>
               </Pane>
 
@@ -3090,7 +3220,23 @@ function onReviewEdit(section) {
               :required-field-keys="mergedRequiredContactFields"
               :comment-required="isCommentRequired"
               :attachments="checkoutVisibleAttachments"
-            />
+            >
+              <template #after-documents>
+                <CheckoutGroupCustomerUploads
+                  v-if="isGroupBookingActive && checkoutUploadFields.length > 0"
+                  v-model:uploads="groupCheckoutUploads"
+                  :fields="checkoutUploadFields"
+                  :members="groupBookingAttempts"
+                  :refusal="checkoutUploadRefusal"
+                />
+                <CheckoutCustomerUploads
+                  v-else-if="checkoutUploadFields.length > 0"
+                  v-model:files="checkoutUploadFiles"
+                  :fields="checkoutUploadFields"
+                  :refusal="checkoutUploadRefusal"
+                />
+              </template>
+            </CheckoutContactStep>
           </template>
 
           <template #step-payment>
@@ -3119,7 +3265,9 @@ function onReviewEdit(section) {
               :show-comment="!!String(customerComment || '').trim()"
               :payment-providers="paymentProviders"
               :selected-payment-provider-id="selectedPaymentProviderId"
-              :show-payment-summary="needsPaymentSelectionStep"
+              :show-payment-summary="showPaymentSummary"
+              :can-edit-payment="needsPaymentSelectionStep"
+              :cancellation-refund-tiers="cancellationRefundTiers"
               :amounts="amounts"
               :lead-bookable-id="bookableID"
               :enable-coupons="couponsEnabled"
