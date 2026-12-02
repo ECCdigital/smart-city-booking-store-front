@@ -1829,6 +1829,7 @@
     "independentOf": "Dieser Preis gilt unabhängig von der gebuchten {unit}.",
     "holidayHint": "(An Feiertagen können abweichende Preise gelten.)",
     "startedHoursHint": "Jede angefangene Stunde wird voll berechnet.",
+    "startedDaysHint": "Jeder angefangene Tag wird voll berechnet, gezählt in 24 Stunden ab Buchungsbeginn.",
     "unitHour": "Std.",
     "unitDay": "Tag(e)",
     "unitItem": "Stück",

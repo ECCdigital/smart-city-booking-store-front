@@ -1756,6 +1756,7 @@
     "independentOf": "This price applies regardless of the {unit} booked.",
     "holidayHint": "(Prices may differ on public holidays.)",
     "startedHoursHint": "Every started hour is charged in full.",
+    "startedDaysHint": "Every started day is charged in full, counted in 24 hours from the start of the booking.",
     "unitHour": "hrs",
     "unitDay": "day(s)",
     "unitItem": "item(s)",

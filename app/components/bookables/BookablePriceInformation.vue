@@ -38,7 +38,10 @@
               {{ getWeekdayName(day) }}
             </p>
           </div>
-          <div v-else-if="priceCategory.fixedPrice" class="flex justify-end">
+          <div
+            v-else-if="isFlatRate(item, priceCategory)"
+            class="flex justify-end"
+          >
             <UTooltip :text="fixedPriceHint">
               <UBadge
                 class="ml-2"
@@ -65,7 +68,9 @@
           <span class="font-bold">
             {{ getGrossPrice(priceCategory.priceEur) }}
           </span>
-          <span v-if="!priceCategory.fixedPrice"> / {{ getUnit() }} </span>
+          <span v-if="!isFlatRate(item, priceCategory)">
+            / {{ getUnit() }}
+          </span>
         </div>
       </template>
     </div>
@@ -90,7 +95,11 @@
 
 <script setup>
 import { useFormatting } from "~/composables/utils/useFormatting.js";
-import { countsStartedHours } from "~/utils/startedHours.js";
+import {
+  countsStartedDays,
+  countsStartedHours,
+  isFlatRate,
+} from "~/utils/startedHours.js";
 
 // Filled with the accent, or with secondary without one, its text in that
 // colour's contrast.
@@ -99,7 +108,6 @@ const FLAT_RATE_UI = {
 };
 
 const { t } = useI18n();
-
 
 const { weekdayNames, formatPrice } = useFormatting();
 
@@ -150,11 +158,12 @@ const fixedPriceHint = computed(() => {
   return t("price.independentOf", { unit });
 });
 
-const startedHoursHint = computed(() =>
-  !forFreeHint.value && countsStartedHours(props.item)
-    ? t("price.startedHoursHint")
-    : "",
-);
+const startedHoursHint = computed(() => {
+  if (forFreeHint.value) return "";
+  if (countsStartedHours(props.item)) return t("price.startedHoursHint");
+  if (countsStartedDays(props.item)) return t("price.startedDaysHint");
+  return "";
+});
 
 const holidayHint = computed(() => {
   if (!props.item.priceCategories) return "";
@@ -176,7 +185,7 @@ function hasPriceConditions(priceCategory) {
     priceCategory.weekdays.length > 0 ||
     priceCategory.interval.start ||
     priceCategory.interval.end ||
-    priceCategory.fixedPrice
+    isFlatRate(props.item, priceCategory)
   ) {
     return true;
   }
