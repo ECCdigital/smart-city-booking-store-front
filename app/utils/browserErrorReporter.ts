@@ -70,13 +70,19 @@ function ownFramePattern(origin: string) {
 }
 
 /**
- * A failed call of the BFF (`$fetch`'s `FetchError`) or an error raised
- * with a status (`createError`, `showError`): the request line of the BFF
- * tells about it, if anything.
+ * A failed call of the BFF: `$fetch`'s `FetchError`, also as the cause of
+ * the error Nuxt makes of it. The request line of the BFF tells about it, if
+ * anything. An error the app raises with a status (`createError`,
+ * `showError`) is no failed call and is reported.
  */
 function isCallFailure(error: Error) {
-  const status = (error as { statusCode?: unknown }).statusCode;
-  return error.name === "FetchError" || typeof status === "number";
+  let current: unknown = error;
+  // A few causes deep at most: a chain can loop.
+  for (let depth = 0; current instanceof Error && depth < 5; depth += 1) {
+    if (current.name === "FetchError") return true;
+    current = current.cause;
+  }
+  return false;
 }
 
 function pageRoute(router: RouterLike) {
