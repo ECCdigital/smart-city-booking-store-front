@@ -317,8 +317,10 @@ export function createStorefront(
   const outboundFetch = createFetch({
     fetch: (input, init) => backend.handle(new Request(String(input), init)),
   });
-  g.$fetch = (url: string, opts?: object) =>
-    url.startsWith("/") ? internalFetch(url, opts) : outboundFetch(url, opts);
+  const fetchOf = (url: string) => (url.startsWith("/") ? internalFetch : outboundFetch);
+  g.$fetch = Object.assign((url: string, opts?: object) => fetchOf(url)(url, opts), {
+    raw: (url: string, opts?: object) => fetchOf(url).raw(url, opts),
+  });
 
   const pageApp = createApp();
   pageApp.use(
