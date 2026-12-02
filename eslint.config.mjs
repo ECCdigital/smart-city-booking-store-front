@@ -22,4 +22,17 @@ export default withNuxt(
       }],
     },
   },
+
+  // No `console.*` in server code and in app code that runs during the
+  // server render (ECCdigital/tickets#1456): the server logs through pino
+  // (`server/api/utils/logger.js`), app code does not log itself and hands
+  // an error to its caller. Files that only run in the browser keep it, the
+  // client bundle drops it (`dropConsole` in nuxt.config.js).
+  {
+    files: ['server/**', 'stores/**', 'app/**'],
+    ignores: ['**/*.client.*', 'app/components/mobileKey/**'],
+    rules: {
+      'no-console': 'error',
+    },
+  },
 )

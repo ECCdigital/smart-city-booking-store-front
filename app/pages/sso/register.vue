@@ -54,7 +54,6 @@ const handleRegister = async () => {
     blacklistedMailAddress.value = addressBlacklistedRefusalOf(err);
     if (blacklistedMailAddress.value !== null) return;
     notification.error(t("notifications.registerError.message"));
-    console.error("SSO register failed:", err);
   } finally {
     loading.value = false;
   }

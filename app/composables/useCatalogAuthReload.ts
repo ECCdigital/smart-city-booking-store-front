@@ -118,8 +118,8 @@ export function useCatalogAuthReload() {
         include: params.include,
         force,
       });
-    } catch (error) {
-      console.error("[useCatalogAuthReload] Failed to reload catalog data:", error);
+    } catch {
+      // The catalog keeps the data it has.
     } finally {
       reloading.value = false;
     }
