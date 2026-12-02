@@ -23,8 +23,7 @@ export const usePortalStore = defineStore("portal", {
         const data = await fetchPortalMode();
         this.mode = data.mode;
         this.portalUrl = data.portalUrl ?? null;
-      } catch (error) {
-        console.error("Error fetching portal mode:", error);
+      } catch {
         this.mode = null;
         this.portalUrl = null;
       }
