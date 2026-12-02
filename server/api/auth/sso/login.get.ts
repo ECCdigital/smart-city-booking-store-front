@@ -27,11 +27,6 @@ function generateCodeChallenge(verifier: string): string {
  */
 export default defineEventHandler(async (event) => {
     const config = await getKeycloakConfig(event);
-    console.log("Starting SSO login flow with Keycloak config:", {
-        serverUrl: config.serverUrl,
-        realm: config.realm,
-        publicClient: config.publicClient,
-    });
     const endpoints = getKeycloakEndpoints(config.serverUrl, config.realm);
     const query = getQuery(event);
     const redirect = safeReturnTarget(query.redirect);
