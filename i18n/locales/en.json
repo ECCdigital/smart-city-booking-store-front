@@ -391,7 +391,8 @@
     "fittingResults": "{count} matching result | {count} matching results",
     "uncheckedResults": "{count} not checked | {count} not checked",
     "availabilityUnchecked": "Availability in the period not checked",
-    "provider": "Provider"
+    "provider": "Provider",
+    "leaveTenantHint": "Unchecking shows the offers of all providers at once."
   },
   "checkout": {
     "noBookable": "No matching resources found",
