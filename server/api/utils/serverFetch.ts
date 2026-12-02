@@ -2,7 +2,7 @@ import type { H3Event } from "h3";
 import type { NitroFetchOptions, NitroFetchRequest } from "nitropack";
 import AuthService from "~~/server/service/AuthService.js";
 import { upstreamErrorOf } from "~~/server/utils/proxyError";
-import { codeForStatus } from "~~/server/utils/requestLog.js";
+import { codeForStatus, statusOfError, type FailedCall } from "~~/server/utils/errorCode.ts";
 import { currentRequest, logger } from "./logger.js";
 
 /**
@@ -49,13 +49,6 @@ export class BackendUnavailableError extends Error {
   }
 }
 
-type Rejected = {
-  statusCode?: number;
-  response?: { status?: number };
-  data?: unknown;
-  cause?: { cause?: { code?: string }; code?: string };
-};
-
 /** What hands on the request's id; nothing outside a request. */
 function requestIdHeader(): Record<string, string> {
   const request = currentRequest();
@@ -81,7 +74,8 @@ function logUnavailable(
   limitMs = API_TIMEOUT_MS,
 ) {
   noteErrCode(code);
-  const reason = (rejected as Rejected)?.cause?.cause?.code ?? (rejected as Rejected)?.cause?.code;
+  const cause = (rejected as FailedCall | null)?.cause;
+  const reason = cause?.cause?.code ?? cause?.code;
   logger.error(
     {
       log_event: "api.call",
@@ -123,9 +117,9 @@ async function call<T>(
       signal: own ? AbortSignal.any([own, timeout.signal]) : timeout.signal,
     });
   } catch (rejected) {
-    const status = (rejected as Rejected)?.statusCode ?? (rejected as Rejected)?.response?.status;
-    if (typeof status === "number") {
-      if (notesError && status >= 400) noteErrCode(apiCodeOf(status, (rejected as Rejected).data));
+    const status = statusOfError(rejected);
+    if (status !== undefined) {
+      if (notesError && status >= 400) noteErrCode(apiCodeOf(status, (rejected as FailedCall).data));
       throw rejected;
     }
     // The caller gave up itself: its decision, not a failed call.

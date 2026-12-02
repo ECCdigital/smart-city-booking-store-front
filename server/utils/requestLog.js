@@ -1,31 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { isError, setResponseHeader } from "h3";
 import { currentRequest, logger, runInRequest } from "~~/server/api/utils/logger.js";
+import { codeForStatus, statusOfError } from "~~/server/utils/errorCode.ts";
 
 /** A request slower than this writes its line even when it succeeds. */
 const SLOW_REQUEST_MS = 2000;
-
-/**
- * `err_code` of a status that comes without a code, after the default codes
- * of the REST API's error classes.
- */
-const CODE_BY_STATUS = {
-  400: "bad_request",
-  401: "unauthorized",
-  403: "forbidden",
-  404: "not_found",
-  405: "method_not_allowed",
-  409: "conflict",
-  413: "payload_too_large",
-  429: "too_many_requests",
-  500: "internal_error",
-  502: "backend_unreachable",
-  504: "backend_timeout",
-};
-
-export function codeForStatus(status) {
-  return CODE_BY_STATUS[status] || `http_${status}`;
-}
 
 /**
  * Files never write a line: the build's own (`/_nuxt/`), `public/`, the
@@ -71,7 +50,7 @@ function tenantFields(event) {
 function withoutStatus(error) {
   const thrown = isError(error) && error.cause instanceof Error ? error.cause : error;
   if (isError(thrown)) return false;
-  return typeof (thrown.statusCode ?? thrown.status) !== "number";
+  return statusOfError(thrown) === undefined;
 }
 
 /**
