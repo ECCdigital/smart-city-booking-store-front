@@ -245,7 +245,11 @@ export function createStorefront(
   render: () => Promise<unknown> = async () => null,
 ) {
   const bffRouter = createRouter();
-  for (const [path, handler] of Object.entries(routes)) bffRouter.get(path, handler);
+  // A key is a path for a GET route, or `POST <path>` for a POST route.
+  for (const [key, handler] of Object.entries(routes)) {
+    const [method, path] = key.startsWith("POST ") ? ["post", key.slice(5)] : ["get", key];
+    bffRouter[method as "get" | "post"](path, handler);
+  }
   const bffApp = createApp();
   bffApp.use(bffRouter);
   logRequests(bffApp);

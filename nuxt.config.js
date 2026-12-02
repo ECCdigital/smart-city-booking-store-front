@@ -46,6 +46,14 @@ const customerUploadRouteRule = {
   security: { requestSizeLimiter: false, xssValidator: false },
 };
 
+// Errors from the browser (ECCdigital/tickets#1457) keep a budget of their
+// own, 10 per address and minute, and always answer 204: nuxt-security's
+// limiter, size limiter and XSS validator would answer 429, 413 or 400
+// instead. The route reads at most 8 KB itself and checks its schema.
+const browserErrorsRouteRule = {
+  security: { rateLimiter: false, requestSizeLimiter: false, xssValidator: false },
+};
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
@@ -87,6 +95,10 @@ export default defineNuxtConfig({
     apiBaseUrl: "",
     userBaseUrl: "",
     cacheEnabled: false,
+    // The client's `hidden` source maps, which translate browser errors
+    // (ECCdigital/tickets#1457). Empty: `.output/sourcemaps` below the
+    // working directory, where the build leaves them.
+    sourceMapDir: "",
     // make values available on the client via `useRuntimeConfig().public`
     public: {
       adminBaseUrl: "",
@@ -117,6 +129,7 @@ export default defineNuxtConfig({
     ...Object.fromEntries(
       CUSTOMER_UPLOAD_ROUTES.map((route) => [route, customerUploadRouteRule]),
     ),
+    "/api/browser-errors": browserErrorsRouteRule,
   },
 
   modules: [
