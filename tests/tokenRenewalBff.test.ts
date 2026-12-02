@@ -1,14 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   LOGIN_REQUIRED,
   createBackend,
   createBrowser,
   createStorefront,
 } from "./fixtures/tokenWorld";
-
-vi.mock("~~/server/api/utils/logger.js", () => ({
-  logger: { warn: () => {}, info: () => {}, error: () => {} },
-}));
 
 /**
  * ECCdigital/tickets#108, BFF routes: when the backend answers 401 to the

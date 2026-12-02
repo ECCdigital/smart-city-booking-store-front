@@ -53,7 +53,7 @@ async function fetchFontFile(url: string): Promise<Buffer> {
 }
 
 async function load(entry: ThemeBundleEntry | null, etag: string): Promise<LoadedThemeFont | null> {
-  const log = logger.child({ caller: "server/utils/themeFontFile" });
+  const log = logger.child({ log_event: "theme.font" });
   const bundleFont = entry?.bundle?.font ?? null;
 
   let bytes: Buffer | null = null;

@@ -37,7 +37,7 @@ async function bundledFavicon(): Promise<Favicon> {
 }
 
 export default defineEventHandler(async (event) => {
-  const log = logger.child({ caller: "server/api/theme/favicon.get" });
+  const log = logger.child({ log_event: "theme.favicon" });
 
   const entry = await getThemeEntry(event);
   const etag = entry?.etag ?? "default";
