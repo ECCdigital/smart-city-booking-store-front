@@ -50,6 +50,7 @@ Every release `v<major>.<minor>.<patch>` is tagged on its branch `version/<major
 
 ### Fixed
 
+- A tenant chosen on the start page stays chosen in the search ([ECCdigital/tickets#1417](https://github.com/ECCdigital/tickets/issues/1417)): the categories, „Alle Events ansehen“ and „Karte in der Suche öffnen“ lead to `/t/<tenant>/search` instead of `/search` (`tenantTo()` keeps the tenant for a target by `path`), and the filter area shows the tenant checked under „Anbieter“, with the hint „Abwählen zeigt sofort die Angebote aller Anbieter.“; unchecking it shows the search over every provider with the applied query
 - The checkout asks for the upload fields "in the checkout" of the add-ons booked with an offer, mandatory or chosen, beside the offer's own: the backend asks for the fields of every offer of a booking, so a required field of an add-on refused every checkout without a field to hand it in
 - Under `/t/:tenantID` the way to „Nachweise einreichen“ keeps the tenant: the banner's choice, the chip on the card, the section „Nachweise“, „Nachweise verwalten“ and the page's links back to „Meine Buchungen“ were plain paths
 - The proxy of proofs reads the request only as fast as the backend takes it (`Readable.toWeb` instead of h3's `getRequestWebStream`), so a chunked body no longer piles up in memory past the limit while the backend is slow
