@@ -44,7 +44,7 @@ const props = defineProps({
 const { tenantTo } = useTenantRoute();
 
 const latestEvents = computed(() => {
-  const events = props.items;
+  const events = [...props.items];
   return events.sort(
     (a, b) =>
       new Date(a.information.startDate).getTime() -
