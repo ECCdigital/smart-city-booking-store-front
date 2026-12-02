@@ -54,6 +54,16 @@ function routeOf(event) {
 }
 
 /**
+ * The tenant of a BFF route with one in its path (`[tenantID]`, `[tenant]`),
+ * as `tenant_id`; nothing for a route without one.
+ */
+function tenantFields(event) {
+  const params = event.context.params ?? {};
+  const tenant = params.tenantID ?? params.tenant;
+  return tenant ? { tenant_id: tenant } : {};
+}
+
+/**
  * Whether `error` is an exception without a status of its own: thrown as is
  * and only wrapped by h3 or Nuxt, not raised with a status (`createError`)
  * and not a failed call that brings one.
@@ -102,6 +112,7 @@ function writeLine(event, request, startedAt, error) {
       log_event: "http.request",
       http_method: event.method,
       http_route: routeOf(event),
+      ...tenantFields(event),
       http_status: status,
       duration_ms: durationMs,
       ...fields,

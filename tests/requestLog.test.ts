@@ -101,6 +101,36 @@ describe("the request line http.request", () => {
     expect(storefront.lines()[0]).not.toHaveProperty("err_code");
   });
 
+  it.each([
+    ["/api/bookables/:tenantID", "/api/bookables/stadt"],
+    ["/api/access/:tenant/points", "/api/access/stadt/points"],
+  ])("names the tenant of a route with one as tenant_id (%s)", async (route, path) => {
+    const storefront = createStorefront(createBackend(), {
+      [route]: () => {
+        throw createError({ statusCode: 404, statusMessage: "Tenant not found" });
+      },
+    });
+
+    await createBrowser({}).call(storefront, path);
+
+    expect(storefront.lines()).toEqual([
+      expect.objectContaining({ log_event: "http.request", http_route: route, tenant_id: "stadt" }),
+    ]);
+  });
+
+  it("names no tenant for a route without one", async () => {
+    const storefront = createStorefront(createBackend(), {
+      "/api/instance": () => {
+        throw createError({ statusCode: 404, statusMessage: "Instance not found" });
+      },
+    });
+
+    await createBrowser({}).call(storefront, "/api/instance");
+
+    expect(storefront.lines()).toHaveLength(1);
+    expect(storefront.lines()[0]).not.toHaveProperty("tenant_id");
+  });
+
   it("is never written for an asset", async () => {
     const storefront = createStorefront(createBackend(), {});
 
