@@ -42,10 +42,15 @@ for (const name of [
   "getQuery",
   "readBody",
   "getRequestURL",
+  "getRequestHeader",
+  "setResponseHeader",
+  "setResponseStatus",
+  "sendRedirect",
 ] as const) {
   g[name] = (h3 as Record<string, unknown>)[name];
 }
 g.defineStore = defineStore;
+g.safeReturnTarget = (await import("~~/server/utils/returnTarget")).safeReturnTarget;
 g.useRuntimeConfig = () => ({ apiBaseUrl: "http://backend", public: {} });
 g.useRoute = () => ({ path: "/" });
 g.navigateTo = () => undefined;

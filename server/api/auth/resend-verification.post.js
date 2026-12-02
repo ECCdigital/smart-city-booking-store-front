@@ -2,6 +2,7 @@ import { adminOrigin } from "~~/shared/utils/adminOrigin";
 import { parseReturnTarget } from "~~/shared/utils/returnTarget";
 import { storefrontUrl } from "~~/shared/utils/storefrontUrl";
 import { clientIpHeaders, throwIfRateLimited } from "~~/server/utils/rateLimit";
+import { apiFetch } from "~~/server/api/utils/serverFetch.ts";
 
 /**
  * Asks the backend to send an account's verification mail again. The backend
@@ -11,7 +12,6 @@ import { clientIpHeaders, throwIfRateLimited } from "~~/server/utils/rateLimit";
 export default defineEventHandler(async (event) => {
   const { email, nextUrl } = await readBody(event);
   const {
-    apiBaseUrl: API_BASE_URL,
     userBaseUrl: USER_BASE_URL,
     public: { adminBaseUrl },
   } = useRuntimeConfig();
@@ -31,7 +31,7 @@ export default defineEventHandler(async (event) => {
   });
 
   try {
-    await $fetch(`${API_BASE_URL}/auth/resend-verification`, {
+    await apiFetch("/auth/resend-verification", {
       method: "POST",
       headers: clientIpHeaders(event),
       body: {

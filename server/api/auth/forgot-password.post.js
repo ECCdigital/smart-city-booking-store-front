@@ -1,8 +1,9 @@
 import { storefrontUrl } from "~~/shared/utils/storefrontUrl";
+import { apiFetch } from "~~/server/api/utils/serverFetch.ts";
 
 export default defineEventHandler(async (event) => {
   const { email, resetUrl } = await readBody(event);
-  const { apiBaseUrl: API_BASE_URL, userBaseUrl: USER_BASE_URL } =
+  const { userBaseUrl: USER_BASE_URL } =
     useRuntimeConfig();
 
   const sanitizedEmail = String(email || "").trim().toLowerCase();
@@ -15,7 +16,7 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const response = await $fetch(`${API_BASE_URL}/auth/forgot-password`, {
+    const response = await apiFetch("/auth/forgot-password", {
       method: "POST",
       body: {
         id: sanitizedEmail,

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { H3Event } from "h3";
 import { logger } from "./logger.js";
+import { apiFetchRaw } from "./serverFetch";
 import {
   createThemeBundleStore,
   type ThemeBundleEntry,
@@ -52,10 +53,9 @@ async function fetchThemeBundle({
   etag: string | null;
   signal: AbortSignal;
 }): Promise<ThemeBundleFetchResult> {
-  const { apiBaseUrl } = useRuntimeConfig();
   const path = slug ? `/api/catalog/themes/${slug}` : `/api/catalog/themes`;
 
-  const response = await $fetch.raw<ThemeBundle>(`${apiBaseUrl}${path}`, {
+  const response = await apiFetchRaw<ThemeBundle>(path, {
     method: "GET",
     signal,
     headers: etag ? { "If-None-Match": etag } : undefined,

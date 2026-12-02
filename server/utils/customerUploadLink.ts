@@ -1,4 +1,5 @@
 import type { H3Event } from "h3";
+import { apiFetch } from "~~/server/api/utils/serverFetch";
 import { proxyErrorOf, upstreamErrorOf } from "~~/server/utils/proxyError";
 import { clientIpHeaders } from "~~/server/utils/rateLimit";
 
@@ -116,9 +117,9 @@ export function linkFieldPath(
   return withMedia ? `${field}/${param("mediaId")}` : field;
 }
 
-/** The call to the backend `forwardByLink` makes, `$fetch` by default. */
+/** The call to the backend `forwardByLink` makes, `apiFetch` by default. */
 type BackendFetch = (
-  url: string,
+  path: string,
   options: { method: "GET" | "DELETE"; headers: Record<string, string> },
 ) => Promise<unknown>;
 
@@ -130,7 +131,7 @@ type BackendFetch = (
  * @param event - The request of the page.
  * @param method - `GET` to read, `DELETE` to delete.
  * @param rest - The path below `customer-uploads-by-link`.
- * @param fetchImpl - The `$fetch` to the backend; for tests.
+ * @param fetchImpl - The `apiFetch` to the backend; for tests.
  * @param options.all - Every booking of the link, see {@link linkRequestOf}.
  */
 export async function forwardByLink<T>(
@@ -140,13 +141,10 @@ export async function forwardByLink<T>(
   fetchImpl?: BackendFetch,
   { all = false }: { all?: boolean } = {},
 ): Promise<T> {
-  const { apiBaseUrl } = useRuntimeConfig();
   const { path, headers } = linkRequestOf(event, rest, { all });
-  // A plain signature: `$fetch` typed by the routes of the app makes the
-  // compiler compare every route against a URL that is a plain string.
-  const call = fetchImpl ?? ($fetch as unknown as BackendFetch);
+  const call = fetchImpl ?? (apiFetch as BackendFetch);
   try {
-    return (await call(`${apiBaseUrl}${path}`, {
+    return (await call(path, {
       method,
       headers: { ...headers, ...clientIpHeaders(event) },
     })) as T;

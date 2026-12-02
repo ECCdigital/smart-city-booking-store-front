@@ -150,6 +150,50 @@ export function keycloakFetch<T = unknown>(url: string, options: Options = {}): 
   return call<T>($fetch as never, url, options, false);
 }
 
+/**
+ * A `fetch` of `path` at the API, through the wrapper, for a body that
+ * streams: the answer comes back as a `Response`, an error answer too.
+ *
+ * @param options.fetchImpl - The `fetch`; for tests.
+ * @param options.timeout - `false` for a body the visitor uploads, which
+ *   takes as long as their connection needs.
+ * @param options.ownFailure - Whether a rejection is the caller's own doing,
+ *   such as a body it cut off; then it is no failed call.
+ */
+export async function apiFetchNative(
+  path: string,
+  init: RequestInit,
+  {
+    fetchImpl = fetch,
+    timeout = true,
+    ownFailure = () => false,
+  }: { fetchImpl?: typeof fetch; timeout?: boolean; ownFailure?: () => boolean } = {},
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = timeout ? setTimeout(() => controller.abort(), API_TIMEOUT_MS) : undefined;
+  const method = String(init.method ?? "GET").toUpperCase();
+
+  try {
+    const response = await fetchImpl(apiUrl(path), {
+      ...init,
+      headers: { ...(init.headers as Record<string, string>), ...requestIdHeader() },
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      const data = await response.clone().json().catch(() => null);
+      noteErrCode(apiCodeOf(response.status, data));
+    }
+    return response;
+  } catch (rejected) {
+    if (ownFailure()) throw rejected;
+    const code: Unavailable = controller.signal.aborted ? "backend_timeout" : "backend_unreachable";
+    logUnavailable(code, method, rejected);
+    throw new BackendUnavailableError(code);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 type Result<T> =
   | { data: T; error: null }
   | {

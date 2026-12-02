@@ -1,8 +1,8 @@
 import type { UpstreamError } from "~~/server/utils/upstreamError";
 import type { SsoSigninResponse } from "~~/shared/types/api";
+import { apiFetch } from "~~/server/api/utils/serverFetch.ts";
 
 export default defineEventHandler(async (event) => {
-    const { apiBaseUrl: API_BASE_URL } = useRuntimeConfig();
     const pendingToken = getCookie(event, "kc-pending-token");
     const pendingRefresh = getCookie(event, "kc-pending-refresh");
 
@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
 
     try {
         // 1. Registrieren
-        await $fetch(`${API_BASE_URL}/auth/sso/signup`, {
+        await apiFetch("/auth/sso/signup", {
             method: "POST",
             body: {
                 token: pendingToken,
@@ -27,8 +27,8 @@ export default defineEventHandler(async (event) => {
         });
 
         // 2. Direkt einloggen
-        const loginResponse = await $fetch<SsoSigninResponse>(
-            `${API_BASE_URL}/auth/sso/signin`,
+        const loginResponse = await apiFetch<SsoSigninResponse>(
+            "/auth/sso/signin",
             {
                 method: "POST",
                 body: { token: pendingToken },

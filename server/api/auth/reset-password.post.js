@@ -1,6 +1,6 @@
+import { apiFetch } from "~~/server/api/utils/serverFetch.ts";
 export default defineEventHandler(async (event) => {
   const { token, password, id } = await readBody(event);
-  const { apiBaseUrl: API_BASE_URL } = useRuntimeConfig();
 
   const sanitizedToken = String(token || "").trim();
   const sanitizedPassword = String(password || "").trim();
@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const response = await $fetch(`${API_BASE_URL}/auth/reset-password`, {
+    const response = await apiFetch("/auth/reset-password", {
       method: "POST",
       body,
     });

@@ -176,3 +176,46 @@ describe("a page whose call to the API fails while it renders on the server", ()
     });
   });
 });
+
+/** The routes that called the API directly before (ECCdigital/tickets#1455). */
+const DIRECT = {
+  "POST /api/auth/login": ["login.post.js", { id: "ada", password: "pw" }],
+  "POST /api/auth/signup": ["signup.post.js", { email: "ada", password: "pw", passwordRepeat: "pw" }],
+  "GET /api/auth/me": ["me.get.ts"],
+  "POST /api/auth/forgot-password": ["forgot-password.post.js", { email: "ada" }],
+  "POST /api/auth/reset-password": ["reset-password.post.js", { token: "t", password: "pw" }],
+  "POST /api/auth/resend-verification": ["resend-verification.post.js", { email: "ada" }],
+  "POST /api/auth/verify-email": ["verify-email.post.js", { token: "t", id: "ada" }],
+  "GET /api/auth/card-methods": ["card-methods.get.ts"],
+  "POST /api/auth/card/signin": ["card/signin.post.ts", { appId: "a", publicId: "p", secret: "s" }],
+  "POST /api/auth/card/signup": ["card/signup.post.ts", { appId: "a", publicId: "p", secret: "s", email: "ada" }],
+  "POST /api/auth/card/verify-link": ["card/verify-link.post.ts", { token: "t", id: "ada" }],
+  "POST /api/auth/sso/confirm": ["sso/confirm.post.ts", {}],
+  "POST /api/auth/sso/register": ["sso/register.post.ts", {}],
+  "GET /api/instance": ["../instance/index.get.js"],
+  "GET /api/tenants": ["../tenants/index.get.js"],
+} as const;
+
+describe.each(Object.entries(DIRECT))("%s", (key, [file, body]) => {
+  const [method, path] = key.split(" ");
+
+  async function callWhileDown() {
+    const { default: route } = await import(`../server/api/auth/${file}`);
+    const backend = createBackend();
+    backend.state.down = true;
+    const storefront = createStorefront(backend, { [key]: route });
+    const browser = createBrowser({ ...backend.validSession(), "kc-pending-token": "kc-access-1" });
+    const answer = method === "POST" ? await browser.post(storefront, path, body) : await browser.call(storefront, path);
+    return { answer, lines: storefront.lines() };
+  }
+
+  it("answers 502 when the API is down, with the wrapper's line api.call as the one error line", async () => {
+    const { answer, lines } = await callWhileDown();
+
+    expect(answer.status).toBe(502);
+    expect(lines.filter((line) => line.level >= 50)).toEqual([
+      expect.objectContaining({ log_event: "api.call", err_code: "backend_unreachable", request_id: answer.headers.get("x-request-id") }),
+    ]);
+    expect(lines.at(-1)).toMatchObject({ level: 30, log_event: "http.request", http_status: 502, err_code: "backend_unreachable" });
+  });
+});
