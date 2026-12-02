@@ -16,6 +16,7 @@ import {
 } from "./backend-stub.js";
 import { fontProblems } from "./font.js";
 import { browserErrorProblems } from "./browser-errors.js";
+import { checkoutProblems } from "./checkout.js";
 import { logProblems, outputProblems } from "./log.js";
 import { rateLimitProblems } from "./rate-limit.js";
 
@@ -326,6 +327,7 @@ try {
     if (!WITHOUT_NEW_SETTINGS) {
       failures.push(...(await logProblems(base, () => stdout.join(""))));
       failures.push(...(await browserErrorProblems(base, () => stdout.join(""))));
+      failures.push(...(await checkoutProblems(base, backend, () => log.join(""))));
     }
 
     failures.push(
