@@ -65,6 +65,12 @@ export default defineNuxtConfig({
 
   pages: true,
 
+  // The client build gets `hidden` source maps: the bundle does not point at
+  // them, and `modules/hidden-source-maps.ts` moves them out of the public
+  // files to `.output/sourcemaps`, where the BFF translates the stacks of
+  // browser errors with them (ECCdigital/tickets#1457).
+  sourcemap: { client: "hidden" },
+
   // Agent worktrees (Claude Code, Cursor) live under .claude/ inside the
   // project and bring their own node_modules; the dev watcher would otherwise
   // pick them up and run out of file descriptors (EMFILE on macOS).
@@ -134,6 +140,7 @@ export default defineNuxtConfig({
 
   modules: [
     "~~/modules/tenant-routes",
+    "~~/modules/hidden-source-maps",
     "@nuxt/eslint",
     "@nuxt/fonts",
     "@nuxt/icon",
