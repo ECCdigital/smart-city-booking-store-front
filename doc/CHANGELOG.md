@@ -52,6 +52,7 @@ Every release `v<major>.<minor>.<patch>` is tagged on its branch `version/<major
 
 ### Fixed
 
+- Less noise and no contact data in the log ([ECCdigital/tickets#1444](https://github.com/ECCdigital/tickets/issues/1444)): the server no longer writes `*** Fetched instance` with the whole instance on every server render, and the BFF's checkout completion no longer writes the backend's answer; a failed completion writes one line `Checkout failed: <status> <message>` without the answer's body. The browser no longer logs „Checkout successful“ with the answer
 - The checkout asks for the upload fields "in the checkout" of the add-ons booked with an offer, mandatory or chosen, beside the offer's own: the backend asks for the fields of every offer of a booking, so a required field of an add-on refused every checkout without a field to hand it in
 - Under `/t/:tenantID` the way to „Nachweise einreichen“ keeps the tenant: the banner's choice, the chip on the card, the section „Nachweise“, „Nachweise verwalten“ and the page's links back to „Meine Buchungen“ were plain paths
 - The proxy of proofs reads the request only as fast as the backend takes it (`Readable.toWeb` instead of h3's `getRequestWebStream`), so a chunked body no longer piles up in memory past the limit while the backend is slow

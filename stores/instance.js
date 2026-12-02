@@ -29,7 +29,6 @@ export const useInstanceStore = defineStore("instance", {
 
       try {
         this.instance = await fetchInstance();
-        console.log("*** Fetched instance:", this.instance);
       } catch (error) {
         console.error("Error fetching instance:", error);
         this.instance = null;
