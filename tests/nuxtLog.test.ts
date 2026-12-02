@@ -82,6 +82,22 @@ describe("an error through consola", () => {
   });
 });
 
+describe("a crash of the process, as Nitro reports it", () => {
+  it.each(["uncaughtException", "unhandledRejection"])("%s is one line process.crash on fatal", (type) => {
+    console.error(`[${type}]`, new Error("Pool destroyed"));
+
+    const [line, ...more] = lines();
+    expect(more).toEqual([]);
+    expect(line).toMatchObject({
+      level: 60,
+      log_event: "process.crash",
+      msg: type,
+      err_message: "Pool destroyed",
+    });
+    expect(line.err_stack).toMatch(/^Error: Pool destroyed \| at /);
+  });
+});
+
 describe("console of the server", () => {
   it("goes through consola, a multi-line object as one line", () => {
     console.warn("[Vue warn]: Hydration", { nested: { deep: [1, 2, 3], text: "a\nb" } });

@@ -1,4 +1,4 @@
-import { apiFetch, keycloakFetch } from "~~/server/api/utils/serverFetch";
+import { apiFetch, keycloakFetch } from "~~/server/api/utils/serverFetch.ts";
 import {
   getKeycloakConfig,
   getKeycloakEndpoints,

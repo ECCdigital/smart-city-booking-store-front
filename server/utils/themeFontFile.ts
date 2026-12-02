@@ -1,4 +1,5 @@
 import { logger } from "~~/server/api/utils/logger.js";
+import { apiFetchNative, isApiUrl } from "~~/server/api/utils/serverFetch.ts";
 import { createEtagMemo } from "./etagMemo";
 import type { ThemeBundleEntry } from "./themeBundleStore";
 import { readThemeFont, themeFontFileUrl, type ThemeFont } from "./themeFont";
@@ -30,30 +31,28 @@ const TIMEOUT_MS = 3000;
 const loaded = createEtagMemo<LoadedThemeFont>(8);
 const inflight = new Map<string, Promise<LoadedThemeFont | null>>();
 
-async function fetchFontFile(url: string): Promise<Buffer> {
+/**
+ * The font file at the API, or `null` when the API did not hand it over.
+ * The wrapper writes the line of an API nobody reached; a missing or broken
+ * file writes none, the system font stands in.
+ */
+async function fetchFontFile(url: string): Promise<Buffer | null> {
   const { apiBaseUrl } = useRuntimeConfig();
-  if (!apiBaseUrl) throw new Error("the backend base URL is not configured");
-
   // The reference is relative to the backend; an absolute one has to be the
   // backend's own, nothing else is ever asked.
-  const target = new URL(url, apiBaseUrl);
-  if (target.origin !== new URL(apiBaseUrl).origin) {
-    throw new Error(`${target.origin} is not the backend`);
-  }
+  if (!isApiUrl(url)) return null;
 
-  const response = await fetch(target, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-  if (!response.ok) throw new Error(`the backend answered ${response.status}`);
-  if (Number(response.headers.get("content-length")) > MAX_BYTES) {
-    throw new Error("the file is too large");
-  }
+  const response = await apiFetchNative(new URL(url, apiBaseUrl), {}, { timeout: TIMEOUT_MS }).catch(
+    () => null,
+  );
+  if (!response?.ok) return null;
+  if (Number(response.headers.get("content-length")) > MAX_BYTES) return null;
 
   const bytes = Buffer.from(await response.arrayBuffer());
-  if (bytes.length > MAX_BYTES) throw new Error("the file is too large");
-  return bytes;
+  return bytes.length > MAX_BYTES ? null : bytes;
 }
 
 async function load(entry: ThemeBundleEntry | null, etag: string): Promise<LoadedThemeFont | null> {
-  const log = logger.child({ log_event: "theme.font" });
   const bundleFont = entry?.bundle?.font ?? null;
 
   let bytes: Buffer | null = null;
@@ -63,12 +62,8 @@ async function load(entry: ThemeBundleEntry | null, etag: string): Promise<Loade
     font: bundleFont,
     etag,
     readFile: async (url) => {
-      try {
-        bytes = await fetchFontFile(url);
-      } catch (error) {
-        unreachable = true;
-        log.warn(`Could not load the instance font: ${error}`);
-      }
+      bytes = await fetchFontFile(url).catch(() => null);
+      unreachable = !bytes;
       return bytes;
     },
   });
@@ -77,7 +72,7 @@ async function load(entry: ThemeBundleEntry | null, etag: string): Promise<Loade
   if (!font && themeFontFileUrl(bundleFont)) {
     // The file is there but no woff2 font capsize can read. That does not
     // change under this etag, so it is remembered like a success.
-    log.warn("The instance font is no readable woff2 file; keeping the system font");
+    logger.warn({ log_event: "theme.font" }, "Instance font is no readable woff2");
   }
 
   return loaded.set(etag, { font, bytes: font ? bytes : null });

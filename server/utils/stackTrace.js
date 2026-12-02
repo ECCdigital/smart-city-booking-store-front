@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SourceMapConsumer } from "source-map-js";
+import { oneLine } from "~~/server/utils/logText.ts";
 
 /** Only the top frames are looked up in a map; the rest stay as they came. */
 const MAX_RESOLVED_FRAMES = 10;
@@ -74,19 +75,15 @@ export function createStackTranslator(mapDir) {
   return function translate(stack) {
     let frames = 0;
     let stackResolved = false;
-    const lines = String(stack)
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .map((line) => {
-        if (!ANY_FRAME.test(line)) return line;
-        frames += 1;
-        if (frames > MAX_RESOLVED_FRAMES) return line;
-        const translated = translateFrame(line);
-        if (!translated) return line;
-        stackResolved = true;
-        return translated;
-      });
-    return { errStack: cutToBytes(lines.join(" | "), MAX_STACK_BYTES), stackResolved };
+    const errStack = oneLine(stack, (line) => {
+      if (!ANY_FRAME.test(line)) return line;
+      frames += 1;
+      if (frames > MAX_RESOLVED_FRAMES) return line;
+      const translated = translateFrame(line);
+      if (!translated) return line;
+      stackResolved = true;
+      return translated;
+    });
+    return { errStack: cutToBytes(errStack, MAX_STACK_BYTES), stackResolved };
   };
 }

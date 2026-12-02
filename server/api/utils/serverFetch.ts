@@ -2,7 +2,7 @@ import type { H3Event } from "h3";
 import type { NitroFetchOptions, NitroFetchRequest } from "nitropack";
 import AuthService from "~~/server/service/AuthService.js";
 import { upstreamErrorOf } from "~~/server/utils/proxyError";
-import { codeForStatus } from "~~/server/utils/requestLog.js";
+import { codeForStatus, statusOfError, type FailedCall } from "~~/server/utils/errorCode.ts";
 import { currentRequest, logger } from "./logger.js";
 
 /**
@@ -49,13 +49,6 @@ export class BackendUnavailableError extends Error {
   }
 }
 
-type Rejected = {
-  statusCode?: number;
-  response?: { status?: number };
-  data?: unknown;
-  cause?: { cause?: { code?: string }; code?: string };
-};
-
 /** What hands on the request's id; nothing outside a request. */
 function requestIdHeader(): Record<string, string> {
   const request = currentRequest();
@@ -81,7 +74,8 @@ function logUnavailable(
   limitMs = API_TIMEOUT_MS,
 ) {
   noteErrCode(code);
-  const reason = (rejected as Rejected)?.cause?.cause?.code ?? (rejected as Rejected)?.cause?.code;
+  const cause = (rejected as FailedCall | null)?.cause;
+  const reason = cause?.cause?.code ?? cause?.code;
   logger.error(
     {
       log_event: "api.call",
@@ -113,23 +107,23 @@ async function call<T>(
   const limit = Math.min(wanted || API_TIMEOUT_MS, API_TIMEOUT_MS);
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort(), limit);
-  const own = options.signal ?? undefined;
+  const callerSignal = options.signal ?? undefined;
   const method = String(options.method ?? "GET").toUpperCase();
 
   try {
     return await fetch(url, {
       ...rest,
       headers: { ...(options.headers as Record<string, string>), ...requestIdHeader() },
-      signal: own ? AbortSignal.any([own, timeout.signal]) : timeout.signal,
+      signal: callerSignal ? AbortSignal.any([callerSignal, timeout.signal]) : timeout.signal,
     });
   } catch (rejected) {
-    const status = (rejected as Rejected)?.statusCode ?? (rejected as Rejected)?.response?.status;
-    if (typeof status === "number") {
-      if (notesError && status >= 400) noteErrCode(apiCodeOf(status, (rejected as Rejected).data));
+    const status = statusOfError(rejected);
+    if (status !== undefined) {
+      if (notesError && status >= 400) noteErrCode(apiCodeOf(status, (rejected as FailedCall).data));
       throw rejected;
     }
     // The caller gave up itself: its decision, not a failed call.
-    if (own?.aborted) throw rejected;
+    if (callerSignal?.aborted) throw rejected;
     const code: Unavailable = timeout.signal.aborted ? "backend_timeout" : "backend_unreachable";
     logUnavailable(code, method, rejected, limit);
     throw new BackendUnavailableError(code);
@@ -141,6 +135,20 @@ async function call<T>(
 function apiUrl(path: string) {
   const { apiBaseUrl } = useRuntimeConfig();
   return `${apiBaseUrl}${path}`;
+}
+
+/**
+ * Whether `url` is an address at the API: the configured base URL's origin.
+ * Such a URL goes through the wrapper, any other host stays outside it.
+ */
+export function isApiUrl(url: URL | string): boolean {
+  const { apiBaseUrl } = useRuntimeConfig();
+  if (!apiBaseUrl) return false;
+  try {
+    return new URL(url, apiBaseUrl).origin === new URL(apiBaseUrl).origin;
+  } catch {
+    return false;
+  }
 }
 
 /** `$fetch` of `path` at the API, through the wrapper. */
@@ -160,29 +168,37 @@ export function keycloakFetch<T = unknown>(url: string, options: Options = {}): 
 
 /**
  * A `fetch` of `path` at the API, through the wrapper, for a body that
- * streams: the answer comes back as a `Response`, an error answer too.
+ * streams or a file: the answer comes back as a `Response`, an error answer
+ * too.
  *
+ * @param path - The path at the API, or a full URL there (see `isApiUrl`),
+ *   such as a media file the API exports with its address.
  * @param options.fetchImpl - The `fetch`; for tests.
- * @param options.timeout - `false` for a body the visitor uploads, which
- *   takes as long as their connection needs.
+ * @param options.timeout - How long to wait in ms, at most 30 s; `true` for
+ *   30 s, `false` for a body the visitor uploads, which takes as long as
+ *   their connection needs.
  * @param options.ownFailure - Whether a rejection is the caller's own doing,
  *   such as a body it cut off; then it is no failed call.
  */
 export async function apiFetchNative(
-  path: string,
-  init: RequestInit,
+  path: string | URL,
+  init: RequestInit = {},
   {
     fetchImpl = fetch,
     timeout = true,
     ownFailure = () => false,
-  }: { fetchImpl?: typeof fetch; timeout?: boolean; ownFailure?: () => boolean } = {},
+  }: { fetchImpl?: typeof fetch; timeout?: boolean | number; ownFailure?: () => boolean } = {},
 ): Promise<Response> {
+  if (path instanceof URL && !isApiUrl(path)) {
+    throw new Error(`${path.origin} is not the API`);
+  }
+  const limit = timeout === true ? API_TIMEOUT_MS : Math.min(Number(timeout), API_TIMEOUT_MS);
   const controller = new AbortController();
-  const timer = timeout ? setTimeout(() => controller.abort(), API_TIMEOUT_MS) : undefined;
+  const timer = timeout === false ? undefined : setTimeout(() => controller.abort(), limit);
   const method = String(init.method ?? "GET").toUpperCase();
 
   try {
-    const response = await fetchImpl(apiUrl(path), {
+    const response = await fetchImpl(path instanceof URL ? path.href : apiUrl(path), {
       ...init,
       headers: { ...(init.headers as Record<string, string>), ...requestIdHeader() },
       signal: controller.signal,
@@ -195,7 +211,7 @@ export async function apiFetchNative(
   } catch (rejected) {
     if (ownFailure()) throw rejected;
     const code: Unavailable = controller.signal.aborted ? "backend_timeout" : "backend_unreachable";
-    logUnavailable(code, method, rejected);
+    logUnavailable(code, method, rejected, limit);
     throw new BackendUnavailableError(code);
   } finally {
     clearTimeout(timer);

@@ -1,7 +1,7 @@
 import type { H3Event } from "h3";
 import { logger } from "~~/server/api/utils/logger.js";
-import { apiFetch, BackendUnavailableError } from "~~/server/api/utils/serverFetch";
-import { codeForStatus } from "~~/server/utils/requestLog.js";
+import { apiFetch, BackendUnavailableError } from "~~/server/api/utils/serverFetch.ts";
+import { codeForStatus, statusOfError, type FailedCall } from "~~/server/utils/errorCode.ts";
 
 interface KeycloakAppConfig {
     id: string;
@@ -83,12 +83,6 @@ function codeOf(value: unknown): string | null {
     return typeof value === "string" && CODE.test(value) ? value : null;
 }
 
-type Failure = {
-    statusCode?: number;
-    response?: { status?: number };
-    data?: { error?: unknown; code?: unknown };
-};
-
 /**
  * Writes `auth.sso` for a step that Keycloak (or the API) refused: on info,
  * with the code it named in `reason`. Only a code goes in, never a
@@ -114,9 +108,8 @@ export function logSsoRejected(step: SsoStep, reason: unknown) {
  */
 export function logSsoFailure(step: SsoStep, error: unknown) {
     if (error instanceof BackendUnavailableError) return;
-    const failure = (error ?? {}) as Failure;
-    const status = failure.statusCode ?? failure.response?.status;
-    const data = failure.data;
+    const status = statusOfError(error);
+    const data = (error as FailedCall | null)?.data as { error?: unknown; code?: unknown } | undefined;
 
     if (typeof status === "number" && status >= 400 && status < 500) {
         logSsoRejected(step, codeOf(data?.error) ?? codeOf(data?.code) ?? codeForStatus(status));

@@ -22,8 +22,8 @@ server/
     AuthService.js     # Token refresh, cookie management
   utils/
     conditionalCache.ts  # SWR cache wrapper with auth-scoped keys
-  middleware/
-    log.js             # Request logging
+  plugins/
+    log.js             # Request id, request lines, consola through pino
 ```
 
 ## Route pattern
@@ -38,7 +38,7 @@ Nitro file-based routing — filename determines method and path:
 
 ## Handler pattern
 
-Every call to the API, and to Keycloak, goes through the wrapper in `server/api/utils/serverFetch.ts` (ECCdigital/tickets#1455), never through `$fetch` or `fetch` directly: `apiFetch(path)` behaves like `$fetch` to the API, `apiFetchRaw` like `$fetch.raw`, `apiFetchNative` like `fetch` for a streamed body, `keycloakFetch(url)` like `$fetch` to Keycloak. The wrapper sends the request's id as `x-request-id` and gives up after 30 s. When nobody answers it writes the one line `api.call` on error and throws `BackendUnavailableError` (502 `backend_unreachable`, 504 `backend_timeout`), which a route passes on like any status. An error answer of the API hands its `code` to the request line, on info. A handler never logs an error of the API itself, and a fallback for one writes no line.
+Every call to the API, and to Keycloak, goes through the wrapper in `server/api/utils/serverFetch.ts` (ECCdigital/tickets#1455), never through `$fetch` or `fetch` directly: `apiFetch(path)` behaves like `$fetch` to the API, `apiFetchRaw` like `$fetch.raw`, `apiFetchNative` like `fetch` for a streamed body or a file at the API, `keycloakFetch(url)` like `$fetch` to Keycloak. The wrapper sends the request's id as `x-request-id` and gives up after 30 s. When nobody answers it writes the one line `api.call` on error and throws `BackendUnavailableError` (502 `backend_unreachable`, 504 `backend_timeout`), which a route passes on like any status. An error answer of the API hands its `code` to the request line, on info. A handler never logs an error of the API itself, and a fallback for one writes no line.
 
 ```javascript
 import { apiFetch } from "~~/server/api/utils/serverFetch.ts";

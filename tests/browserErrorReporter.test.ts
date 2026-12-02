@@ -152,12 +152,24 @@ describe("reportBrowserErrors — what the storefront's browser sends", () => {
       name: "FetchError",
       statusCode: 500,
     });
-    const nuxtError = Object.assign(ownError("Page not found"), { statusCode: 404 });
+    // Nuxt wraps the failed call of `useFetch` into a NuxtError.
+    const wrapped = Object.assign(ownError("Request failed"), { statusCode: 500, cause: fetchError });
     await hooks.callHook("vue:error", fetchError, null, "setup function");
     fireUnhandledRejection(fetchError);
-    await hooks.callHook("app:error", nuxtError);
+    await hooks.callHook("app:error", wrapped);
 
     expect(sentReports()).toEqual([]);
+  });
+
+  it("reports an error the app raises with a status (createError, showError)", async () => {
+    start();
+
+    const nuxtError = Object.assign(ownError("Catalog missing"), { statusCode: 500, __nuxt_error: true });
+    await hooks.callHook("app:error", nuxtError);
+
+    expect(sentReports()).toEqual([
+      expect.objectContaining({ body: expect.objectContaining({ err_message: "Catalog missing" }) }),
+    ]);
   });
 
   it("reports a chunk that failed to load, which has no frame of its own", async () => {

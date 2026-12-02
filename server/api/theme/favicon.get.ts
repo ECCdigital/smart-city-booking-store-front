@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { logger } from "~~/server/api/utils/logger.js";
+import { apiFetchNative, isApiUrl } from "~~/server/api/utils/serverFetch.ts";
 import { getThemeEntry } from "~~/server/api/utils/themeBundle";
 import { createEtagMemo } from "~~/server/utils/etagMemo";
 import { serveVersionedAsset } from "~~/server/utils/versionedAsset";
@@ -36,9 +37,16 @@ async function bundledFavicon(): Promise<Favicon> {
   return { body: await readFile(path), contentType: "image/x-icon" };
 }
 
-export default defineEventHandler(async (event) => {
-  const log = logger.child({ log_event: "theme.favicon" });
+/**
+ * The favicon at `url`: through the wrapper when it is on the API, else a
+ * plain `fetch`.
+ */
+function fetchFavicon(url: string): Promise<Response> {
+  if (!isApiUrl(url)) return fetch(url);
+  return apiFetchNative(new URL(url, useRuntimeConfig().apiBaseUrl));
+}
 
+export default defineEventHandler(async (event) => {
   const entry = await getThemeEntry(event);
   const etag = entry?.etag ?? "default";
 
@@ -54,7 +62,7 @@ export default defineEventHandler(async (event) => {
 
   if (faviconUrl) {
     try {
-      const response = await fetch(faviconUrl);
+      const response = await fetchFavicon(faviconUrl);
       if (!response.ok) {
         throw new Error(`Failed to fetch: ${response.status}`);
       }
@@ -69,8 +77,11 @@ export default defineEventHandler(async (event) => {
     } catch (error) {
       // Deliberately not memoised: a favicon the instance has configured but
       // that failed to load once must be retried, not replaced by the bundled
-      // one for the lifetime of this Theme Bundle.
-      log.warn(`Could not load remote favicon: ${error}`);
+      // one for the lifetime of this Theme Bundle. One on the API writes no
+      // line: the wrapper writes the one of an API nobody reached.
+      if (!isApiUrl(faviconUrl)) {
+        logger.warn({ log_event: "theme.favicon", err: error }, "Remote favicon not loaded");
+      }
       const fallback = await bundledFavicon();
       setHeader(event, "Content-Type", fallback.contentType);
       return fallback.body;

@@ -1,31 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { isError, setResponseHeader } from "h3";
 import { currentRequest, logger, runInRequest } from "~~/server/api/utils/logger.js";
+import { codeForStatus, statusOfError } from "~~/server/utils/errorCode.ts";
 
 /** A request slower than this writes its line even when it succeeds. */
 const SLOW_REQUEST_MS = 2000;
-
-/**
- * `err_code` of a status that comes without a code, after the default codes
- * of the REST API's error classes.
- */
-const CODE_BY_STATUS = {
-  400: "bad_request",
-  401: "unauthorized",
-  403: "forbidden",
-  404: "not_found",
-  405: "method_not_allowed",
-  409: "conflict",
-  413: "payload_too_large",
-  429: "too_many_requests",
-  500: "internal_error",
-  502: "backend_unreachable",
-  504: "backend_timeout",
-};
-
-export function codeForStatus(status) {
-  return CODE_BY_STATUS[status] || `http_${status}`;
-}
 
 /**
  * Files never write a line: the build's own (`/_nuxt/`), `public/`, the
@@ -54,6 +33,16 @@ function routeOf(event) {
 }
 
 /**
+ * The tenant of a BFF route with one in its path (`[tenantID]`, `[tenant]`),
+ * as `tenant_id`; nothing for a route without one.
+ */
+function tenantFields(event) {
+  const params = event.context.params ?? {};
+  const tenant = params.tenantID ?? params.tenant;
+  return tenant ? { tenant_id: tenant } : {};
+}
+
+/**
  * Whether `error` is an exception without a status of its own: thrown as is
  * and only wrapped by h3 or Nuxt, not raised with a status (`createError`)
  * and not a failed call that brings one.
@@ -61,7 +50,7 @@ function routeOf(event) {
 function withoutStatus(error) {
   const thrown = isError(error) && error.cause instanceof Error ? error.cause : error;
   if (isError(thrown)) return false;
-  return typeof (thrown.statusCode ?? thrown.status) !== "number";
+  return statusOfError(thrown) === undefined;
 }
 
 /**
@@ -69,7 +58,7 @@ function withoutStatus(error) {
  * the storefront's own error: 500 on error with its stack. A status passed
  * on, such as the API's, stays on info with its code.
  */
-function outcome(status, request, error) {
+function levelAndErrorFields(status, request, error) {
   if (error && withoutStatus(error)) {
     return { level: "error", fields: { err_code: "internal_error", err: error } };
   }
@@ -96,12 +85,13 @@ function writeLine(event, request, startedAt, error) {
   if (status < 400 && durationMs <= SLOW_REQUEST_MS) return;
   if (request.forAsset || ERROR_PAGE.test(event.path)) return;
 
-  const { level, fields } = outcome(status, request, error);
+  const { level, fields } = levelAndErrorFields(status, request, error);
   logger[level](
     {
       log_event: "http.request",
       http_method: event.method,
       http_route: routeOf(event),
+      ...tenantFields(event),
       http_status: status,
       duration_ms: durationMs,
       ...fields,
@@ -115,7 +105,7 @@ function writeLine(event, request, startedAt, error) {
  * its error on: a page that passes the status of a failed call on names the
  * same code, the API's or `backend_unreachable`.
  */
-function handUp(request, outer) {
+function passErrCodeToOuter(request, outer) {
   if (outer && request.errCode) outer.errCode = request.errCode;
 }
 
@@ -154,7 +144,7 @@ export function logRequests(app) {
     return runInRequest(request, async () => {
       await handle(event);
       writeLine(event, request, startedAt);
-    }).finally(() => handUp(request, outer));
+    }).finally(() => passErrCodeToOuter(request, outer));
   };
 
   const onError = app.options.onError;

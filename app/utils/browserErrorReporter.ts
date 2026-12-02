@@ -1,4 +1,5 @@
 import { isChunkLoadFailure } from "~~/shared/utils/chunkLoadFailure";
+import { routeTemplate } from "~/utils/routeTemplate";
 
 /**
  * Errors in the browser go to `POST /api/browser-errors`, which writes them
@@ -70,17 +71,19 @@ function ownFramePattern(origin: string) {
 }
 
 /**
- * A failed call of the BFF (`$fetch`'s `FetchError`) or an error raised
- * with a status (`createError`, `showError`): the request line of the BFF
- * tells about it, if anything.
+ * A failed call of the BFF: `$fetch`'s `FetchError`, also as the cause of
+ * the error Nuxt makes of it. The request line of the BFF tells about it, if
+ * anything. An error the app raises with a status (`createError`,
+ * `showError`) is no failed call and is reported.
  */
 function isCallFailure(error: Error) {
-  const status = (error as { statusCode?: unknown }).statusCode;
-  return error.name === "FetchError" || typeof status === "number";
-}
-
-function pageRoute(router: RouterLike) {
-  return router.currentRoute.value.matched.at(-1)?.path;
+  let current: unknown = error;
+  // A few causes deep at most: a chain can loop.
+  for (let depth = 0; current instanceof Error && depth < 5; depth += 1) {
+    if (current.name === "FetchError") return true;
+    current = current.cause;
+  }
+  return false;
 }
 
 export function reportBrowserErrors({
@@ -111,7 +114,7 @@ export function reportBrowserErrors({
       err_name: error.name ? String(error.name).slice(0, 100) : undefined,
       err_message: message.slice(0, MAX_MESSAGE_CHARS),
       err_stack: stack,
-      page_route: pageRoute(router),
+      page_route: routeTemplate(router.currentRoute.value),
       client_version: version || undefined,
     });
     try {
