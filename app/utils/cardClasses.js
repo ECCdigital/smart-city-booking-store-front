@@ -6,13 +6,13 @@ import { FOCUS_OUTLINE } from "./focusClasses.js";
  *
  * The hover is a shadow and a ring, both painted outside the layout, so a
  * hovered card never moves its neighbours. The ring is in the accent colour,
- * in secondary where the theme sets no accent.
+ * in primary where the theme sets no accent, as before.
  */
 export const CARD_SURFACE =
   "rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800";
 
 export const CARD_HOVER =
-  "transition duration-200 ease-out hover:shadow-lg hover:ring-2 hover:ring-[color:var(--ui-accent,var(--ui-secondary))] motion-reduce:transition-none";
+  "transition duration-200 ease-out hover:shadow-lg hover:ring-2 hover:ring-[color:var(--ui-accent,var(--ui-primary))] motion-reduce:transition-none";
 
 /**
  * Keyboard focus: the hover's ring plus a dark (in dark mode white) outline
@@ -21,4 +21,4 @@ export const CARD_HOVER =
  * For a card that is itself the focused link; `ResultCard` writes the same
  * for a focused link inside it.
  */
-export const CARD_FOCUS = `${FOCUS_OUTLINE} focus-visible:ring-2 focus-visible:ring-[color:var(--ui-accent,var(--ui-secondary))]`;
+export const CARD_FOCUS = `${FOCUS_OUTLINE} focus-visible:ring-2 focus-visible:ring-[color:var(--ui-accent,var(--ui-primary))]`;

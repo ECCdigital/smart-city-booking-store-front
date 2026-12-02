@@ -3,7 +3,7 @@
        not in the map's compact cards. A focused title link shows the focus of
        `CARD_FOCUS` on the whole card. -->
   <div
-    class="has-[.result-card-link:focus-visible]:outline-2 has-[.result-card-link:focus-visible]:outline-offset-2 has-[.result-card-link:focus-visible]:outline-gray-900 dark:has-[.result-card-link:focus-visible]:outline-white has-[.result-card-link:focus-visible]:ring-2 has-[.result-card-link:focus-visible]:ring-[color:var(--ui-accent,var(--ui-secondary))]"
+    class="has-[.result-card-link:focus-visible]:outline-2 has-[.result-card-link:focus-visible]:outline-offset-2 has-[.result-card-link:focus-visible]:outline-gray-900 dark:has-[.result-card-link:focus-visible]:outline-white has-[.result-card-link:focus-visible]:ring-2 has-[.result-card-link:focus-visible]:ring-[color:var(--ui-accent,var(--ui-primary))]"
     :class="[
       CARD_SURFACE,
       mapDetailMode ? 'max-h-72' : CARD_HOVER,
