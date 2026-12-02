@@ -343,6 +343,13 @@ const errors = log
   .filter((l) => l.includes("[request error]"));
 if (errors.length)
   failures.push(`server logged ${errors.length} request error(s)`);
+// No line per server render with the whole instance (ECCdigital/tickets#1444).
+const instanceLines = log
+  .join("")
+  .split("\n")
+  .filter((l) => l.includes("Fetched instance"));
+if (instanceLines.length)
+  failures.push(`server logged ${instanceLines.length} "Fetched instance" line(s)`);
 if (backend.unknown.size) {
   console.log(
     `Backend calls without a fixture (answered 404): ${[...backend.unknown].join(", ")}`,

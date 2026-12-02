@@ -2549,8 +2549,6 @@ async function handleFinish() {
       return;
     }
 
-    console.log("Checkout successful", JSON.stringify(data, null, 2));
-
     const bookings = Array.isArray(data?.data?.groupBooking?.bookings)
       ? data.data.groupBooking.bookings
       : [];
