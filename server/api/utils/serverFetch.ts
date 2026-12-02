@@ -107,14 +107,14 @@ async function call<T>(
   const limit = Math.min(wanted || API_TIMEOUT_MS, API_TIMEOUT_MS);
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort(), limit);
-  const own = options.signal ?? undefined;
+  const callerSignal = options.signal ?? undefined;
   const method = String(options.method ?? "GET").toUpperCase();
 
   try {
     return await fetch(url, {
       ...rest,
       headers: { ...(options.headers as Record<string, string>), ...requestIdHeader() },
-      signal: own ? AbortSignal.any([own, timeout.signal]) : timeout.signal,
+      signal: callerSignal ? AbortSignal.any([callerSignal, timeout.signal]) : timeout.signal,
     });
   } catch (rejected) {
     const status = statusOfError(rejected);
@@ -123,7 +123,7 @@ async function call<T>(
       throw rejected;
     }
     // The caller gave up itself: its decision, not a failed call.
-    if (own?.aborted) throw rejected;
+    if (callerSignal?.aborted) throw rejected;
     const code: Unavailable = timeout.signal.aborted ? "backend_timeout" : "backend_unreachable";
     logUnavailable(code, method, rejected, limit);
     throw new BackendUnavailableError(code);

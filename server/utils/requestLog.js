@@ -58,7 +58,7 @@ function withoutStatus(error) {
  * the storefront's own error: 500 on error with its stack. A status passed
  * on, such as the API's, stays on info with its code.
  */
-function outcome(status, request, error) {
+function levelAndErrorFields(status, request, error) {
   if (error && withoutStatus(error)) {
     return { level: "error", fields: { err_code: "internal_error", err: error } };
   }
@@ -85,7 +85,7 @@ function writeLine(event, request, startedAt, error) {
   if (status < 400 && durationMs <= SLOW_REQUEST_MS) return;
   if (request.forAsset || ERROR_PAGE.test(event.path)) return;
 
-  const { level, fields } = outcome(status, request, error);
+  const { level, fields } = levelAndErrorFields(status, request, error);
   logger[level](
     {
       log_event: "http.request",
@@ -105,7 +105,7 @@ function writeLine(event, request, startedAt, error) {
  * its error on: a page that passes the status of a failed call on names the
  * same code, the API's or `backend_unreachable`.
  */
-function handUp(request, outer) {
+function passErrCodeToOuter(request, outer) {
   if (outer && request.errCode) outer.errCode = request.errCode;
 }
 
@@ -144,7 +144,7 @@ export function logRequests(app) {
     return runInRequest(request, async () => {
       await handle(event);
       writeLine(event, request, startedAt);
-    }).finally(() => handUp(request, outer));
+    }).finally(() => passErrCodeToOuter(request, outer));
   };
 
   const onError = app.options.onError;

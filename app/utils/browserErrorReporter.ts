@@ -1,4 +1,5 @@
 import { isChunkLoadFailure } from "~~/shared/utils/chunkLoadFailure";
+import { routeTemplate } from "~/utils/routeTemplate";
 
 /**
  * Errors in the browser go to `POST /api/browser-errors`, which writes them
@@ -85,10 +86,6 @@ function isCallFailure(error: Error) {
   return false;
 }
 
-function pageRoute(router: RouterLike) {
-  return router.currentRoute.value.matched.at(-1)?.path;
-}
-
 export function reportBrowserErrors({
   nuxtApp,
   router,
@@ -117,7 +114,7 @@ export function reportBrowserErrors({
       err_name: error.name ? String(error.name).slice(0, 100) : undefined,
       err_message: message.slice(0, MAX_MESSAGE_CHARS),
       err_stack: stack,
-      page_route: pageRoute(router),
+      page_route: routeTemplate(router.currentRoute.value),
       client_version: version || undefined,
     });
     try {

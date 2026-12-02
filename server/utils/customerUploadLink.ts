@@ -1,5 +1,5 @@
 import type { H3Event } from "h3";
-import { apiFetch } from "~~/server/api/utils/serverFetch";
+import { apiFetch } from "~~/server/api/utils/serverFetch.ts";
 import { proxyErrorOf, upstreamErrorOf } from "~~/server/utils/proxyError";
 import { clientIpHeaders } from "~~/server/utils/rateLimit";
 

@@ -5,7 +5,7 @@ import {
   apiFetch,
   apiFetchNative,
   type BackendUnavailableError,
-} from "~~/server/api/utils/serverFetch";
+} from "~~/server/api/utils/serverFetch.ts";
 import { clientIpHeaders } from "~~/server/utils/rateLimit";
 import { BACKEND_UNREACHABLE_STATUS } from "~~/server/utils/proxyError";
 

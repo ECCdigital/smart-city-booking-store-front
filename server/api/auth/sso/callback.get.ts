@@ -1,5 +1,5 @@
 import type { H3Event } from "h3";
-import { apiFetch, keycloakFetch } from "~~/server/api/utils/serverFetch";
+import { apiFetch, keycloakFetch } from "~~/server/api/utils/serverFetch.ts";
 import {
     getKeycloakConfig,
     getKeycloakEndpoints,
