@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import pino from "pino";
+import { oneLine, shortMessage } from "~~/server/utils/logText.ts";
 import { version } from "../../../package.json";
 
 /**
@@ -19,16 +20,6 @@ import { version } from "../../../package.json";
  * level 50 (error) on, `err_stack`, each on one line.
  */
 
-const ERR_MESSAGE_MAX = 500;
-
-function oneLine(value) {
-  return String(value)
-    .split(/\r?\n/)
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .join(" | ");
-}
-
 /** pino's number of `error`: from here on a line carries the stack. */
 const ERROR_LEVEL = 50;
 
@@ -39,7 +30,7 @@ const ERROR_LEVEL = 50;
 function errFields(err, level) {
   if (!err) return {};
   return {
-    err_message: oneLine(err.message || String(err)).slice(0, ERR_MESSAGE_MAX),
+    err_message: shortMessage(err.message || String(err)),
     ...(err.stack && level >= ERROR_LEVEL ? { err_stack: oneLine(err.stack) } : {}),
   };
 }

@@ -1,7 +1,6 @@
 import { formatWithOptions } from "node:util";
 import { logger } from "~~/server/api/utils/logger.js";
-
-const MSG_MAX = 500;
+import { oneLine, shortMessage } from "~~/server/utils/logText.ts";
 
 /** pino's level of a consola log, by its type and else its level. */
 function pinoLevel({ type, level }) {
@@ -38,7 +37,7 @@ function logCrash(type, reason) {
   logger.fatal(
     {
       log_event: "process.crash",
-      ...(reason instanceof Error ? { err: reason } : { err_message: String(reason).slice(0, MSG_MAX) }),
+      ...(reason instanceof Error ? { err: reason } : { err_message: shortMessage(reason) }),
     },
     type,
   );
@@ -55,11 +54,7 @@ const nuxtLogReporter = {
 
     const err = args.find((arg) => arg instanceof Error);
     const rest = args.filter((arg) => arg !== err);
-    const text = formatWithOptions({ breakLength: Infinity, colors: false }, ...rest)
-      .split(/\r?\n/)
-      .map((part) => part.trim())
-      .filter(Boolean)
-      .join(" | ");
+    const text = oneLine(formatWithOptions({ breakLength: Infinity, colors: false }, ...rest));
     const tagged = logObj.tag ? `[${logObj.tag}] ${text}` : text;
     const level = pinoLevel(logObj);
 
@@ -69,7 +64,7 @@ const nuxtLogReporter = {
         ...(level === "error" || level === "fatal" ? { err_code: "internal_error" } : {}),
         ...(err ? { err } : {}),
       },
-      (tagged || err?.message || "").slice(0, MSG_MAX),
+      shortMessage(tagged || err?.message || ""),
     );
   },
 };
