@@ -25,6 +25,9 @@ import {
 } from "h3";
 import { createFetch } from "ofetch";
 import { createPinia, defineStore, setActivePinia } from "pinia";
+import { useDestination } from "~~/server/api/utils/logger.js";
+import { logRequests } from "~~/server/utils/requestLog.js";
+import { checkLines } from "../support/logLines.js";
 
 const g = globalThis as Record<string, unknown>;
 
@@ -230,7 +233,11 @@ export function createBackend({ rejectsBadTokenOnPublicRoutes = true }: BackendO
 
 type Backend = ReturnType<typeof createBackend>;
 
-/** The storefront's server: the given BFF routes plus a server-rendered page. */
+/**
+ * The storefront's server: the given BFF routes plus a server-rendered page,
+ * each served with a `request_id` and a request line like the Nitro plugin
+ * `server/plugins/log.js` does. What the storefront logs goes to `lines()`.
+ */
 export function createStorefront(
   backend: Backend,
   routes: Record<string, EventHandler>,
@@ -241,6 +248,7 @@ export function createStorefront(
   for (const [path, handler] of Object.entries(routes)) bffRouter.get(path, handler);
   const bffApp = createApp();
   bffApp.use(bffRouter);
+  logRequests(bffApp);
   const bff = toWebHandler(bffApp);
 
   // Nitro's in-process fetch: a path is handled by the BFF, a URL goes out.
@@ -273,9 +281,19 @@ export function createStorefront(
       }
     }),
   );
+  logRequests(pageApp);
   const page = toWebHandler(pageApp);
 
-  return { bff, page, outboundFetch };
+  const written: string[] = [];
+  useDestination({ write: (line: string) => written.push(line) });
+
+  return {
+    bff,
+    page,
+    outboundFetch,
+    /** The lines logged so far, as objects, each held against the field schema. */
+    lines: () => checkLines(written.map((line) => JSON.parse(line))),
+  };
 }
 
 /**
@@ -317,20 +335,36 @@ export function createBrowser(cookies: Record<string, string>) {
     return response;
   }
 
-  async function open(handler: (req: Request) => Promise<Response>, path: string) {
-    const response = await send(handler, new Request(new URL(path, "http://storefront")));
+  async function open(
+    handler: (req: Request) => Promise<Response>,
+    path: string,
+    headers: Record<string, string> = {},
+  ) {
+    const response = await send(handler, new Request(new URL(path, "http://storefront"), { headers }));
     const text = await response.text();
-    return { status: response.status, body: text ? JSON.parse(text) : null, setCookies: response.headers.getSetCookie() };
+    let body = null;
+    try {
+      body = text ? JSON.parse(text) : null;
+    } catch {
+      body = text;
+    }
+    return { status: response.status, body, headers: response.headers, setCookies: response.headers.getSetCookie() };
   }
 
   return {
     cookies: jar,
     send,
     /** Loads a page: the storefront renders it on the server. */
-    load: (storefront: { page: (req: Request) => Promise<Response> }, path = "/checkout/bookable-1") =>
-      open(storefront.page, path),
+    load: (
+      storefront: { page: (req: Request) => Promise<Response> },
+      path = "/checkout/bookable-1",
+      headers?: Record<string, string>,
+    ) => open(storefront.page, path, headers),
     /** A call of the client code to a BFF route. */
-    call: (storefront: { bff: (req: Request) => Promise<Response> }, path: string) =>
-      open(storefront.bff, path),
+    call: (
+      storefront: { bff: (req: Request) => Promise<Response> },
+      path: string,
+      headers?: Record<string, string>,
+    ) => open(storefront.bff, path, headers),
   };
 }

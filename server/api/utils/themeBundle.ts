@@ -98,7 +98,7 @@ let store: ThemeBundleStore | undefined;
  */
 function getStore(): ThemeBundleStore {
   if (!store) {
-    const log = logger.child({ caller: "server/api/utils/themeBundle" });
+    const log = logger.child({ log_event: "theme.bundle" });
     store = createThemeBundleStore({
       fetchBundle: fetchThemeBundle,
       buildView: (bundle, etag) =>

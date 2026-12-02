@@ -32,8 +32,9 @@ ENV PORT=3000
 # Non-root user
 RUN groupadd -g 1001 nodejs && useradd -u 1001 -g nodejs -M nuxt
 
+# `.output` brings the production dependencies it traced. No `node_modules`
+# from `deps`, which installs the devDependencies too (ECCdigital/tickets#1454).
 COPY --from=builder /app/package*.json ./
-COPY --from=deps /app/node_modules ./node_modules
 COPY --from=builder /app/.output ./.output
 
 USER 1001
