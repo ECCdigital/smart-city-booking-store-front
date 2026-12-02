@@ -38,6 +38,7 @@
             :booking="booking"
             class="max-w-[150px] md:max-w-[250px]"
           />
+          <BookingOpenWithdrawalRequestChip :booking="booking" />
         </div>
       </div>
     </div>
@@ -207,6 +208,7 @@ import BookingDetailsAttachmentCard from "~/components/user/bookings/BookingDeta
 import BookingCancellationAction from "~/components/user/bookings/BookingCancellationAction.vue";
 import BookingWithdrawalAction from "~/components/user/bookings/BookingWithdrawalAction.vue";
 import BookingOpenCancellationRequestChip from "~/components/user/bookings/BookingOpenCancellationRequestChip.vue";
+import BookingOpenWithdrawalRequestChip from "~/components/user/bookings/BookingOpenWithdrawalRequestChip.vue";
 import { useFormatting } from "~/composables/utils/useFormatting.js";
 import { useIcalDownload } from "~/composables/api/useIcalDownload.js";
 import { useEventStore } from "~~/stores/event.js";

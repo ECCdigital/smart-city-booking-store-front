@@ -131,8 +131,45 @@ export function useBookings() {
     return data;
   };
 
+  /**
+   * The withdrawal form of a booking, for a guest
+   * with the token from the mail or for the signed-in owner without one.
+   * Throws the BFF error: 401, 403 or 404 for a wrong link.
+   */
+  const getWithdrawalForm = async (tenantID, bookingId, token) => {
+    const api = useApiClient();
+    const { data, error } = await api.get(
+      `/api/bookings/${tenantID}/${bookingId}/withdrawal-request`,
+      token ? { query: { token } } : {},
+    );
+    if (error) {
+      console.error("Error fetching withdrawal form:", error);
+      throw error;
+    }
+    return data;
+  };
+
+  /**
+   * Sends the withdrawal request (`withdrawalRequestBodyOf`). Throws the BFF
+   * error; `resolveWithdrawalFailure` reads it.
+   */
+  const requestWithdrawal = async (tenantID, bookingId, body) => {
+    const api = useApiClient();
+    const { data, error } = await api.post(
+      `/api/bookings/${tenantID}/${bookingId}/withdrawal-request`,
+      body,
+    );
+    if (error) {
+      console.error("Error requesting withdrawal:", error);
+      throw error;
+    }
+    return data;
+  };
+
   return {
     fetchBookings,
+    getWithdrawalForm,
+    requestWithdrawal,
     getBookingReceipt,
     getBookingInvoice,
     getBookingCancellationReceipt,

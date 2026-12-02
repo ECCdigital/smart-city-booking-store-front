@@ -407,6 +407,9 @@
             <template v-if="hasOpenRequest">
               <p>{{ " " + $t("booking.cancellation.openRequestResolved") }}</p>
             </template>
+            <template v-if="hasOpenWithdrawal">
+              {{ " " + $t("booking.cancellation.openWithdrawalResolved") }}
+            </template>
           </span>
         </p>
       </div>
@@ -471,6 +474,7 @@ import {
   resolveCancellationFailure,
 } from "~/utils/bookingCancellation.js";
 import { isFreeBooking, isSettledBooking } from "~/utils/bookingStatus.js";
+import { openWithdrawalRequestOf } from "~/utils/bookingWithdrawal.js";
 import {
   refundPercentOf,
   tierDeadline,
@@ -593,6 +597,8 @@ const tenantName = computed(
 const contactHint = computed(() => cancellationContactHintOf(props.booking));
 /** Read when the dialog opens: the cancellation settles the open request. */
 const hasOpenRequest = ref(false);
+/** Read when the dialog opens: the cancellation ends an open withdrawal request. */
+const hasOpenWithdrawal = ref(false);
 const mail = computed(
   () => props.booking.mail || authStore.getUser?.email || "",
 );
@@ -777,6 +783,7 @@ function reset() {
   outcome.value = null;
   doneTextKey.value = "";
   hasOpenRequest.value = openCancellationRequestOf(props.booking) !== null;
+  hasOpenWithdrawal.value = openWithdrawalRequestOf(props.booking) !== null;
   submitting.value = false;
   submitFailed.value = false;
   reasonTouched.value = false;

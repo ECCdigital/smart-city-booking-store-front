@@ -9,8 +9,10 @@ import InputWeekSelection from "~/components/checkout/InputWeekSelection.vue";
 import InputMonthSelection from "../../components/checkout/InputMonthSelection.vue";
 import InputBlockPeriodSelection from "~/components/checkout/InputBlockPeriodSelection.vue";
 import PriceSummaryBar from "~/components/checkout/PriceSummaryBar.vue";
+import { sortedRefundTiers } from "~/utils/cancellationRefundTiers.js";
 import CheckoutContactStep from "~/components/checkout/CheckoutContactStep.vue";
 import { isBusinessContact } from "~/utils/businessBooking.js";
+import { rightOfWithdrawalUrlOf } from "~/utils/bookingWithdrawal.js";
 import CheckoutCustomFields from "~/components/checkout/CheckoutCustomFields.vue";
 import CheckoutPaymentStep from "~/components/checkout/CheckoutPaymentStep.vue";
 import CheckoutReviewStep from "~/components/checkout/CheckoutReviewStep.vue";
@@ -27,6 +29,7 @@ import {
   resolveCheckoutFailureKey,
 } from "~/utils/checkoutErrors.js";
 import { isNotAvailableError } from "~/utils/catalogDetail.js";
+import { loadCheckoutAddons } from "~/utils/checkoutAddons.js";
 import {
   LOGIN_REQUIRED,
   checkoutAuthAction,
@@ -207,12 +210,9 @@ const {
           fetchCheckoutPermissions(tenantID, bookableID),
         ]);
 
-      const additionalIds = leadBookable?.checkoutBookableIds || [];
-      const additionalBookables = await Promise.all(
-        additionalIds.map(async ({ bookableId, mandatory }) => ({
-          item: await fetchBookable(bookableId, tenantID),
-          mandatory,
-        })),
+      const additionalBookables = await loadCheckoutAddons(
+        leadBookable?.checkoutBookableIds,
+        (id) => fetchBookable(id, tenantID),
       );
 
       return {
@@ -695,8 +695,27 @@ const hasResolvedFreeCheckout = computed(() => {
   );
 });
 
+// Refunds only matter where the booking costs something.
+const cancellationRefundTiers = computed(() =>
+  Number(summary.value?.total ?? 0) > 0.005
+    ? sortedRefundTiers(leadBookable.value?.cancellationRefundTiers)
+    : [],
+);
+
+// The withdrawal terms show for every booking; the tenant's right of
+// withdrawal is linked where it has filed one.
+const rightOfWithdrawalUrl = computed(() =>
+  rightOfWithdrawalUrlOf(tenant.value),
+);
+
 const needsPaymentSelectionStep = computed(
   () => paymentProviders.value.length > 1 && !hasResolvedFreeCheckout.value,
+);
+
+// The summary names the payment method also where the tenant offers only
+// one and the checkout skips the choice.
+const showPaymentSummary = computed(
+  () => paymentProviders.value.length > 0 && !hasResolvedFreeCheckout.value,
 );
 
 function applyUserToContactForm(user, force = false) {
@@ -2749,11 +2768,11 @@ function onReviewEdit(section) {
           :tenant="tenant"
         />
 
-        <!-- Spacer -->
-        <div class="flex-1" />
+        <!-- Spacer: keeps the card at the column's foot where it is sticky -->
+        <div class="hidden lg:block flex-1" />
 
-        <!-- Price Summary  -->
-        <div class="sticky bottom-4 md:bottom-6 mt-6 z-10">
+        <!-- Price Summary: under the bookable in one column, sticky in two -->
+        <div class="mt-6 lg:sticky lg:bottom-6 lg:z-10">
           <PriceSummaryBar
             v-if="currentStepKey !== 'confirm'"
             :summary="summary"
@@ -2766,6 +2785,7 @@ function onReviewEdit(section) {
             :max-amounts-per-booking="maxAmountsPerBooking"
             :lead-bookable-id="bookableID"
             :mandatory-ids="mandatoryBookableIds"
+            :cancellation-refund-tiers="cancellationRefundTiers"
             @update:amount="handleAmountUpdate"
           />
         </div>
@@ -3121,7 +3141,10 @@ function onReviewEdit(section) {
               :show-comment="!!String(customerComment || '').trim()"
               :payment-providers="paymentProviders"
               :selected-payment-provider-id="selectedPaymentProviderId"
-              :show-payment-summary="needsPaymentSelectionStep"
+              :show-payment-summary="showPaymentSummary"
+              :can-edit-payment="needsPaymentSelectionStep"
+              :cancellation-refund-tiers="cancellationRefundTiers"
+              :right-of-withdrawal-url="rightOfWithdrawalUrl"
               :amounts="amounts"
               :lead-bookable-id="bookableID"
               :enable-coupons="couponsEnabled"

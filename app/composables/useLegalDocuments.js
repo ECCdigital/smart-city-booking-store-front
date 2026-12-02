@@ -1,28 +1,10 @@
 import { useInstanceStore } from "~~/stores/instance.js";
+import { safeDocumentUrlOf } from "~/utils/safeDocumentUrl.js";
 
 // Order follows the design draft (PDF page 7): legal notice, data protection, terms.
 const LEGAL_KEYS = ["legalNotice", "dataProtection", "termsAndConditions"];
 
-// The URL is instance configuration rather than visitor input, but it still ends up
-// in an href -- a javascript: or data: value would run in the storefront's origin.
-const SAFE_PROTOCOLS = ["http:", "https:"];
-
-// Parsing instead of matching on the string also covers the control characters that
-// browsers strip out of an href before following it. The base is only there so that
-// a relative path stays valid; it resolves against the storefront either way, so the
-// origin it names is never used.
-const hasSafeUrl = (doc) => {
-  if (!doc || typeof doc.url !== "string") return false;
-
-  const url = doc.url.trim();
-  if (url === "") return false;
-
-  try {
-    return SAFE_PROTOCOLS.includes(new URL(url, "https://storefront.invalid").protocol);
-  } catch {
-    return false;
-  }
-};
+const hasSafeUrl = (doc) => safeDocumentUrlOf(doc?.url) !== null;
 
 /**
  * The legal documents configured on the instance, in a fixed order, with the
