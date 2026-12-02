@@ -15,8 +15,8 @@ import { version } from "../../../package.json";
  *     logger.info({ log_event: "auth.sso", step: "callback", result: "rejected" }, "SSO step rejected");
  *
  * `logger` always writes with the `request_id` of the request being served.
- * An error goes in as `{ err }` and comes out as `err_message` and
- * `err_stack`, each on one line.
+ * An error goes in as `{ err }` and comes out as `err_message` and, from
+ * level 50 (error) on, `err_stack`, each on one line.
  */
 
 const ERR_MESSAGE_MAX = 500;
@@ -29,12 +29,18 @@ function oneLine(value) {
     .join(" | ");
 }
 
-/** The one serializer for `err`: `err_message` (at most 500 characters) and `err_stack`. */
-function errFields(err) {
+/** pino's number of `error`: from here on a line carries the stack. */
+const ERROR_LEVEL = 50;
+
+/**
+ * The one serializer for `err`: `err_message` (at most 500 characters) and,
+ * on a line of `level` 50 or above, `err_stack`.
+ */
+function errFields(err, level) {
   if (!err) return {};
   return {
     err_message: oneLine(err.message || String(err)).slice(0, ERR_MESSAGE_MAX),
-    ...(err.stack ? { err_stack: oneLine(err.stack) } : {}),
+    ...(err.stack && level >= ERROR_LEVEL ? { err_stack: oneLine(err.stack) } : {}),
   };
 }
 
@@ -66,11 +72,12 @@ function build(destination) {
         ],
         censor: "[redacted]",
       },
-      formatters: {
-        log(object) {
-          if (!object.err) return object;
-          const { err, ...rest } = object;
-          return { ...rest, ...errFields(err) };
+      hooks: {
+        logMethod(args, method, level) {
+          const [object, ...rest] = args;
+          if (!object?.err) return method.apply(this, args);
+          const { err, ...fields } = object;
+          return method.apply(this, [{ ...fields, ...errFields(err, level) }, ...rest]);
         },
       },
     },
