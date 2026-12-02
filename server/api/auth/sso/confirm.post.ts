@@ -1,8 +1,8 @@
 import type { UpstreamError } from "~~/server/utils/upstreamError";
 import type { SsoSigninResponse } from "~~/shared/types/api";
+import { apiFetch } from "~~/server/api/utils/serverFetch.ts";
 
 export default defineEventHandler(async (event) => {
-    const { apiBaseUrl: API_BASE_URL } = useRuntimeConfig();
     const pendingToken = getCookie(event, "kc-pending-token");
     const pendingRefresh = getCookie(event, "kc-pending-refresh");
     // The cookie is readable and writable in the browser, so it is validated
@@ -19,8 +19,8 @@ export default defineEventHandler(async (event) => {
     }
 
     try {
-        const response = await $fetch<SsoSigninResponse>(
-            `${API_BASE_URL}/auth/sso/signin`,
+        const response = await apiFetch<SsoSigninResponse>(
+            "/auth/sso/signin",
             {
                 method: "POST",
                 body: { token: pendingToken },

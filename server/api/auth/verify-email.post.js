@@ -1,14 +1,14 @@
 import { throwIfRateLimited } from "~~/server/utils/rateLimit";
+import { apiFetch } from "~~/server/api/utils/serverFetch.ts";
 
 export default defineEventHandler(async (event) => {
     const { token, id } = await readBody(event);
-    const { apiBaseUrl: API_BASE_URL } = useRuntimeConfig();
 
     const sanitizedToken = String(token).trim();
     const sanitizedId = String(id).trim().toLowerCase();
 
     try {
-        const response = await $fetch(`${API_BASE_URL}/auth/verify-email`, {
+        const response = await apiFetch("/auth/verify-email", {
             method: "POST",
             body: {
                 token: sanitizedToken,

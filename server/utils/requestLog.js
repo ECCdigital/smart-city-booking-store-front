@@ -23,7 +23,7 @@ const CODE_BY_STATUS = {
   504: "backend_timeout",
 };
 
-function codeForStatus(status) {
+export function codeForStatus(status) {
   return CODE_BY_STATUS[status] || `http_${status}`;
 }
 
@@ -111,6 +111,15 @@ function writeLine(event, request, startedAt, error) {
 }
 
 /**
+ * A call the server made to itself while it served `outer` hands the code of
+ * its error on: a page that passes the status of a failed call on names the
+ * same code, the API's or `backend_unreachable`.
+ */
+function handUp(request, outer) {
+  if (outer && request.errCode) outer.errCode = request.errCode;
+}
+
+/**
  * Serves every request of an h3 app with its own `request_id` and writes its
  * line `http.request` (ECCdigital/tickets#1454).
  *
@@ -132,6 +141,7 @@ export function logRequests(app) {
     const outer = currentRequest();
     const request = {
       requestId: outer?.requestId ?? randomUUID(),
+      // The `err_code` of an error behind the answer, see `currentRequest`.
       errCode: null,
       // A file, or a call made while serving one, never writes its line.
       forAsset: outer?.forAsset || isAsset(event.path),
@@ -144,7 +154,7 @@ export function logRequests(app) {
     return runInRequest(request, async () => {
       await handle(event);
       writeLine(event, request, startedAt);
-    });
+    }).finally(() => handUp(request, outer));
   };
 
   const onError = app.options.onError;

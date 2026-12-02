@@ -1,9 +1,10 @@
+import { keycloakFetch } from "~~/server/api/utils/serverFetch";
 import {
     getKeycloakConfig,
     getKeycloakEndpoints,
     getPublicOrigin,
+    logSsoFailure,
 } from "~~/server/utils/keycloak";
-import { logger } from "~~/server/api/utils/logger.js";
 
 /**
  * „Benutzer wechseln“ on /sso/confirm: ends the pending Keycloak session in
@@ -33,7 +34,7 @@ export default defineEventHandler(async (event) => {
 
     if (pendingRefresh) {
         try {
-            await $fetch(endpoints.logout, {
+            await keycloakFetch(endpoints.logout, {
                 method: "POST",
                 headers: { "Content-Type": "application/x-www-form-urlencoded" },
                 body: new URLSearchParams({
@@ -43,7 +44,7 @@ export default defineEventHandler(async (event) => {
             });
             return sendRedirect(event, ssoLoginPath);
         } catch (err) {
-            logger.error({ err }, "Keycloak change-user logout failed");
+            logSsoFailure("change_user", err);
         }
     }
 

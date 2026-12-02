@@ -1,9 +1,10 @@
 import type { UpstreamError } from "~~/server/utils/upstreamError";
 import { storefrontUrl } from "~~/shared/utils/storefrontUrl";
+import { apiFetch } from "~~/server/api/utils/serverFetch.ts";
 
 export default defineEventHandler(async (event) => {
     const body = await readBody(event);
-    const { apiBaseUrl: API_BASE_URL, userBaseUrl: USER_BASE_URL } =
+    const { userBaseUrl: USER_BASE_URL } =
         useRuntimeConfig();
 
     const {
@@ -27,7 +28,7 @@ export default defineEventHandler(async (event) => {
     const sanitizedEmail = String(email).trim().toLowerCase();
 
     try {
-        const response = await $fetch<{ status?: string }>(`${API_BASE_URL}/auth/card/signup`, {
+        const response = await apiFetch<{ status?: string }>("/auth/card/signup", {
             method: "POST",
             body: {
                 appId,

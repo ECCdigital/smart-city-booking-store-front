@@ -58,6 +58,13 @@ const {
   resetCustomerUploadLimitCache,
 } = await import("~~/server/utils/customerUploadProxy");
 
+const { runInRequest, useDestination } = await import("~~/server/api/utils/logger.js");
+
+/** The lines the storefront logs, as objects. */
+const written: string[] = [];
+useDestination({ write: (line: string) => written.push(line) });
+const lines = () => written.map((line) => JSON.parse(line));
+
 const BOUNDARY = "----biletado";
 const MULTIPART = `multipart/form-data; boundary=${BOUNDARY}`;
 
@@ -279,6 +286,37 @@ describe("the customer upload route", () => {
     expect(err.statusCode).toBe(429);
     expect(err.data.code).toBe("customer_upload_rate_limited");
     expect(state.responseHeaders["Retry-After"]).toBe(42);
+  });
+
+  it("hands the request's id on, and answers 502 with one line api.call when the backend is down", async () => {
+    written.length = 0;
+    const request = { requestId: "req-1", errCode: null };
+    const fetchImpl = vi.fn(async (_url: string, init: RequestInit) => {
+      expect((init.headers as Record<string, string>)["x-request-id"]).toBe("req-1");
+      throw new TypeError("fetch failed");
+    });
+
+    const err = await runInRequest(request, () =>
+      thrown(forwardCustomerUpload(event() as never, { method: "POST", path: PATH, fetchImpl: fetchImpl as never })),
+    );
+
+    expect(fetchImpl).toHaveBeenCalledOnce();
+    expect(err.statusCode).toBe(502);
+    expect(request.errCode).toBe("backend_unreachable");
+    expect(lines()).toEqual([
+      expect.objectContaining({ level: 50, log_event: "api.call", err_code: "backend_unreachable", request_id: "req-1" }),
+    ]);
+  });
+
+  it("writes no line api.call for a body it cut off itself", async () => {
+    written.length = 0;
+    const { fetchImpl } = backend(201, {});
+
+    await thrown(
+      forwardCustomerUpload(event(new Uint8Array(2 * 1024 * 1024)) as never, { method: "POST", path: PATH, fetchImpl }),
+    );
+
+    expect(lines()).toEqual([]);
   });
 
   it("falls back to 10 MB when the backend names no limit", async () => {

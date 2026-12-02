@@ -10,9 +10,6 @@ const ORIGIN = "https://booking.example.com";
 const keycloakCalls: { url: string; body: string }[] = [];
 let keycloakLogoutFails = false;
 
-vi.mock("~~/server/api/utils/logger.js", () => ({
-  logger: { error: vi.fn() },
-}));
 vi.stubGlobal(
   "useRuntimeConfig",
   () => ({
@@ -55,6 +52,10 @@ for (const name of [
 }
 const { safeReturnTarget } = await import("~~/server/utils/returnTarget");
 vi.stubGlobal("safeReturnTarget", safeReturnTarget);
+
+// What the storefront logs is not this test's concern.
+const { useDestination } = await import("~~/server/api/utils/logger.js");
+useDestination({ write: () => {} });
 
 const { default: changeUser } = await import(
   "~~/server/api/auth/sso/change-user.get"

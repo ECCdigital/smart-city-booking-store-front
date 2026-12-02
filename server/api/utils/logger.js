@@ -106,7 +106,10 @@ function current() {
   return request ? root.child({ request_id: request.requestId }) : root;
 }
 
-/** The logger, with the `request_id` of the request being served. */
+/**
+ * The logger, with the `request_id` of the request being served.
+ * @type {import("pino").Logger}
+ */
 export const logger = new Proxy(
   {},
   {
