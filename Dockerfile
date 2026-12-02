@@ -34,6 +34,10 @@ RUN groupadd -g 1001 nodejs && useradd -u 1001 -g nodejs -M nuxt
 
 # `.output` brings the production dependencies it traced. No `node_modules`
 # from `deps`, which installs the devDependencies too (ECCdigital/tickets#1454).
+# It also brings the client's hidden source maps in `.output/sourcemaps`,
+# beside the server and outside the public files: the BFF translates browser
+# errors with them, nobody can fetch them (ECCdigital/tickets#1457). The server
+# finds them below the working directory, `/app`.
 COPY --from=builder /app/package*.json ./
 COPY --from=builder /app/.output ./.output
 
