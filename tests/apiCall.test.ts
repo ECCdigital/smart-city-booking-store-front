@@ -1,4 +1,5 @@
 import { createError, type H3Event } from "h3";
+import { format } from "node:util";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createBackend, createBrowser, createStorefront } from "./fixtures/tokenWorld";
 
@@ -217,5 +218,49 @@ describe.each(Object.entries(DIRECT))("%s", (key, [file, body]) => {
       expect.objectContaining({ log_event: "api.call", err_code: "backend_unreachable", request_id: answer.headers.get("x-request-id") }),
     ]);
     expect(lines.at(-1)).toMatchObject({ level: 30, log_event: "http.request", http_status: 502, err_code: "backend_unreachable" });
+  });
+});
+
+/** Routes that wrote the API's error to the console themselves. */
+const HANDLERS = {
+  "/api/bookings/:tenantID/:bookingId/status": ["bookings/[tenantID]/[bookingId]/status.get.js", "/api/bookings/t1/b1/status"],
+  "POST /api/bookings/:tenantID/:bookingId/cancel": ["bookings/[tenantID]/[bookingId]/cancel.post.js", "/api/bookings/t1/b1/cancel"],
+  "/api/bookings/:tenantID/:bookingId/cancellation-refund-preview": [
+    "bookings/[tenantID]/[bookingId]/cancellation-refund-preview.get.js",
+    "/api/bookings/t1/b1/cancellation-refund-preview",
+  ],
+  "/api/tenants/:tenantID": ["tenants/[tenantID]/index.get.js", "/api/tenants/t1"],
+  "/api/tenants/:tenantID/payment-providers": ["tenants/[tenantID]/payment-providers.get.js", "/api/tenants/t1/payment-providers"],
+  "/api/tenants/:tenantID/user-roles": ["tenants/[tenantID]/user-roles.get.js", "/api/tenants/t1/user-roles"],
+  "POST /api/checkout/complete": ["checkout/complete.post.js", "/api/checkout/complete"],
+} as const;
+
+describe.each(Object.entries(HANDLERS))("%s", (key, [file, path]) => {
+  it("never logs an error of the API itself: the request line tells it", async () => {
+    const { default: route } = await import(`../server/api/${file}`);
+    const backend = createBackend();
+    const storefront = createStorefront(backend, { [key]: route });
+    const browser = createBrowser(backend.validSession());
+    // Every path of the API answers with a conflict.
+    const handle = backend.handle;
+    backend.handle = async () => Response.json({ code: "some_conflict", contact: "ada@example.org" }, { status: 409 });
+    const output: string[] = [];
+    for (const level of ["log", "info", "warn", "error", "debug"] as const) {
+      vi.spyOn(console, level).mockImplementation((...args) => {
+        output.push(format(...args));
+      });
+    }
+
+    const answer = key.startsWith("POST ")
+      ? await browser.post(storefront, path, { tenantID: "t1", bookableItems: [] })
+      : await browser.call(storefront, path);
+    backend.handle = handle;
+    vi.restoreAllMocks();
+
+    expect(answer.status).toBe(409);
+    expect(output).toEqual([]);
+    expect(storefront.lines()).toEqual([
+      expect.objectContaining({ level: 30, log_event: "http.request", http_status: 409, err_code: "some_conflict" }),
+    ]);
   });
 });

@@ -4,7 +4,8 @@ import { format } from "node:util";
 /**
  * The checkout's completion in the BFF keeps the booking's contact data out
  * of the server's log (ECCdigital/tickets#1444): a successful checkout writes
- * nothing, a failed one a line with the error but not the answer's body.
+ * nothing, and a failed one nothing of its own either (ECCdigital/tickets#1455):
+ * the request line tells the API's error, never its body.
  */
 
 const upstream = { answer: null };
@@ -69,7 +70,7 @@ describe("the checkout's completion in the BFF", () => {
     expect(output).toEqual([]);
   });
 
-  it("writes the failure as one line without the answer's body", async () => {
+  it("writes nothing of its own when the checkout fails", async () => {
     upstream.answer = {
       data: null,
       error: {
@@ -87,11 +88,6 @@ describe("the checkout's completion in the BFF", () => {
       statusCode: 409,
     });
 
-    expect(output).toHaveLength(1);
-    expect(output[0]).not.toContain("\n");
-    expect(output[0]).toContain("409");
-    expect(output[0]).not.toContain(MAIL);
-    expect(output[0]).not.toContain(PHONE);
-    expect(output[0]).not.toContain("checkout.unknown");
+    expect(output).toEqual([]);
   });
 });
