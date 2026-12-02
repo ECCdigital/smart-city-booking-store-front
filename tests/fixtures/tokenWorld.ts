@@ -200,6 +200,14 @@ export function createBackend({ rejectsBadTokenOnPublicRoutes = true }: BackendO
       eventHandler(async (event) => {
         const body = await readBody(event);
         const form = typeof body === "string" ? Object.fromEntries(new URLSearchParams(body)) : body;
+        if (form.grant_type === "authorization_code") {
+          // The sign-in: only the code Keycloak handed out is good, once.
+          if (form.code !== "kc-code") {
+            setResponseStatus(event, 400);
+            return { error: "invalid_grant", error_description: "Code not valid" };
+          }
+          return { access_token: token("kc-access", generation), refresh_token: token("kc-refresh", generation) };
+        }
         state.keycloakRefreshCalls += 1;
         if (!keycloakRefresh.delete(form.refresh_token)) {
           setResponseStatus(event, 400);
@@ -213,6 +221,13 @@ export function createBackend({ rejectsBadTokenOnPublicRoutes = true }: BackendO
           access_token: token("kc-access", generation),
           refresh_token: token("kc-refresh", generation),
         };
+      }),
+    )
+    .post(
+      "/realms/city/protocol/openid-connect/logout",
+      eventHandler((event) => {
+        setResponseStatus(event, 204);
+        return null;
       }),
     );
 

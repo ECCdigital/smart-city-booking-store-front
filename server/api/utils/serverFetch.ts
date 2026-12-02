@@ -74,7 +74,12 @@ function noteErrCode(code: string) {
   if (request) request.errCode = code;
 }
 
-function logUnavailable(code: Unavailable, method: string, rejected: unknown) {
+function logUnavailable(
+  code: Unavailable,
+  method: string,
+  rejected: unknown,
+  limitMs = API_TIMEOUT_MS,
+) {
   noteErrCode(code);
   const reason = (rejected as Rejected)?.cause?.cause?.code ?? (rejected as Rejected)?.cause?.code;
   logger.error(
@@ -85,7 +90,7 @@ function logUnavailable(code: Unavailable, method: string, rejected: unknown) {
       err_code: code,
       err_message:
         code === "backend_timeout"
-          ? `No answer within ${API_TIMEOUT_MS} ms`
+          ? `No answer within ${limitMs} ms`
           : `No connection${reason ? ` (${reason})` : ""}`,
     },
     code === "backend_timeout" ? "API did not answer in time" : "API unreachable",
@@ -103,14 +108,17 @@ async function call<T>(
   options: Options,
   notesError: boolean,
 ): Promise<T> {
+  // A caller may wait less than 30 s, never more.
+  const { timeout: wanted, ...rest } = options;
+  const limit = Math.min(wanted || API_TIMEOUT_MS, API_TIMEOUT_MS);
   const timeout = new AbortController();
-  const timer = setTimeout(() => timeout.abort(), API_TIMEOUT_MS);
+  const timer = setTimeout(() => timeout.abort(), limit);
   const own = options.signal ?? undefined;
   const method = String(options.method ?? "GET").toUpperCase();
 
   try {
     return await fetch(url, {
-      ...options,
+      ...rest,
       headers: { ...(options.headers as Record<string, string>), ...requestIdHeader() },
       signal: own ? AbortSignal.any([own, timeout.signal]) : timeout.signal,
     });
@@ -123,7 +131,7 @@ async function call<T>(
     // The caller gave up itself: its decision, not a failed call.
     if (own?.aborted) throw rejected;
     const code: Unavailable = timeout.signal.aborted ? "backend_timeout" : "backend_unreachable";
-    logUnavailable(code, method, rejected);
+    logUnavailable(code, method, rejected, limit);
     throw new BackendUnavailableError(code);
   } finally {
     clearTimeout(timer);

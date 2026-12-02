@@ -1,8 +1,11 @@
 import type { H3Event } from "h3";
+import { apiFetch, keycloakFetch } from "~~/server/api/utils/serverFetch";
 import {
     getKeycloakConfig,
     getKeycloakEndpoints,
     getPublicOrigin,
+    logSsoFailure,
+    logSsoRejected,
 } from "~~/server/utils/keycloak";
 import type { KeycloakTokenResponse } from "~~/server/utils/keycloak";
 import type { UpstreamError } from "~~/server/utils/upstreamError";
@@ -10,7 +13,6 @@ import { appendReturnTarget } from "~~/shared/utils/returnTarget";
 
 export default defineEventHandler(async (event) => {
     const config = await getKeycloakConfig(event);
-    const { apiBaseUrl: API_BASE_URL } = useRuntimeConfig();
     const endpoints = getKeycloakEndpoints(config.serverUrl, config.realm);
     const query = getQuery(event);
 
@@ -42,17 +44,19 @@ export default defineEventHandler(async (event) => {
         ) {
             return sendRedirect(event, redirectPath);
         }
-        console.error("Keycloak auth error:", error, query.error_description);
+        logSsoRejected("callback", error);
         return sendRedirect(event, loginError("sso_failed"));
     }
 
     if (!state || state !== savedState) {
         if (isSilentCheck) return sendRedirect(event, redirectPath);
+        logSsoRejected("callback", "invalid_state");
         return sendRedirect(event, loginError("invalid_state"));
     }
 
     if (!code || !codeVerifier) {
         if (isSilentCheck) return sendRedirect(event, redirectPath);
+        logSsoRejected("callback", "missing_params");
         return sendRedirect(event, loginError("missing_params"));
     }
 
@@ -60,7 +64,7 @@ export default defineEventHandler(async (event) => {
     const redirectUri = `${getPublicOrigin(event)}/api/auth/sso/callback`;
 
     try {
-        const tokenResponse = await $fetch<KeycloakTokenResponse>(endpoints.token, {
+        const tokenResponse = await keycloakFetch<KeycloakTokenResponse>(endpoints.token, {
             method: "POST",
             headers: { "Content-Type": "application/x-www-form-urlencoded" },
             body: new URLSearchParams({
@@ -77,7 +81,7 @@ export default defineEventHandler(async (event) => {
 
         let userExists = false;
         try {
-            await $fetch(`${API_BASE_URL}/auth/sso/signin`, {
+            await apiFetch("/auth/sso/signin", {
                 method: "POST",
                 body: { token: kcAccessToken },
             });
@@ -133,7 +137,7 @@ export default defineEventHandler(async (event) => {
             return sendRedirect(event, "/sso/register");
         }
     } catch (err) {
-        console.error("SSO callback error:", err);
+        logSsoFailure("callback", err);
         if (isSilentCheck) return sendRedirect(event, redirectPath);
         return sendRedirect(event, loginError("sso_failed"));
     }
