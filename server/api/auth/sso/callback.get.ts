@@ -1,4 +1,3 @@
-import type { H3Event } from "h3";
 import { apiFetch, keycloakFetch } from "~~/server/api/utils/serverFetch.ts";
 import {
     getKeycloakConfig,
@@ -9,7 +8,9 @@ import {
 } from "~~/server/utils/keycloak";
 import type { KeycloakTokenResponse } from "~~/server/utils/keycloak";
 import type { UpstreamError } from "~~/server/utils/upstreamError";
+import { setKeycloakSessionCookies } from "~~/server/utils/authCookies";
 import { appendReturnTarget } from "~~/shared/utils/returnTarget";
+import { EMAIL_NOT_VERIFIED } from "~~/shared/utils/ssoAccountCodes";
 
 export default defineEventHandler(async (event) => {
     const config = await getKeycloakConfig(event);
@@ -88,27 +89,33 @@ export default defineEventHandler(async (event) => {
             userExists = true;
         } catch (err) {
             const backendError = err as UpstreamError;
+            if (backendError.data?.code === EMAIL_NOT_VERIFIED) {
+                if (isSilentCheck) return sendRedirect(event, redirectPath);
+                logSsoRejected("callback", "email_not_verified");
+                return sendRedirect(event, loginError("email_not_verified"));
+            }
             if (backendError.response?.status !== 404) {
                 throw backendError;
             }
         }
 
-        const secure = process.env.NODE_ENV === "production";
+        // With an account, the sign-in by hand ends here as the silent
+        // check does: no second click (ECCdigital/tickets#1476).
+        if (userExists) {
+            setKeycloakSessionCookies(event, kcAccessToken, kcRefreshToken);
+            return sendRedirect(event, redirectPath);
+        }
+
+        if (isSilentCheck) return sendRedirect(event, redirectPath);
+
+        // Without one, the registration asks for consent first.
         const pendingCookieOptions = {
             httpOnly: true,
-            secure,
+            secure: process.env.NODE_ENV === "production",
             sameSite: "lax" as const,
             path: "/",
             maxAge: 300,
         };
-
-        if (isSilentCheck) {
-            if (userExists) {
-                setAuthCookies(event, kcAccessToken, kcRefreshToken);
-                return sendRedirect(event, redirectPath);
-            }
-            return sendRedirect(event, redirectPath);
-        }
 
         setCookie(
             event,
@@ -131,48 +138,10 @@ export default defineEventHandler(async (event) => {
             httpOnly: false,
         });
 
-        if (userExists) {
-            return sendRedirect(event, "/sso/confirm");
-        } else {
-            return sendRedirect(event, "/sso/register");
-        }
+        return sendRedirect(event, "/sso/register");
     } catch (err) {
         logSsoFailure("callback", err);
         if (isSilentCheck) return sendRedirect(event, redirectPath);
         return sendRedirect(event, loginError("sso_failed"));
     }
 });
-
-function setAuthCookies(
-    event: H3Event,
-    accessToken: string,
-    refreshToken?: string
-) {
-    const secure = process.env.NODE_ENV === "production";
-
-    setCookie(event, "access-token", accessToken, {
-        httpOnly: true,
-        secure,
-        sameSite: "lax",
-        path: "/",
-        maxAge: 60 * 60 * 24,
-    });
-
-    if (refreshToken) {
-        setCookie(event, "refresh-token", refreshToken, {
-            httpOnly: true,
-            secure,
-            sameSite: "lax",
-            path: "/",
-            maxAge: 60 * 60 * 24 * 7,
-        });
-    }
-
-    setCookie(event, "auth-type", "keycloak", {
-        httpOnly: false,
-        secure,
-        sameSite: "lax",
-        path: "/",
-        maxAge: 60 * 60 * 24 * 7,
-    });
-}

@@ -9,6 +9,11 @@ interface KeycloakAppConfig {
     serverUrl: string;
     realm: string;
     publicClient: string;
+    /**
+     * Alias of an identity provider in the realm, sent as `kc_idp_hint` with
+     * the silent check only (ECCdigital/tickets#1480). Empty or absent: none.
+     */
+    kcIdpHint?: string;
     [key: string]: unknown;
 }
 
@@ -74,7 +79,7 @@ export function getKeycloakEndpoints(serverUrl: string, realm: string) {
 }
 
 /** A step of the sign-in through Keycloak, as `auth.sso` names it. */
-export type SsoStep = "callback" | "token" | "logout" | "change_user";
+export type SsoStep = "callback" | "token" | "logout";
 
 /** A code as Keycloak and the API name theirs; anything else is no code. */
 const CODE = /^[a-z][a-z0-9_.]{0,63}$/;
