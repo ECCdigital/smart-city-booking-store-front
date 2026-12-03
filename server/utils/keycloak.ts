@@ -9,6 +9,11 @@ interface KeycloakAppConfig {
     serverUrl: string;
     realm: string;
     publicClient: string;
+    /**
+     * Alias of an identity provider in the realm, sent as `kc_idp_hint` with
+     * the silent check only (ECCdigital/tickets#1480). Empty or absent: none.
+     */
+    kcIdpHint?: string;
     [key: string]: unknown;
 }
 

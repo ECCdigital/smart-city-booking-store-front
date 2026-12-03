@@ -7,6 +7,10 @@ Every release `v<major>.<minor>.<patch>` is tagged on its branch `version/<major
 
 ## [Unreleased]
 
+### Added
+
+- `kc_idp_hint` with the silent check ([ECCdigital/tickets#1480](https://github.com/ECCdigital/tickets/issues/1480)): where the instance names an identity provider in its Keycloak settings (`kcIdpHint` of the public instance, read with the same 60 s cache as realm and clients), `/api/auth/sso/silent-check` sends it as `kc_idp_hint` with `prompt=none`, so a session in that provider's realm signs in without a click. The login by click (`/api/auth/sso/login`) never sends it. Needs the backend with `kcIdpHint`
+
 ### Changed
 
 - SSO sign-in by hand without a second click ([ECCdigital/tickets#1476](https://github.com/ECCdigital/tickets/issues/1476)): with an account in Biletado, „Mit Keycloak anmelden“ signs the person in right after Keycloak and lands on the return target. The page `/sso/confirm` with „Benutzer wechseln“ and its routes `POST /api/auth/sso/confirm`, `/api/auth/sso/change-user` and `/api/auth/sso/pending-user` are gone; an old link to `/sso/confirm` leads to `/login`. To switch accounts, sign out: that also ends the Keycloak session. Without an account the registration with consent stays
