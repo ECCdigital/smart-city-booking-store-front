@@ -25,6 +25,12 @@ const instanceStore = useInstanceStore();
 const { target: returnTarget, follow: followReturnTarget } = useReturnTarget();
 const { notifyRateLimited } = useRateLimitNotice();
 
+// Signed in already, e.g. by the silent check on this very page: no form,
+// straight on to the return target.
+if (authStore.isLoggedIn) {
+  await followReturnTarget();
+}
+
 const user = computed(() => authStore.getUser);
 const userName = computed(() => user.value?.firstName || "");
 const ssoEnabled = computed(() => instanceStore.ssoEnabled);
