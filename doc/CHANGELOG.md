@@ -7,6 +7,10 @@ Every release `v<major>.<minor>.<patch>` is tagged on its branch `version/<major
 
 ## [Unreleased]
 
+### Added
+
+- Mobile Key: without any booking with access, the empty key page offers „Support-Kontakte anzeigen“ beside „Angebote entdecken“ ([ECCdigital/tickets#1469](https://github.com/ECCdigital/tickets/issues/1469)). The dialog, a sheet from the bottom below `lg` and a modal from `lg` up, loads the public tenant list on its first opening and lists every tenant with Mobile Keys; expanded, a tenant shows its general contact and each provider with its name (else its id) and Provider Support Contact. A search field filters by tenant or provider name, case and accents aside; the number of matches is announced to screen readers. The cancellation dialog and this one share the switch between modal and sheet (`useResponsiveOverlay`), and the tenant's general contact is read in one place (`tenantContactOf` in `app/utils/emergencyHelp.js`)
+
 ### Changed
 
 - The storefront addresses everyone with „Sie“: the German texts still in „du“ now say „Sie“ - the notice after the registration („Bitte prüfen Sie Ihr Postfach“, „Sie erhalten in Kürze eine E-Mail, um Ihre Registrierung abzuschließen.“), the refusal of a blacklisted address („Bei Fragen wenden Sie sich per Mail an …“), a hit rate limit („Bitte versuchen Sie es …“), the password strength („Geben Sie ein Passwort ein“) the missing proofs of the checkout („Bitte fügen Sie … hinzu“) and the texts of „Nachweise einreichen“, its banner, the guest's link and its errors
