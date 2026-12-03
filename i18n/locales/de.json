@@ -1758,6 +1758,21 @@
       "process_number": "Vorgangsnummer",
       "booking_hint": "bitte bereithalten"
     },
+    "contactsDialog": {
+      "open": "Support-Kontakte anzeigen",
+      "title": "Support-Kontakte",
+      "description": "Mandanten mit digitalen Schlüsseln und die Anbieter ihrer Schließsysteme. Klappen Sie einen Mandanten auf, um seine Kontakte zu sehen.",
+      "searchLabel": "Mandanten oder Anbieter suchen",
+      "searchPlaceholder": "Mandant oder Anbieter",
+      "loading": "Kontakte werden geladen …",
+      "loadFailed": "Die Kontakte konnten nicht geladen werden.",
+      "noMatches": "Kein Mandant und kein Anbieter passt zu Ihrer Suche.",
+      "noTenants": "Derzeit nutzt kein Mandant digitale Schlüssel.",
+      "resultCount": "Kein Mandant gefunden | 1 Mandant gefunden | {count} Mandanten gefunden",
+      "generalContact": "Allgemeiner Kontakt",
+      "provider": "Anbieter des Schließsystems",
+      "noContact": "Kein Kontakt hinterlegt."
+    },
     "evidence": {
       "step_verify": "Vor Ort nachweisen",
       "step_open": "Tür öffnen",
