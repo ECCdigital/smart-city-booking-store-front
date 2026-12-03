@@ -162,6 +162,10 @@ const ssoErrorMessage = computed(() => {
       title: t("login.ssoError.title"),
       description: t("login.ssoError.missingParams"),
     },
+    email_not_verified: {
+      title: t("login.ssoError.emailNotVerifiedTitle"),
+      description: t("login.ssoError.emailNotVerified"),
+    },
   };
   return (
     messages[props.ssoError] || {
