@@ -19,6 +19,8 @@ interface UpstreamErrorBody {
   /** A reason in the checkout's form, e.g. `checkout.address_blacklisted`. */
   error?: string;
   params?: Record<string, unknown>;
+  /** A fixed code of an SSO refusal, e.g. `EMAIL_NOT_VERIFIED`. */
+  code?: string;
 }
 
 export interface UpstreamError {

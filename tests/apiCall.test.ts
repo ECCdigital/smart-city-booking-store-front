@@ -191,7 +191,6 @@ const DIRECT = {
   "POST /api/auth/card/signin": ["card/signin.post.ts", { appId: "a", publicId: "p", secret: "s" }],
   "POST /api/auth/card/signup": ["card/signup.post.ts", { appId: "a", publicId: "p", secret: "s", email: "ada" }],
   "POST /api/auth/card/verify-link": ["card/verify-link.post.ts", { token: "t", id: "ada" }],
-  "POST /api/auth/sso/confirm": ["sso/confirm.post.ts", {}],
   "POST /api/auth/sso/register": ["sso/register.post.ts", {}],
   "GET /api/instance": ["../instance/index.get.js"],
   "GET /api/tenants": ["../tenants/index.get.js"],

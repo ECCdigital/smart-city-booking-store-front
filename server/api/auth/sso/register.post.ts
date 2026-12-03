@@ -1,6 +1,7 @@
 import type { UpstreamError } from "~~/server/utils/upstreamError";
 import type { SsoSigninResponse } from "~~/shared/types/api";
 import { apiFetch } from "~~/server/api/utils/serverFetch.ts";
+import { setKeycloakSessionCookies } from "~~/server/utils/authCookies";
 
 export default defineEventHandler(async (event) => {
     const pendingToken = getCookie(event, "kc-pending-token");
@@ -40,33 +41,7 @@ export default defineEventHandler(async (event) => {
         deleteCookie(event, "kc-pending-refresh");
 
         // 4. Auth Cookies setzen
-        const secure = process.env.NODE_ENV === "production";
-
-        setCookie(event, "access-token", pendingToken, {
-            httpOnly: true,
-            secure,
-            sameSite: "lax",
-            path: "/",
-            maxAge: 60 * 60 * 24,
-        });
-
-        if (pendingRefresh) {
-            setCookie(event, "refresh-token", pendingRefresh, {
-                httpOnly: true,
-                secure,
-                sameSite: "lax",
-                path: "/",
-                maxAge: 60 * 60 * 24 * 7,
-            });
-        }
-
-        setCookie(event, "auth-type", "keycloak", {
-            httpOnly: false,
-            secure,
-            sameSite: "lax",
-            path: "/",
-            maxAge: 60 * 60 * 24 * 7,
-        });
+        setKeycloakSessionCookies(event, pendingToken, pendingRefresh);
 
         return {
             success: true,

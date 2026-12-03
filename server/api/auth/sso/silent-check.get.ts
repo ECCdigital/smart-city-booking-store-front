@@ -56,6 +56,12 @@ export default defineEventHandler(async (event) => {
     authUrl.searchParams.set("code_challenge", codeChallenge);
     authUrl.searchParams.set("code_challenge_method", "S256");
     authUrl.searchParams.set("prompt", "none");
+    // Only the silent check sends the instance's hint, so a session at the
+    // identity provider signs in without a click; the login by click keeps
+    // the own realm's sign-in page.
+    if (config.kcIdpHint) {
+        authUrl.searchParams.set("kc_idp_hint", config.kcIdpHint);
+    }
 
     return sendRedirect(event, authUrl.toString());
 });
