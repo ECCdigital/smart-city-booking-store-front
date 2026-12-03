@@ -7,6 +7,10 @@ Every release `v<major>.<minor>.<patch>` is tagged on its branch `version/<major
 
 ## [Unreleased]
 
+### Added
+
+- `kc_idp_hint` with the silent check ([ECCdigital/tickets#1480](https://github.com/ECCdigital/tickets/issues/1480)): where the instance names an identity provider in its Keycloak settings (`kcIdpHint` of the public instance, read with the same 60 s cache as realm and clients), `/api/auth/sso/silent-check` sends it as `kc_idp_hint` with `prompt=none`, so a session in that provider's realm signs in without a click. The login by click (`/api/auth/sso/login`) never sends it. Needs the backend with `kcIdpHint`
+
 ### Changed
 
 - Silent SSO also on `/login` ([ECCdigital/tickets#1475](https://github.com/ECCdigital/tickets/issues/1475)): with `NUXT_PUBLIC_SILENT_SSO_ENABLED` on, opening `/login` (the „Login“ link of the Guben Cockpit, a bookmark, any link) asks Keycloak silently like `/` does. With a Keycloak session the person is signed in without a click and lands on the return target, because `/login` now forwards a person already signed in there; without one the form shows, without an error, and the cookie `sso-silent-checked` keeps it from asking again for 5 minutes. `/register`, `/password` and `/sso/` still skip the check

@@ -57,6 +57,8 @@ export default defineEventHandler(async (event) => {
     authUrl.searchParams.set("state", state);
     authUrl.searchParams.set("code_challenge", codeChallenge);
     authUrl.searchParams.set("code_challenge_method", "S256");
+    // Never the instance's `kc_idp_hint`: the login by click shows the
+    // sign-in page of the own realm (see silent-check.get.ts).
 
     return sendRedirect(event, authUrl.toString());
 });
