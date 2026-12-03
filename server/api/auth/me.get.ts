@@ -1,9 +1,9 @@
 import AuthService from "~~/server/service/AuthService.js";
 import { clearAuthCookies } from "~~/server/utils/authCookies";
 import type { UpstreamError } from "~~/server/utils/upstreamError";
+import { apiFetch } from "~~/server/api/utils/serverFetch.ts";
 
 export default defineEventHandler(async (event) => {
-  const { apiBaseUrl: API_BASE_URL } = useRuntimeConfig();
   let accessToken = getCookie(event, "access-token");
   const refreshToken = getCookie(event, "refresh-token");
 
@@ -25,7 +25,7 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const response = await $fetch(`${API_BASE_URL}/auth/me`, {
+    const response = await apiFetch("/auth/me", {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
     return { success: true, data: response };
@@ -50,7 +50,7 @@ export default defineEventHandler(async (event) => {
     }
 
     try {
-      const retryResponse = await $fetch(`${API_BASE_URL}/auth/me`, {
+      const retryResponse = await apiFetch("/auth/me", {
         headers: { Authorization: `Bearer ${newAccessToken}` },
       });
       return { success: true, data: retryResponse };

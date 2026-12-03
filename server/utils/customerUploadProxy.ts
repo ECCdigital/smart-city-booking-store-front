@@ -1,6 +1,11 @@
 import type { H3Event } from "h3";
 import { Readable } from "node:stream";
 import AuthService from "~~/server/service/AuthService.js";
+import {
+  apiFetch,
+  apiFetchNative,
+  type BackendUnavailableError,
+} from "~~/server/api/utils/serverFetch.ts";
 import { clientIpHeaders } from "~~/server/utils/rateLimit";
 import { BACKEND_UNREACHABLE_STATUS } from "~~/server/utils/proxyError";
 
@@ -153,16 +158,14 @@ const positiveOr = (value: unknown, fallback: number) => {
 };
 
 /** The instance limits of customer uploads, as the backend answers them. */
-async function instanceLimits(
-  apiBaseUrl: string,
-): Promise<CustomerUploadLimits> {
+async function instanceLimits(): Promise<CustomerUploadLimits> {
   if (cachedLimits && Date.now() - cachedLimits.at < LIMITS_CACHE_MS) {
     return cachedLimits.limits;
   }
   try {
-    const instance = await $fetch<{
+    const instance = await apiFetch<{
       customerUploadLimits?: Partial<CustomerUploadLimits>;
-    }>(`${apiBaseUrl}/api/instances/public`);
+    }>("/api/instances/public");
     const named = instance?.customerUploadLimits ?? {};
     const limits = {
       maxFileSizeMb: positiveOr(
@@ -249,7 +252,6 @@ export async function forwardCustomerUpload(
     fetchImpl?: typeof fetch;
   },
 ) {
-  const { apiBaseUrl } = useRuntimeConfig();
   const contentType = getRequestHeader(event, "content-type") ?? "";
   if (!contentType.toLowerCase().startsWith("multipart/form-data")) {
     throw createError(
@@ -257,7 +259,7 @@ export async function forwardCustomerUpload(
     );
   }
 
-  const limit = bodyLimit(await instanceLimits(apiBaseUrl));
+  const limit = bodyLimit(await instanceLimits());
   const tooLarge = () =>
     createError(customerUploadRefusal(400, limit.code, limit.params));
   const contentLength = getRequestHeader(event, "content-length");
@@ -284,25 +286,30 @@ export async function forwardCustomerUpload(
 
   let response: Response;
   try {
-    response = await fetchImpl(`${apiBaseUrl}${path}`, {
-      method,
-      headers: {
-        // The length is left to the stream: the backend reads it chunked.
-        "content-type": contentType,
-        ...(token ? { authorization: `Bearer ${token}` } : {}),
-        ...headers,
-        ...clientIpHeaders(event),
-      },
-      body: limited.stream,
-      // A stream as the body of a request needs half duplex in Node's fetch.
-      duplex: "half",
-    } as RequestInit);
-  } catch {
+    response = await apiFetchNative(
+      path,
+      {
+        method,
+        headers: {
+          // The length is left to the stream: the backend reads it chunked.
+          "content-type": contentType,
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+          ...headers,
+          ...clientIpHeaders(event),
+        },
+        body: limited.stream,
+        // A stream as the body of a request needs half duplex in Node's fetch.
+        duplex: "half",
+      } as RequestInit,
+      // The upload takes as long as the visitor's connection needs.
+      { fetchImpl, timeout: false, ownFailure: limited.exceeded },
+    );
+  } catch (rejected) {
     if (limited.exceeded()) {
       throw tooLarge();
     }
     throw createError({
-      statusCode: BACKEND_UNREACHABLE_STATUS,
+      statusCode: (rejected as BackendUnavailableError).statusCode ?? BACKEND_UNREACHABLE_STATUS,
       statusMessage: "Backend unreachable",
     });
   }

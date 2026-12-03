@@ -179,7 +179,6 @@ const untilMs = computed(() => {
 watch(
   () => props.modelValue,
   (v) => {
-    console.log("watched modelValue", v);
     if (!v) return;
     if (v.seedStart && v.seedStart !== seedStartMs.value) {
       const d = new Date(v.seedStart);

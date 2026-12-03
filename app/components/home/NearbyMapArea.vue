@@ -118,9 +118,8 @@ async function loadBookables() {
       tenantIDs: tenantStore.tenants.map((tenant) => tenant.id),
     });
     bookables.value = data?.bookables ?? [];
-  } catch (error) {
+  } catch {
     // The map is an extra on the start page: it shows the events alone.
-    console.error("[home] nearby bookables failed:", error);
   } finally {
     loaded.value = true;
   }

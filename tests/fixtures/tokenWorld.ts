@@ -25,6 +25,9 @@ import {
 } from "h3";
 import { createFetch } from "ofetch";
 import { createPinia, defineStore, setActivePinia } from "pinia";
+import { useDestination } from "~~/server/api/utils/logger.js";
+import { logRequests } from "~~/server/utils/requestLog.js";
+import { checkLines } from "../support/logLines.js";
 
 const g = globalThis as Record<string, unknown>;
 
@@ -39,10 +42,15 @@ for (const name of [
   "getQuery",
   "readBody",
   "getRequestURL",
+  "getRequestHeader",
+  "setResponseHeader",
+  "setResponseStatus",
+  "sendRedirect",
 ] as const) {
   g[name] = (h3 as Record<string, unknown>)[name];
 }
 g.defineStore = defineStore;
+g.safeReturnTarget = (await import("~~/server/utils/returnTarget")).safeReturnTarget;
 g.useRuntimeConfig = () => ({ apiBaseUrl: "http://backend", public: {} });
 g.useRoute = () => ({ path: "/" });
 g.navigateTo = () => undefined;
@@ -87,7 +95,15 @@ export function createBackend({ rejectsBadTokenOnPublicRoutes = true }: BackendO
     userGone: false,
     /** While set, `/auth/refresh` fails with a 503, as if the backend were briefly down. */
     refreshUnavailable: false,
+    /** Every request the backend got, with the `x-request-id` it carried. */
+    requests: [] as { path: string; requestId: string | null }[],
+    /** While set, nobody answers: the connection is refused. */
+    down: false,
+    /** While set, the backend takes every request and never answers. */
+    hangs: false,
   };
+  /** Answers given instead of the routes', by path without the query. */
+  const fixedAnswers = new Map<string, { status: number; body: unknown }>();
 
   function issue() {
     generation += 1;
@@ -184,6 +200,14 @@ export function createBackend({ rejectsBadTokenOnPublicRoutes = true }: BackendO
       eventHandler(async (event) => {
         const body = await readBody(event);
         const form = typeof body === "string" ? Object.fromEntries(new URLSearchParams(body)) : body;
+        if (form.grant_type === "authorization_code") {
+          // The sign-in: only the code Keycloak handed out is good, once.
+          if (form.code !== "kc-code") {
+            setResponseStatus(event, 400);
+            return { error: "invalid_grant", error_description: "Code not valid" };
+          }
+          return { access_token: token("kc-access", generation), refresh_token: token("kc-refresh", generation) };
+        }
         state.keycloakRefreshCalls += 1;
         if (!keycloakRefresh.delete(form.refresh_token)) {
           setResponseStatus(event, 400);
@@ -198,15 +222,49 @@ export function createBackend({ rejectsBadTokenOnPublicRoutes = true }: BackendO
           refresh_token: token("kc-refresh", generation),
         };
       }),
+    )
+    .post(
+      "/realms/city/protocol/openid-connect/logout",
+      eventHandler((event) => {
+        setResponseStatus(event, 204);
+        return null;
+      }),
     );
 
   const app = createApp();
+  app.use(
+    eventHandler((event) => {
+      state.requests.push({ path: event.path, requestId: getHeader(event, "x-request-id") ?? null });
+      const fixed = fixedAnswers.get(event.path.split("?")[0]);
+      if (!fixed) return;
+      setResponseStatus(event, fixed.status);
+      return fixed.body;
+    }),
+  );
   app.use(router);
-  const handle = toWebHandler(app);
+  const webHandle = toWebHandler(app);
+
+  /** Like a server behind `fetch`: refused while down, silent while it hangs, and aborted by the caller's signal. */
+  function handle(request: Request): Promise<Response> {
+    if (state.down) {
+      return Promise.reject(new TypeError("fetch failed", { cause: Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" }) }));
+    }
+    const answer = state.hangs ? new Promise<Response>(() => {}) : webHandle(request);
+    const { signal } = request;
+    if (signal.aborted) return Promise.reject(signal.reason);
+    return new Promise((resolve, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+      answer.then(resolve, reject);
+    });
+  }
 
   return {
     state,
     handle,
+    /** From now on, `path` (without its query) answers `status` with `body`. */
+    answerWith(path: string, status: number, body: unknown) {
+      fixedAnswers.set(path, { status, body });
+    },
     /** The token of the given kind and generation, e.g. `token("access", 2)`. */
     token,
     /** Cookies of a session whose access token has expired. */
@@ -230,7 +288,11 @@ export function createBackend({ rejectsBadTokenOnPublicRoutes = true }: BackendO
 
 type Backend = ReturnType<typeof createBackend>;
 
-/** The storefront's server: the given BFF routes plus a server-rendered page. */
+/**
+ * The storefront's server: the given BFF routes plus a server-rendered page,
+ * each served with a `request_id` and a request line like the Nitro plugin
+ * `server/plugins/log.js` does. What the storefront logs goes to `lines()`.
+ */
 export function createStorefront(
   backend: Backend,
   routes: Record<string, EventHandler>,
@@ -238,9 +300,14 @@ export function createStorefront(
   render: () => Promise<unknown> = async () => null,
 ) {
   const bffRouter = createRouter();
-  for (const [path, handler] of Object.entries(routes)) bffRouter.get(path, handler);
+  // A key is the path of a GET route, or the method and the path ("POST /api/…").
+  for (const [key, handler] of Object.entries(routes)) {
+    const [method, path] = key.includes(" ") ? key.split(" ") : ["GET", key];
+    bffRouter.use(path, handler, method.toLowerCase() as never);
+  }
   const bffApp = createApp();
   bffApp.use(bffRouter);
+  logRequests(bffApp);
   const bff = toWebHandler(bffApp);
 
   // Nitro's in-process fetch: a path is handled by the BFF, a URL goes out.
@@ -250,8 +317,10 @@ export function createStorefront(
   const outboundFetch = createFetch({
     fetch: (input, init) => backend.handle(new Request(String(input), init)),
   });
-  g.$fetch = (url: string, opts?: object) =>
-    url.startsWith("/") ? internalFetch(url, opts) : outboundFetch(url, opts);
+  const fetchOf = (url: string) => (url.startsWith("/") ? internalFetch : outboundFetch);
+  g.$fetch = Object.assign((url: string, opts?: object) => fetchOf(url)(url, opts), {
+    raw: (url: string, opts?: object) => fetchOf(url).raw(url, opts),
+  });
 
   const pageApp = createApp();
   pageApp.use(
@@ -273,9 +342,19 @@ export function createStorefront(
       }
     }),
   );
+  logRequests(pageApp);
   const page = toWebHandler(pageApp);
 
-  return { bff, page, outboundFetch };
+  const written: string[] = [];
+  useDestination({ write: (line: string) => written.push(line) });
+
+  return {
+    bff,
+    page,
+    outboundFetch,
+    /** The lines logged so far, as objects, each held against the field schema. */
+    lines: () => checkLines(written.map((line) => JSON.parse(line))),
+  };
 }
 
 /**
@@ -317,20 +396,43 @@ export function createBrowser(cookies: Record<string, string>) {
     return response;
   }
 
-  async function open(handler: (req: Request) => Promise<Response>, path: string) {
-    const response = await send(handler, new Request(new URL(path, "http://storefront")));
+  async function open(
+    handler: (req: Request) => Promise<Response>,
+    path: string,
+    headers: Record<string, string> = {},
+    init: RequestInit = {},
+  ) {
+    const response = await send(handler, new Request(new URL(path, "http://storefront"), { ...init, headers }));
     const text = await response.text();
-    return { status: response.status, body: text ? JSON.parse(text) : null, setCookies: response.headers.getSetCookie() };
+    let body = null;
+    try {
+      body = text ? JSON.parse(text) : null;
+    } catch {
+      body = text;
+    }
+    return { status: response.status, body, headers: response.headers, setCookies: response.headers.getSetCookie() };
   }
 
   return {
     cookies: jar,
     send,
     /** Loads a page: the storefront renders it on the server. */
-    load: (storefront: { page: (req: Request) => Promise<Response> }, path = "/checkout/bookable-1") =>
-      open(storefront.page, path),
+    load: (
+      storefront: { page: (req: Request) => Promise<Response> },
+      path = "/checkout/bookable-1",
+      headers?: Record<string, string>,
+    ) => open(storefront.page, path, headers),
     /** A call of the client code to a BFF route. */
-    call: (storefront: { bff: (req: Request) => Promise<Response> }, path: string) =>
-      open(storefront.bff, path),
+    call: (
+      storefront: { bff: (req: Request) => Promise<Response> },
+      path: string,
+      headers?: Record<string, string>,
+    ) => open(storefront.bff, path, headers),
+    /** A form the client code posts to a BFF route, as JSON. */
+    post: (
+      storefront: { bff: (req: Request) => Promise<Response> },
+      path: string,
+      body: unknown = {},
+    ) => open(storefront.bff, path, { "content-type": "application/json" }, { method: "POST", body: JSON.stringify(body) }),
   };
 }
