@@ -1,4 +1,5 @@
 import { backendErrorBodyOf } from "~/utils/checkoutErrors.js";
+import { EMAIL_NOT_VERIFIED } from "~~/shared/utils/ssoAccountCodes";
 
 /**
  * Whether the backend refused an SSO step because an account has the
@@ -9,5 +10,5 @@ import { backendErrorBodyOf } from "~/utils/checkoutErrors.js";
  * @returns {boolean}
  */
 export function isEmailNotVerified(error) {
-  return backendErrorBodyOf(error)?.code === "EMAIL_NOT_VERIFIED";
+  return backendErrorBodyOf(error)?.code === EMAIL_NOT_VERIFIED;
 }
