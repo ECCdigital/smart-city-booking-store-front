@@ -141,7 +141,6 @@
       "cardLinkSuccess": "Card linked",
       "cardLinkFailed": "Linking failed",
       "cardLogin": "Card login",
-      "ssoConfirm": "SSO sign-in",
       "ssoRegister": "SSO registration",
       "notFound": "Page not found",
       "forbidden": "Access denied",
@@ -1474,13 +1473,6 @@
     "logoutMessage": "You have been signed out.",
     "or": "or",
     "ssoLoginOrg": "Sign in with my work account",
-    "sso": {
-      "confirmTitle": "SSO sign-in",
-      "authenticatedAs": "Signed in as",
-      "changeUser": "Switch user",
-      "confirmError": "The SSO session has expired. Please try again.",
-      "tryAgain": "Try again"
-    },
     "ssoError": {
       "title": "SSO error",
       "failed": "SSO sign-in failed.",
