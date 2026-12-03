@@ -19,10 +19,9 @@ function generateCodeChallenge(verifier: string): string {
  *
  * The paths of these SSO routes are known fixed outside this repo. The
  * Admin UI's guide (tab „Single Sign-On“) lists `/api/auth/sso/callback`
- * and `/api/auth/sso/login*` (for „Benutzer wechseln“, gone since
- * ECCdigital/tickets#1476) as the Storefront's Rücksprungadressen for the
- * realm, and the backend's live check („Realm
- * prüfen“, row 10) calls `/api/auth/sso/login` under the Portal-URL.
+ * as the Storefront's Rücksprungadresse for the realm, and the backend's
+ * live check („Realm prüfen“, row 10) calls `/api/auth/sso/login` under the
+ * Portal-URL.
  * Changing one of these paths needs both changed: see
  * smart-city-booking-vue-app docs/agents/keycloak-realm.md.
  */

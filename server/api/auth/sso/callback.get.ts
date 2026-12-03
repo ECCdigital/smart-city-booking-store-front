@@ -1,4 +1,3 @@
-import type { H3Event } from "h3";
 import { apiFetch, keycloakFetch } from "~~/server/api/utils/serverFetch.ts";
 import {
     getKeycloakConfig,
@@ -9,6 +8,7 @@ import {
 } from "~~/server/utils/keycloak";
 import type { KeycloakTokenResponse } from "~~/server/utils/keycloak";
 import type { UpstreamError } from "~~/server/utils/upstreamError";
+import { setKeycloakSessionCookies } from "~~/server/utils/authCookies";
 import { appendReturnTarget } from "~~/shared/utils/returnTarget";
 import { EMAIL_NOT_VERIFIED } from "~~/shared/utils/ssoAccountCodes";
 
@@ -102,7 +102,7 @@ export default defineEventHandler(async (event) => {
         // With an account, the sign-in by hand ends here as the silent
         // check does: no second click (ECCdigital/tickets#1476).
         if (userExists) {
-            setAuthCookies(event, kcAccessToken, kcRefreshToken);
+            setKeycloakSessionCookies(event, kcAccessToken, kcRefreshToken);
             return sendRedirect(event, redirectPath);
         }
 
@@ -145,37 +145,3 @@ export default defineEventHandler(async (event) => {
         return sendRedirect(event, loginError("sso_failed"));
     }
 });
-
-function setAuthCookies(
-    event: H3Event,
-    accessToken: string,
-    refreshToken?: string
-) {
-    const secure = process.env.NODE_ENV === "production";
-
-    setCookie(event, "access-token", accessToken, {
-        httpOnly: true,
-        secure,
-        sameSite: "lax",
-        path: "/",
-        maxAge: 60 * 60 * 24,
-    });
-
-    if (refreshToken) {
-        setCookie(event, "refresh-token", refreshToken, {
-            httpOnly: true,
-            secure,
-            sameSite: "lax",
-            path: "/",
-            maxAge: 60 * 60 * 24 * 7,
-        });
-    }
-
-    setCookie(event, "auth-type", "keycloak", {
-        httpOnly: false,
-        secure,
-        sameSite: "lax",
-        path: "/",
-        maxAge: 60 * 60 * 24 * 7,
-    });
-}
