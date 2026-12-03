@@ -93,22 +93,23 @@ export default defineEventHandler(async (event) => {
             }
         }
 
-        const secure = process.env.NODE_ENV === "production";
+        // With an account, the sign-in by hand ends here as the silent
+        // check does: no second click (ECCdigital/tickets#1476).
+        if (userExists) {
+            setAuthCookies(event, kcAccessToken, kcRefreshToken);
+            return sendRedirect(event, redirectPath);
+        }
+
+        if (isSilentCheck) return sendRedirect(event, redirectPath);
+
+        // Without one, the registration asks for consent first.
         const pendingCookieOptions = {
             httpOnly: true,
-            secure,
+            secure: process.env.NODE_ENV === "production",
             sameSite: "lax" as const,
             path: "/",
             maxAge: 300,
         };
-
-        if (isSilentCheck) {
-            if (userExists) {
-                setAuthCookies(event, kcAccessToken, kcRefreshToken);
-                return sendRedirect(event, redirectPath);
-            }
-            return sendRedirect(event, redirectPath);
-        }
 
         setCookie(
             event,
@@ -131,11 +132,7 @@ export default defineEventHandler(async (event) => {
             httpOnly: false,
         });
 
-        if (userExists) {
-            return sendRedirect(event, "/sso/confirm");
-        } else {
-            return sendRedirect(event, "/sso/register");
-        }
+        return sendRedirect(event, "/sso/register");
     } catch (err) {
         logSsoFailure("callback", err);
         if (isSilentCheck) return sendRedirect(event, redirectPath);

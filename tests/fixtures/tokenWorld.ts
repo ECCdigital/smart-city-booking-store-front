@@ -101,6 +101,8 @@ export function createBackend({ rejectsBadTokenOnPublicRoutes = true }: BackendO
     down: false,
     /** While set, the backend takes every request and never answers. */
     hangs: false,
+    /** The refresh tokens whose Keycloak session was ended, in order. */
+    keycloakLogouts: [] as string[],
   };
   /** Answers given instead of the routes', by path without the query. */
   const fixedAnswers = new Map<string, { status: number; body: unknown }>();
@@ -225,7 +227,10 @@ export function createBackend({ rejectsBadTokenOnPublicRoutes = true }: BackendO
     )
     .post(
       "/realms/city/protocol/openid-connect/logout",
-      eventHandler((event) => {
+      eventHandler(async (event) => {
+        const body = await readBody(event);
+        const form = typeof body === "string" ? Object.fromEntries(new URLSearchParams(body)) : body;
+        state.keycloakLogouts.push(form.refresh_token);
         setResponseStatus(event, 204);
         return null;
       }),

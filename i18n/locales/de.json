@@ -141,7 +141,6 @@
       "cardLinkSuccess": "Karte verknüpft",
       "cardLinkFailed": "Verknüpfung fehlgeschlagen",
       "cardLogin": "Karten-Anmeldung",
-      "ssoConfirm": "SSO-Anmeldung",
       "ssoRegister": "SSO-Registrierung",
       "notFound": "Seite nicht gefunden",
       "forbidden": "Zugriff verweigert",
@@ -282,13 +281,6 @@
     "logoutMessage": "Sie wurden erfolgreich abgemeldet.",
     "or": "oder",
     "ssoLoginOrg": "Ich melde mich mit meinem Dienstkonto an",
-    "sso": {
-      "confirmTitle": "SSO-Anmeldung",
-      "authenticatedAs": "Authentifiziert als",
-      "changeUser": "Benutzer wechseln",
-      "confirmError": "Die SSO-Sitzung ist abgelaufen. Bitte versuchen Sie es erneut.",
-      "tryAgain": "Erneut versuchen"
-    },
     "ssoError": {
       "title": "SSO-Fehler",
       "failed": "Die SSO-Anmeldung ist fehlgeschlagen.",

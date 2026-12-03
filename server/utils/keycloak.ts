@@ -74,7 +74,7 @@ export function getKeycloakEndpoints(serverUrl: string, realm: string) {
 }
 
 /** A step of the sign-in through Keycloak, as `auth.sso` names it. */
-export type SsoStep = "callback" | "token" | "logout" | "change_user";
+export type SsoStep = "callback" | "token" | "logout";
 
 /** A code as Keycloak and the API name theirs; anything else is no code. */
 const CODE = /^[a-z][a-z0-9_.]{0,63}$/;

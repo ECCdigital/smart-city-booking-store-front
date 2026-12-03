@@ -153,7 +153,6 @@ describe("the renewal of a token", () => {
 });
 
 const { default: logout } = await import("~~/server/api/auth/sso/logout.post");
-const { default: changeUser } = await import("~~/server/api/auth/sso/change-user.get");
 const KEYCLOAK_LOGOUT = "/realms/city/protocol/openid-connect/logout";
 
 describe("the end of a Keycloak session", () => {
@@ -167,22 +166,6 @@ describe("the end of a Keycloak session", () => {
     expect(answer.status).toBe(200);
     expect(storefront.lines()).toEqual([
       expect.objectContaining({ level: 30, log_event: "auth.sso", step: "logout", result: "rejected", reason: "invalid_grant" }),
-    ]);
-  });
-
-  it("writes auth.sso failed on error with step change_user when Keycloak breaks down", async () => {
-    const backend = createBackend();
-    backend.answerWith(KEYCLOAK_LOGOUT, 503, null);
-    const storefront = createStorefront(backend, { "/api/auth/sso/change-user": changeUser });
-
-    const answer = await createBrowser({ "kc-pending-refresh": backend.token("kc-refresh", 1) }).call(
-      storefront,
-      "/api/auth/sso/change-user?redirect=/checkout/7",
-    );
-
-    expect(answer.status).toBe(302);
-    expect(storefront.lines()).toEqual([
-      expect.objectContaining({ level: 50, log_event: "auth.sso", step: "change_user", result: "failed", err_code: "http_503" }),
     ]);
   });
 
