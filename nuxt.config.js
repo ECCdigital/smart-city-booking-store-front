@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { HERO_PREVIEW_ROUTES } from "./shared/utils/heroPreviewRoutes";
 import { CUSTOMER_UPLOAD_ROUTES } from "./shared/utils/customerUploadRoutes";
+import { RETIRED_PAGE_ROUTE_RULES } from "./shared/utils/retiredPages";
 
 // The Hero's Live Preview is framed by the admin UI, so it alone drops
 // `X-Frame-Options` and is kept out of search indexes. Which origin may frame
@@ -136,6 +137,7 @@ export default defineNuxtConfig({
       CUSTOMER_UPLOAD_ROUTES.map((route) => [route, customerUploadRouteRule]),
     ),
     "/api/browser-errors": browserErrorsRouteRule,
+    ...RETIRED_PAGE_ROUTE_RULES,
   },
 
   modules: [

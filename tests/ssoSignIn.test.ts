@@ -1,5 +1,11 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+import { defu } from "defu";
+import { createRouter, toRouteMatcher } from "radix3";
 import { describe, expect, it } from "vitest";
-import { createBackend, createBrowser, createStorefront } from "./fixtures/tokenWorld";
+import { RETIRED_PAGE_ROUTE_RULES } from "~~/shared/utils/retiredPages";
+import { CHECK_STARTED, SIGN_IN_STARTED, createBackend, createBrowser, createStorefront } from "./fixtures/tokenWorld";
 
 /**
  * ECCdigital/tickets#1476: the sign-in through Keycloak by hand signs a
@@ -11,10 +17,6 @@ import { createBackend, createBrowser, createStorefront } from "./fixtures/token
 const { default: callback } = await import("~~/server/api/auth/sso/callback.get");
 const CALLBACK = "/api/auth/sso/callback";
 
-/** The cookies the sign-in by hand sets before it sends the browser to Keycloak. */
-const SIGN_IN_STARTED = { "kc-state": "state-1", "kc-code-verifier": "verifier-1", "kc-redirect": "/checkout/7" };
-/** The cookies the silent check sets before it asks Keycloak. */
-const CHECK_STARTED = { ...SIGN_IN_STARTED, "kc-state": "silent_1" };
 
 const PENDING = ["kc-pending-token", "kc-pending-refresh", "kc-pending-redirect"];
 
@@ -101,13 +103,18 @@ describe("the sign-out after a sign-in through Keycloak", () => {
 });
 
 describe("the old page /sso/confirm", () => {
-  it.each(["/sso/confirm", "/sso/confirm/"])("%s sends the browser to /login", async (path) => {
-    const { default: oldConfirm } = await import("~~/server/routes/sso/confirm.get");
-    const storefront = createStorefront(createBackend(), { "/sso/confirm": oldConfirm });
+  // A route rule with `redirect` answers the page call (Nitro) and the
+  // navigation inside the app (Nuxt's middleware over the app manifest).
+  const matcher = toRouteMatcher(createRouter({ routes: RETIRED_PAGE_ROUTE_RULES }));
+  const redirectOf = (path: string) => defu({}, ...matcher.matchAll(path).reverse()).redirect;
 
-    const answer = await createBrowser({}).call(storefront, path);
+  it.each(["/sso/confirm", "/sso/confirm/"])("%s sends the browser to /login", (path) => {
+    expect(redirectOf(path)).toEqual({ to: "/login", statusCode: 302 });
+  });
 
-    expect(answer.status).toBe(302);
-    expect(answer.headers.get("location")).toBe("/login");
+  it("is a route rule in nuxt.config.js", () => {
+    const config = readFileSync(fileURLToPath(new URL("../nuxt.config.js", import.meta.url)), "utf8");
+
+    expect(config).toMatch(/routeRules: \{[^]*\.\.\.RETIRED_PAGE_ROUTE_RULES,/);
   });
 });

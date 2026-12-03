@@ -62,6 +62,11 @@ export const LOGIN_REQUIRED = {
   error: { checkType: "permissions", reason: "checkout.login_required" },
 };
 
+/** The cookies the SSO sign-in by hand sets before it sends the browser to Keycloak. */
+export const SIGN_IN_STARTED = { "kc-state": "state-1", "kc-code-verifier": "verifier-1", "kc-redirect": "/checkout/7" };
+/** The cookies the silent check sets before it asks Keycloak. */
+export const CHECK_STARTED = { ...SIGN_IN_STARTED, "kc-state": "silent_1" };
+
 type BackendOptions = {
   /** Backend 4.3.1 (tickets#109): a public route answers 401 to an expired
    * or invalid token. Off, it treats such a token as anonymous, like 4.3.0. */

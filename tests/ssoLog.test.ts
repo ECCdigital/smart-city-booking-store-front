@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createBackend, createBrowser, createStorefront } from "./fixtures/tokenWorld";
+import { SIGN_IN_STARTED, createBackend, createBrowser, createStorefront } from "./fixtures/tokenWorld";
 
 /**
  * ECCdigital/tickets#1455: a step of the sign-in through Keycloak writes
@@ -10,9 +10,6 @@ import { createBackend, createBrowser, createStorefront } from "./fixtures/token
 
 const { default: callback } = await import("~~/server/api/auth/sso/callback.get");
 const CALLBACK = "/api/auth/sso/callback";
-
-/** The cookies the sign-in sets before it sends the browser to Keycloak. */
-const SIGN_IN_STARTED = { "kc-state": "state-1", "kc-code-verifier": "verifier-1", "kc-redirect": "/checkout/7" };
 
 function ssoLines(lines: Record<string, unknown>[]) {
   return lines.filter((line) => line.log_event === "auth.sso");

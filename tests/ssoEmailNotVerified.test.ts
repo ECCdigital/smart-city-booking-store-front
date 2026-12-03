@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createBackend, createBrowser, createStorefront } from "./fixtures/tokenWorld";
+import { CHECK_STARTED, SIGN_IN_STARTED, createBackend, createBrowser, createStorefront } from "./fixtures/tokenWorld";
 import { isEmailNotVerified } from "~/utils/ssoRefusals.js";
 
 /**
@@ -14,10 +14,6 @@ const { default: register } = await import("~~/server/api/auth/sso/register.post
 const CALLBACK = "/api/auth/sso/callback";
 const REGISTER = "/api/auth/sso/register";
 
-/** The cookies the sign-in by hand sets before it sends the browser to Keycloak. */
-const SIGN_IN_STARTED = { "kc-state": "state-1", "kc-code-verifier": "verifier-1", "kc-redirect": "/checkout/7" };
-/** The cookies the silent check sets before it asks Keycloak. */
-const CHECK_STARTED = { ...SIGN_IN_STARTED, "kc-state": "silent_1" };
 
 const SESSION = ["access-token", "refresh-token", "auth-type"];
 const PENDING = ["kc-pending-token", "kc-pending-refresh", "kc-pending-redirect"];
