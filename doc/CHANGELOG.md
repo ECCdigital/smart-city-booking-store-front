@@ -10,6 +10,7 @@ Every release `v<major>.<minor>.<patch>` is tagged on its branch `version/<major
 ### Added
 
 - Mobile Key: without any booking with access, the empty key page offers „Support-Kontakte anzeigen“ beside „Angebote entdecken“ ([ECCdigital/tickets#1469](https://github.com/ECCdigital/tickets/issues/1469)). The dialog, a sheet from the bottom below `lg` and a modal from `lg` up, loads the public tenant list on its first opening and lists every tenant with Mobile Keys; expanded, a tenant shows its general contact and each provider with its name (else its id) and Provider Support Contact. A search field filters by tenant or provider name, case and accents aside; the number of matches is announced to screen readers. The cancellation dialog and this one share the switch between modal and sheet (`useResponsiveOverlay`), and the tenant's general contact is read in one place (`tenantContactOf` in `app/utils/emergencyHelp.js`)
+- Small screens: below `sm`, the contacts expanded under „Hilfe & Kontakt anzeigen“ on the key page and in „Support-Kontakte“ start at the left edge instead of indented, so they wrap less
 
 ### Changed
 

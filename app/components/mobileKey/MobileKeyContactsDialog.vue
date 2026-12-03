@@ -76,7 +76,7 @@
           :ui="{ trailingIcon: 'order-first me-2 ms-0' }"
         >
           <template #content="{ item }">
-            <div class="space-y-4 ms-6 pb-3 text-sm">
+            <div class="space-y-4 sm:ms-6 pb-3 text-sm">
               <section
                 v-for="section in item.sections"
                 :key="section.id"

@@ -1,7 +1,7 @@
 <template>
   <div class="rounded-lg items-center border border-primary bg-primary/10 p-3">
     <div class="flex gap-3 rounded-lg items-center">
-      <div class="">
+      <div class="hidden sm:block">
         <UIcon
           name="i-lucide-circle-question-mark"
           size="28"
@@ -27,7 +27,7 @@
       </div>
     </div>
 
-    <div v-if="showHelpContact" class="mt-3 mx-10 space-y-2 text-sm">
+    <div v-if="showHelpContact" class="mt-3 sm:mx-10 space-y-2 text-sm">
       <UAccordion
         :ui="{ trailingIcon: 'order-first me-2 ms-0' }"
         :items="
@@ -86,9 +86,6 @@
 </template>
 
 <script setup>
-
-
-
 const props = defineProps({
   /** The bookings on the page; each carries the tenant whose contact it offers. */
   bookings: {
