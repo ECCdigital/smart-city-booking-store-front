@@ -1478,6 +1478,8 @@
       "failed": "SSO sign-in failed.",
       "invalidState": "Invalid session. Please try again.",
       "missingParams": "Missing parameters. Please try again.",
+      "emailNotVerifiedTitle": "Confirm your email address",
+      "emailNotVerified": "Your email address is not confirmed with the sign-in service yet. Please confirm it there first, for example with the link in the confirmation email, then sign in again.",
       "generic": "Something went wrong."
     },
     "errors": {

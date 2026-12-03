@@ -10,6 +10,7 @@ Every release `v<major>.<minor>.<patch>` is tagged on its branch `version/<major
 ### Added
 
 - `kc_idp_hint` with the silent check ([ECCdigital/tickets#1480](https://github.com/ECCdigital/tickets/issues/1480)): where the instance names an identity provider in its Keycloak settings (`kcIdpHint` of the public instance, read with the same 60 s cache as realm and clients), `/api/auth/sso/silent-check` sends it as `kc_idp_hint` with `prompt=none`, so a session in that provider's realm signs in without a click. The login by click (`/api/auth/sso/login`) never sends it. Needs the backend with `kcIdpHint`
+- Notice to confirm the e-mail first ([ECCdigital/tickets#1479](https://github.com/ECCdigital/tickets/issues/1479)): when the backend refuses an SSO sign-in with 403 `EMAIL_NOT_VERIFIED` (an account has the e-mail, which the identity provider did not confirm), the sign-in by hand leads to `/login?error=email_not_verified`, keeping the return target, and the login asks to confirm the e-mail address there first. The silent check stays signed out without a notice. The registration through SSO shows the same notice and creates no account. Needs the backend with `EMAIL_NOT_VERIFIED`
 
 ### Changed
 

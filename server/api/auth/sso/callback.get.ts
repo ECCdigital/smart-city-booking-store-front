@@ -88,6 +88,13 @@ export default defineEventHandler(async (event) => {
             userExists = true;
         } catch (err) {
             const backendError = err as UpstreamError;
+            // An account has the token's e-mail, which the identity provider
+            // did not confirm (ECCdigital/tickets#1479).
+            if (backendError.data?.code === "EMAIL_NOT_VERIFIED") {
+                if (isSilentCheck) return sendRedirect(event, redirectPath);
+                logSsoRejected("callback", "email_not_verified");
+                return sendRedirect(event, loginError("email_not_verified"));
+            }
             if (backendError.response?.status !== 404) {
                 throw backendError;
             }

@@ -286,6 +286,8 @@
       "failed": "Die SSO-Anmeldung ist fehlgeschlagen.",
       "invalidState": "Ungültige Sitzung. Bitte versuchen Sie es erneut.",
       "missingParams": "Fehlende Parameter. Bitte versuchen Sie es erneut.",
+      "emailNotVerifiedTitle": "E-Mail-Adresse bestätigen",
+      "emailNotVerified": "Ihre E-Mail-Adresse ist beim Anmeldedienst noch nicht bestätigt. Bitte bestätigen Sie sie zuerst dort, etwa über den Link in der Bestätigungsmail, und melden Sie sich dann erneut an.",
       "generic": "Ein Fehler ist aufgetreten."
     },
     "errors": {
