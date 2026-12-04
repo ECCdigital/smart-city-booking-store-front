@@ -7,12 +7,14 @@
  * delivers what the public reaches, in the shape the detail page reads. The
  * direct-link route (`/api/:tenant/bookables/public/:id`,
  * `/api/:tenant/events/:id`) delivers the same offers as stored, with their
- * wish to be listed (`isPublic`); its answer is brought into that shape
- * where the catalog interface refuses the tenant.
+ * wish to be listed in the catalog (`isListedInCatalog`); its answer is
+ * brought into that shape where the catalog interface refuses the tenant.
  *
  * One rule is the storefront's own: the detail page shows an offer only
- * when it asks to be listed. An `unlisted` offer (`isPublic` false) is
- * reached by the direct link to its checkout alone (ECCdigital/tickets#225).
+ * when it asks to be listed in the catalog („Im Katalog anzeigen“);
+ * „Auf Webseiten anzeigen“ (`isPublic`) does not decide it. An `unlisted`
+ * offer (`isListedInCatalog` false) is reached by the direct link to its
+ * checkout alone (ECCdigital/tickets#225).
  */
 
 export type DetailKind = "bookable" | "event";
@@ -168,12 +170,12 @@ async function resolveInTenant(
     fetch(route.directLink(tenantId, id)),
   ]);
 
-  // Only the direct-link route tells whether the offer asks to be listed;
-  // without its answer the offer is not shown.
+  // Only the direct-link route tells whether the offer asks to be listed in
+  // the catalog; without its answer the offer is not shown.
   if (direct.error || !isRecord(direct.data) || !direct.data.id) {
     return { hit: null, failure: failureOf(direct) ?? failureOf(listed) };
   }
-  if (direct.data.isPublic !== true) {
+  if (direct.data.isListedInCatalog !== true) {
     return { hit: null, failure: null };
   }
 

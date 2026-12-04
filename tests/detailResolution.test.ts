@@ -11,9 +11,10 @@ import {
  * A direct link loads its offer independently of the catalog list: the BFF
  * asks the backend for the offer in every tenant that can hold it. The
  * backend decides whether the public reaches it; the detail page shows only
- * what also asks to be listed (`isPublic`), an `unlisted` offer is reached
- * by its checkout alone (ECCdigital/tickets#225). These tests drive the
- * resolution through an injected fetcher, so nothing here talks to a
+ * what also asks to be listed in the catalog (`isListedInCatalog`), an
+ * `unlisted` offer is reached by its checkout alone.
+ * „Auf Webseiten anzeigen“ (`isPublic`) does not decide it. These tests drive
+ * the resolution through an injected fetcher, so nothing here talks to a
  * backend.
  */
 
@@ -75,7 +76,7 @@ describe("resolving a bookable direct link", () => {
       "/api/a/bookables/public/room?populate=true": {
         id: "room",
         tenantId: "a",
-        isPublic: true,
+        isListedInCatalog: true,
       },
     });
 
@@ -93,29 +94,65 @@ describe("resolving a bookable direct link", () => {
     ]);
   });
 
-  it("does not show an unlisted bookable, though the backend delivers it", async () => {
+  it("shows a bookable listed in the catalog only, not on websites", async () => {
+    const listed = { id: "room", tenantId: "a" };
+    const { fetch } = backend({
+      "/json/a/bookables/room": listed,
+      "/api/a/bookables/public/room?populate=true": {
+        id: "room",
+        tenantId: "a",
+        isPublic: false,
+        isListedInCatalog: true,
+      },
+    });
+
+    expect(
+      await resolveDetail({
+        kind: "bookable",
+        id: "room",
+        tenantIds: ["a"],
+        fetch,
+      }),
+    ).toEqual({ tenantId: "a", item: listed });
+  });
+
+  it("does not show a bookable shown on websites only, though the backend delivers it", async () => {
     const { fetch } = backend({
       "/json/a/bookables/room": { id: "room", tenantId: "a" },
       "/api/a/bookables/public/room?populate=true": {
         id: "room",
         tenantId: "a",
-        isPublic: false,
+        isPublic: true,
+        isListedInCatalog: false,
       },
     });
 
     expect(
-      await resolveDetail({ kind: "bookable", id: "room", tenantIds: ["a"], fetch }),
+      await resolveDetail({
+        kind: "bookable",
+        id: "room",
+        tenantIds: ["a"],
+        fetch,
+      }),
     ).toBeNull();
   });
 
   it("does not show a bookable whose wish to be listed is unknown", async () => {
     const { fetch } = backend({
       "/json/a/bookables/room": { id: "room", tenantId: "a" },
-      "/api/a/bookables/public/room?populate=true": { id: "room", tenantId: "a" },
+      "/api/a/bookables/public/room?populate=true": {
+        id: "room",
+        tenantId: "a",
+      },
     });
 
     expect(
-      await resolveDetail({ kind: "bookable", id: "room", tenantIds: ["a"], fetch }),
+      await resolveDetail({
+        kind: "bookable",
+        id: "room",
+        tenantIds: ["a"],
+        fetch,
+      }),
     ).toBeNull();
   });
 
@@ -126,7 +163,7 @@ describe("resolving a bookable direct link", () => {
         id: "room",
         tenantId: "a",
         title: "Room",
-        isPublic: true,
+        isListedInCatalog: true,
         _populated: { event: null, relatedBookables: [related] },
       },
     });
@@ -144,7 +181,7 @@ describe("resolving a bookable direct link", () => {
         id: "room",
         tenantId: "a",
         title: "Room",
-        isPublic: true,
+        isListedInCatalog: true,
         relatedBookables: [related],
       },
     });
@@ -156,7 +193,7 @@ describe("resolving a bookable direct link", () => {
       "/api/b/bookables/public/room?populate=true": {
         id: "room",
         tenantId: "b",
-        isPublic: true,
+        isListedInCatalog: true,
       },
     });
 
@@ -195,7 +232,12 @@ describe("resolving a bookable direct link", () => {
         : { data: null, error: { status: 404, message: "Not Found" } };
 
     await expect(
-      resolveDetail({ kind: "bookable", id: "court", tenantIds: ["a", "b"], fetch }),
+      resolveDetail({
+        kind: "bookable",
+        id: "court",
+        tenantIds: ["a", "b"],
+        fetch,
+      }),
     ).rejects.toMatchObject({ upstream: { status: 502 } });
   });
 
@@ -203,7 +245,10 @@ describe("resolving a bookable direct link", () => {
     const fetch: DetailFetch = async (path) =>
       path === "/json/a/bookables/court"
         ? { data: { id: "court", tenantId: "a" }, error: null }
-        : { data: null, error: { status: 503, message: "Service Unavailable" } };
+        : {
+            data: null,
+            error: { status: 503, message: "Service Unavailable" },
+          };
 
     await expect(
       resolveDetail({ kind: "bookable", id: "court", tenantIds: ["a"], fetch }),
@@ -216,9 +261,15 @@ describe("resolving a bookable direct link", () => {
         return { data: { id: "court", tenantId: "a" }, error: null };
       }
       if (path === "/api/a/bookables/public/court?populate=true") {
-        return { data: { id: "court", tenantId: "a", isPublic: true }, error: null };
+        return {
+          data: { id: "court", tenantId: "a", isListedInCatalog: true },
+          error: null,
+        };
       }
-      return { data: null, error: { status: 500, message: "Internal Server Error" } };
+      return {
+        data: null,
+        error: { status: 500, message: "Internal Server Error" },
+      };
     };
 
     const hit = await resolveDetail({
@@ -246,7 +297,11 @@ describe("resolving an event direct link", () => {
     const listed = { id: "fair", tenantId: "a", tickets: [{ id: "t1" }] };
     const { fetch } = backend({
       "/json/a/events/fair": listed,
-      "/api/a/events/fair": { id: "fair", tenantId: "a", isPublic: true },
+      "/api/a/events/fair": {
+        id: "fair",
+        tenantId: "a",
+        isListedInCatalog: true,
+      },
     });
 
     const hit = await resolveDetail({
@@ -259,14 +314,46 @@ describe("resolving an event direct link", () => {
     expect(hit).toEqual({ tenantId: "a", item: listed });
   });
 
-  it("does not show an unlisted event, though the backend delivers it", async () => {
+  it("shows an event listed in the catalog only, not on websites", async () => {
+    const listed = { id: "fair", tenantId: "a", tickets: [] };
     const { fetch } = backend({
-      "/json/a/events/fair": { id: "fair", tenantId: "a", tickets: [] },
-      "/api/a/events/fair": { id: "fair", tenantId: "a", isPublic: false },
+      "/json/a/events/fair": listed,
+      "/api/a/events/fair": {
+        id: "fair",
+        tenantId: "a",
+        isPublic: false,
+        isListedInCatalog: true,
+      },
     });
 
     expect(
-      await resolveDetail({ kind: "event", id: "fair", tenantIds: ["a"], fetch }),
+      await resolveDetail({
+        kind: "event",
+        id: "fair",
+        tenantIds: ["a"],
+        fetch,
+      }),
+    ).toEqual({ tenantId: "a", item: listed });
+  });
+
+  it("does not show an event shown on websites only, though the backend delivers it", async () => {
+    const { fetch } = backend({
+      "/json/a/events/fair": { id: "fair", tenantId: "a", tickets: [] },
+      "/api/a/events/fair": {
+        id: "fair",
+        tenantId: "a",
+        isPublic: true,
+        isListedInCatalog: false,
+      },
+    });
+
+    expect(
+      await resolveDetail({
+        kind: "event",
+        id: "fair",
+        tenantIds: ["a"],
+        fetch,
+      }),
     ).toBeNull();
   });
 
@@ -275,10 +362,14 @@ describe("resolving an event direct link", () => {
       "/api/a/events/fair": {
         id: "fair",
         tenantId: "a",
-        isPublic: true,
+        isListedInCatalog: true,
         information: {
           name: "Fair",
-          teaserImage: { source: "external", mediaId: null, url: "https://img/t.png" },
+          teaserImage: {
+            source: "external",
+            mediaId: null,
+            url: "https://img/t.png",
+          },
         },
         images: [
           "https://img/legacy.png",
@@ -287,7 +378,12 @@ describe("resolving an event direct link", () => {
         eventOrganizer: {
           name: "Org",
           contactPersonImage: null,
-          speakers: [{ name: "S", image: { source: "external", url: "https://img/s.png" } }],
+          speakers: [
+            {
+              name: "S",
+              image: { source: "external", url: "https://img/s.png" },
+            },
+          ],
         },
       },
     });
@@ -302,7 +398,7 @@ describe("resolving an event direct link", () => {
     expect(hit?.item).toEqual({
       id: "fair",
       tenantId: "a",
-      isPublic: true,
+      isListedInCatalog: true,
       information: { name: "Fair", teaserImage: "https://img/t.png" },
       images: ["https://img/legacy.png", ""],
       eventOrganizer: {
@@ -329,7 +425,12 @@ describe("resolving an event direct link", () => {
     const { fetch } = backend({ "/api/a/events/gone": "" });
 
     expect(
-      await resolveDetail({ kind: "event", id: "gone", tenantIds: ["a"], fetch }),
+      await resolveDetail({
+        kind: "event",
+        id: "gone",
+        tenantIds: ["a"],
+        fetch,
+      }),
     ).toBeNull();
   });
 });

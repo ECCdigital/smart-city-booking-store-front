@@ -29,11 +29,14 @@ describe("loadBundleData for a single-tenant catalog", () => {
     responses.set(`/json/${tenantId}/events/${event.id}`, event);
     responses.set(`/api/${tenantId}/bookables/public/${bookable.id}?populate=true`, {
       ...bookable,
-      isPublic: true,
+      isListedInCatalog: true,
     });
-    responses.set(`/api/${tenantId}/events/${event.id}`, { ...event, isPublic: true });
-    responses.set(`/json/${tenantId}/bookables/`, [bookable]);
-    responses.set(`/json/${tenantId}/events/`, [event]);
+    responses.set(`/api/${tenantId}/events/${event.id}`, { ...event, isListedInCatalog: true });
+    responses.set(`/json/${tenantId}/bookables/?channel=catalog`, [bookable]);
+    responses.set(`/json/${tenantId}/events/?channel=catalog`, [event]);
+    // The websites' lists, which the catalog must not read.
+    responses.set(`/json/${tenantId}/bookables/`, [{ id: "website-only" }]);
+    responses.set(`/json/${tenantId}/events/`, [{ id: "website-only" }]);
   });
 
   it("loads a bookable of the tenant", async () => {
@@ -46,7 +49,7 @@ describe("loadBundleData for a single-tenant catalog", () => {
     expect(result.event).toEqual(event);
   });
 
-  it("loads the tenant's bookables and events", async () => {
+  it("loads the tenant's bookables and events by the catalog channel", async () => {
     const result = await loadBundleData(h3Event, { ...single, include: "bookables,events" });
     expect(result.bookables).toEqual([bookable]);
     expect(result.events).toEqual([event]);
@@ -61,7 +64,8 @@ describe("loadBundleData for a single-tenant catalog", () => {
   it("rejects an unlisted bookable with 404, as one that is not available", async () => {
     responses.set(`/api/${tenantId}/bookables/public/${bookable.id}?populate=true`, {
       ...bookable,
-      isPublic: false,
+      isPublic: true,
+      isListedInCatalog: false,
     });
 
     await expect(
@@ -70,10 +74,38 @@ describe("loadBundleData for a single-tenant catalog", () => {
   });
 
   it("rejects an unlisted event with 404, as one that is not available", async () => {
-    responses.set(`/api/${tenantId}/events/${event.id}`, { ...event, isPublic: false });
+    responses.set(`/api/${tenantId}/events/${event.id}`, {
+      ...event,
+      isPublic: true,
+      isListedInCatalog: false,
+    });
 
     await expect(
       loadBundleData(h3Event, { ...single, eventId: event.id }),
     ).rejects.toMatchObject({ statusCode: 404, statusMessage: "Event not found" });
+  });
+});
+
+describe("loadBundleData for an instance catalog", () => {
+  const other = "tenant-2";
+  const instance = {
+    catalog: { type: "instance" },
+    tenants: [{ id: tenantId }, { id: other }],
+  };
+
+  beforeEach(() => {
+    responses.clear();
+    for (const id of [tenantId, other]) {
+      responses.set(`/json/${id}/bookables/`, [{ id: `website-only-${id}` }]);
+      responses.set(`/json/${id}/events/`, [{ id: `website-only-${id}` }]);
+    }
+    responses.set(`/json/${tenantId}/bookables/?channel=catalog`, [bookable]);
+    responses.set(`/json/${other}/events/?channel=catalog`, [event]);
+  });
+
+  it("lists every tenant's bookables and events by the catalog channel", async () => {
+    const result = await loadBundleData(h3Event, { ...instance, include: "bookables,events" });
+    expect(result.bookables).toEqual([bookable]);
+    expect(result.events).toEqual([event]);
   });
 });

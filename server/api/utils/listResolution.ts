@@ -6,6 +6,20 @@
  * take the catalog down.
  */
 
+/**
+ * The backend's list of a tenant's bookables or events for the catalog. The
+ * JSON engine lists by „Auf Webseiten anzeigen“ (`isPublic`) unless asked for
+ * the catalog channel, which lists by „Im Katalog anzeigen“
+ * (`isListedInCatalog`). A detail by id does not take the channel: a direct
+ * link follows its own rule.
+ */
+export function catalogListPath(
+  tenantId: string,
+  kind: "bookables" | "events",
+): string {
+  return `/json/${tenantId}/${kind}/?channel=catalog`;
+}
+
 export type ListFetchFailure = { status: number; message: string; data?: unknown };
 
 export type ListFetchResult<T> =
