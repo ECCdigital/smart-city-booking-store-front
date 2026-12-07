@@ -7,6 +7,10 @@ Every release `v<major>.<minor>.<patch>` is tagged on its branch `version/<major
 
 ## [Unreleased]
 
+## [1.4.0] — rc.0, 2026-12-07
+
+Needs backend 4.5.0 and Admin UI 4.5.0, rolled out together; see the backend's upgrade notes `docs/migrations/v4.5-upgrade.md`.
+
 ### Changed
 
 - „Rechnungen“: the buttons „Herunterladen“ and „Drucken“ of each card are in the primary colour, their text in its contrast colour
