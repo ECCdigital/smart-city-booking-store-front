@@ -110,14 +110,6 @@ const { error } = useLazyAsyncData(
     ),
 );
 
-watch(
-  error,
-  (failure) => {
-    if (failure) console.error("[index] loadBundle failed:", failure);
-  },
-  { immediate: true },
-);
-
 const allEvents = computed(() => eventStore.getEvents);
 const { state: query } = useCatalogQueryState();
 

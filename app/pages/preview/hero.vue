@@ -64,8 +64,8 @@ const portalStore = usePortalStore();
 if (mode.value === "compact" && !portalStore.isPersonalMode) {
   try {
     await loadBundle({ include: ["bookables", "events"] });
-  } catch (error) {
-    console.warn("[preview/hero] catalog bundle unavailable:", error);
+  } catch {
+    // The list stays empty (see above).
   }
 }
 

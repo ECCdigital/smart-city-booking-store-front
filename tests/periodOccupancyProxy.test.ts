@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("~~/server/api/utils/logger.js", () => ({
   logger: { warn: () => {}, info: () => {}, error: () => {} },
+  currentRequest: () => undefined,
 }));
 
 type BackendCall = { url: string; headers: Record<string, string> };

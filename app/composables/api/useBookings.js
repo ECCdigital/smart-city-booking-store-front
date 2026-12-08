@@ -20,7 +20,6 @@ export function useBookings() {
     );
 
     if (error) {
-      console.error("Error fetching booking receipt:", error);
       throw error;
     }
 
@@ -36,7 +35,6 @@ export function useBookings() {
     );
 
     if (error) {
-      console.error("Error fetching booking invoice:", error);
       throw error;
     }
 
@@ -56,7 +54,6 @@ export function useBookings() {
     );
 
     if (error) {
-      console.error("Error fetching booking cancellation receipt:", error);
       throw error;
     }
 
@@ -76,7 +73,6 @@ export function useBookings() {
     );
 
     if (error) {
-      console.error("Error fetching booking withdrawal receipt:", error);
       throw error;
     }
 
@@ -87,7 +83,6 @@ export function useBookings() {
     const api = useApiClient();
     const { data, error } = await api.get(`/api/bookings/${tenantID}/${bookingId}/status`);
     if (error) {
-      console.error("Error fetching booking status:", error);
       throw error;
     }
     return data;
@@ -103,7 +98,6 @@ export function useBookings() {
       `/api/bookings/${tenantID}/${bookingId}/cancellation-refund-preview`,
     );
     if (error) {
-      console.error("Error fetching cancellation refund preview:", error);
       throw error;
     }
     return data;
@@ -125,7 +119,6 @@ export function useBookings() {
       { reason, bankDetails },
     );
     if (error) {
-      console.error("Error cancelling booking:", error);
       throw error;
     }
     return data;

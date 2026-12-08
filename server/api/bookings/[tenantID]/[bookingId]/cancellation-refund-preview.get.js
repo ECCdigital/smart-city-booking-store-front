@@ -22,7 +22,6 @@ export default defineEventHandler(async (event) => {
   );
 
   if (error) {
-    console.error("Error fetching cancellation refund preview:", error);
     throw createError(
       proxyErrorOf(error, "Failed to fetch cancellation refund preview"),
     );

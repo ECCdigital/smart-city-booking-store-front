@@ -4,7 +4,6 @@ export function useUsers() {
     const { data, error } = await api.put(`/api/user`, user);
 
     if (error) {
-      console.error("Error updating user:", error);
       throw error;
     }
 

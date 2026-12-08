@@ -17,6 +17,25 @@ export function authCookieOptions(maxAge: number, httpOnly = true) {
   };
 }
 
+const ACCESS_TOKEN_MAX_AGE = 60 * 60 * 24;
+const REFRESH_TOKEN_MAX_AGE = 60 * 60 * 24 * 7;
+
+/**
+ * Sets the cookies of a session signed in through Keycloak: the tokens and
+ * `auth-type` `keycloak`, which the browser reads.
+ */
+export function setKeycloakSessionCookies(
+  event: H3Event,
+  accessToken: string,
+  refreshToken?: string,
+) {
+  setCookie(event, "access-token", accessToken, authCookieOptions(ACCESS_TOKEN_MAX_AGE));
+  if (refreshToken) {
+    setCookie(event, "refresh-token", refreshToken, authCookieOptions(REFRESH_TOKEN_MAX_AGE));
+  }
+  setCookie(event, "auth-type", "keycloak", authCookieOptions(REFRESH_TOKEN_MAX_AGE, false));
+}
+
 /** Clear with the same path/sameSite/secure used when setting — required across apps. */
 export function clearAuthCookies(event: H3Event) {
   const base = {

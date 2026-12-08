@@ -144,6 +144,28 @@ describe("the wording of an offer that is no longer available", () => {
   });
 });
 
+describe("the refusals the v2 checkout no longer answers as checkout.unknown", () => {
+  // Lead time, invoice without permission and an event that does not exist
+  // have their own reason; the page shows the text of the visitor's locale
+  // only where that locale carries the key.
+  const reasons = [
+    "checkout.insufficient_lead_time",
+    "checkout.invoice_payment_not_permitted",
+    "checkout.event_not_found",
+  ];
+  const i18n = createI18n({ legacy: false, locale: "de", messages: { de, en } });
+
+  it.each(reasons)("passes %s on as its own key", (reason) => {
+    expect(resolveCheckoutErrorKey({ reason, checkType: null })).toBe(reason);
+  });
+
+  it.each(["de", "en"])("%s carries a text for each of them", (locale) => {
+    for (const reason of reasons) {
+      expect(i18n.global.te(reason, locale), reason).toBe(true);
+    }
+  });
+});
+
 describe("the refusal of an address on the blacklist", () => {
   const translator = (locale) =>
     createI18n({ legacy: false, locale, messages: { de, en } }).global.t;

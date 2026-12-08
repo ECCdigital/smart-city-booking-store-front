@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { HERO_PREVIEW_ROUTES } from "./shared/utils/heroPreviewRoutes";
 import { CUSTOMER_UPLOAD_ROUTES } from "./shared/utils/customerUploadRoutes";
+import { RETIRED_PAGE_ROUTE_RULES } from "./shared/utils/retiredPages";
 
 // The Hero's Live Preview is framed by the admin UI, so it alone drops
 // `X-Frame-Options` and is kept out of search indexes. Which origin may frame
@@ -46,6 +47,14 @@ const customerUploadRouteRule = {
   security: { requestSizeLimiter: false, xssValidator: false },
 };
 
+// Errors from the browser (ECCdigital/tickets#1457) keep a budget of their
+// own, 10 per address and minute, and always answer 204: nuxt-security's
+// limiter, size limiter and XSS validator would answer 429, 413 or 400
+// instead. The route reads at most 8 KB itself and checks its schema.
+const browserErrorsRouteRule = {
+  security: { rateLimiter: false, requestSizeLimiter: false, xssValidator: false },
+};
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
@@ -56,6 +65,12 @@ export default defineNuxtConfig({
   },
 
   pages: true,
+
+  // The client build gets `hidden` source maps: the bundle does not point at
+  // them, and `modules/hidden-source-maps.ts` moves them out of the public
+  // files to `.output/sourcemaps`, where the BFF translates the stacks of
+  // browser errors with them (ECCdigital/tickets#1457).
+  sourcemap: { client: "hidden" },
 
   // Agent worktrees (Claude Code, Cursor) live under .claude/ inside the
   // project and bring their own node_modules; the dev watcher would otherwise
@@ -87,6 +102,10 @@ export default defineNuxtConfig({
     apiBaseUrl: "",
     userBaseUrl: "",
     cacheEnabled: false,
+    // The client's `hidden` source maps, which translate browser errors
+    // (ECCdigital/tickets#1457). Empty: `.output/sourcemaps` below the
+    // working directory, where the build leaves them.
+    sourceMapDir: "",
     // make values available on the client via `useRuntimeConfig().public`
     public: {
       adminBaseUrl: "",
@@ -117,10 +136,13 @@ export default defineNuxtConfig({
     ...Object.fromEntries(
       CUSTOMER_UPLOAD_ROUTES.map((route) => [route, customerUploadRouteRule]),
     ),
+    "/api/browser-errors": browserErrorsRouteRule,
+    ...RETIRED_PAGE_ROUTE_RULES,
   },
 
   modules: [
     "~~/modules/tenant-routes",
+    "~~/modules/hidden-source-maps",
     "@nuxt/eslint",
     "@nuxt/fonts",
     "@nuxt/icon",

@@ -240,10 +240,6 @@ const {
   { server: false, lazy: true },
 );
 
-if (error.value) {
-  console.error("Error loading checkout data:", error.value);
-}
-
 // A failing backend is not a missing offer: only a 404 (or an answer without
 // the bookable) is "not available".
 const checkoutLoadFailed = computed(
@@ -433,8 +429,8 @@ function prunePersistedCheckoutStateForGuest() {
       checkoutStateStorageKey.value,
       JSON.stringify(parsed),
     );
-  } catch (err) {
-    console.warn("Failed to prune checkout state after logout", err);
+  } catch {
+    // The stored state stays as it was.
   }
 }
 
@@ -1083,8 +1079,7 @@ async function loadUserTenantRoles() {
   try {
     const roles = await fetchTenantUserRoles(tenantID, { publicRoles: true });
     userTenantRoles.value = Array.isArray(roles) ? roles : [];
-  } catch (err) {
-    console.warn("Failed to load user roles for tenant", err);
+  } catch {
     userTenantRoles.value = [];
   } finally {
     isLoadingUserTenantRoles.value = false;
@@ -2183,8 +2178,8 @@ function restoreCheckoutState() {
         };
       }
     }
-  } catch (err) {
-    console.warn("Failed to restore checkout state", err);
+  } catch {
+    // The checkout starts empty.
   }
 }
 
@@ -2670,8 +2665,6 @@ async function handleFinish() {
       return;
     }
 
-    console.log("Checkout successful", JSON.stringify(data, null, 2));
-
     const bookings = Array.isArray(data?.data?.groupBooking?.bookings)
       ? data.data.groupBooking.bookings
       : [];
@@ -2715,8 +2708,7 @@ async function handleFinish() {
       statusQuery.pending = "1";
     }
     await router.push({ path: "/checkout/status", query: statusQuery });
-  } catch (e) {
-    console.error(e);
+  } catch {
     notifyError(t("checkout.unknown_error"));
   } finally {
     checkoutSubmitting.value = false;

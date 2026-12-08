@@ -15,7 +15,6 @@ export function useCheckout() {
     );
 
     if (error) {
-      console.error("Error fetching bookable:", error);
       throw error;
     }
 
@@ -60,7 +59,6 @@ export function useCheckout() {
       body
     );
     if (error) {
-      console.error("Error fetching bookable:", error);
       throw error;
     }
     return data;
@@ -74,7 +72,6 @@ export function useCheckout() {
       couponCode,
     });
     if (error) {
-      console.error("Error redeeming coupon:", error);
       throw error;
     }
     return data;
@@ -165,7 +162,6 @@ export function useCheckout() {
       body,
     );
     if (error) {
-      console.error("Error validating group booking:", error);
       throw error;
     }
     return data;

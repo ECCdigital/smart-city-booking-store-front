@@ -1,10 +1,9 @@
 import { proxyErrorOf, upstreamErrorOf } from "~~/server/utils/proxyError";
+import { apiFetch } from "~~/server/api/utils/serverFetch.ts";
 
 export default defineEventHandler(async () => {
-  const { apiBaseUrl: API_BASE_URL } = useRuntimeConfig();
-
   try {
-    const response = await $fetch(`${API_BASE_URL}/api/tenants/public`, {
+    const response = await apiFetch("/api/tenants/public", {
       params: {
         publicInstance: true,
       },

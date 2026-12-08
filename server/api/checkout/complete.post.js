@@ -26,9 +26,6 @@ export default defineEventHandler(async (event) => {
     }
   );
 
-  console.log("data", JSON.stringify(data));
-  console.log("error", error);
-
   if (error) {
     throw createError(proxyErrorOf(error));
   }
