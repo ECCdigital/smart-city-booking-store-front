@@ -830,7 +830,8 @@
       "logoutGuestAction": "Ausloggen und als Gast fortfahren",
       "customFieldsSectionTitle": "Zusätzliche Angaben",
       "customFieldSelectPlaceholder": "Bitte auswählen",
-      "invalidEmailHint": "Die eingegebene E-Mail-Adresse ist ungültig."
+      "invalidEmailHint": "Die eingegebene E-Mail-Adresse ist ungültig.",
+      "addressMissingStreetHint": "Der gewählte Vorschlag enthält keine Straße. Bitte geben Sie Straße und Hausnummer ein."
     },
     "permissionGuard": {
       "loggedOutTitle": "Anmeldung erforderlich",

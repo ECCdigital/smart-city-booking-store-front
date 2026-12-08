@@ -460,7 +460,8 @@
       "logoutGuestAction": "Sign out and continue as guest",
       "customFieldsSectionTitle": "Additional details",
       "customFieldSelectPlaceholder": "Please select",
-      "invalidEmailHint": "That email address is not valid."
+      "invalidEmailHint": "That email address is not valid.",
+      "addressMissingStreetHint": "The selected suggestion has no street. Please enter the street and house number."
     },
     "permissionGuard": {
       "loggedOutTitle": "Sign-in required",

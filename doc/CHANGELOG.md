@@ -46,6 +46,7 @@ Every release `v<major>.<minor>.<patch>` is tagged on its branch `version/<major
 
 ### Fixed
 
+- Checkout, „Straße und Hausnummer“: picking a suggestion without a street, such as a district („Düppel, Zehlendorf, …“), no longer puts „[object Object]“ into the street and the summary ([ECCdigital/tickets#1506](https://github.com/ECCdigital/tickets/issues/1506)). The field keeps showing the picked suggestion, but the street sent with the booking stays empty, postcode and city are taken, and the field says „Der gewählte Vorschlag enthält keine Straße. Bitte geben Sie Straße und Hausnummer ein.“, linked to the field and announced to screen readers (WCAG 3.3.1, 4.1.3); typing the suggestion in full and leaving the field counts as picking it. The city field no longer takes the object either
 - The checkout asks for the upload fields "in the checkout" of the add-ons booked with an offer, mandatory or chosen, beside the offer's own: the backend asks for the fields of every offer of a booking, so a required field of an add-on refused every checkout without a field to hand it in
 - Under `/t/:tenantID` the way to „Nachweise einreichen“ keeps the tenant: the banner's choice, the chip on the card, the section „Nachweise“, „Nachweise verwalten“ and the page's links back to „Meine Buchungen“ were plain paths
 - The proxy of proofs reads the request only as fast as the backend takes it (`Readable.toWeb` instead of h3's `getRequestWebStream`), so a chunked body no longer piles up in memory past the limit while the backend is slow
