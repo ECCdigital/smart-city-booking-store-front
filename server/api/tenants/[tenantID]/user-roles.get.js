@@ -29,7 +29,6 @@ export default defineEventHandler(async (event) => {
     if (error.status === 401 || error.status === 403) {
       return [];
     }
-    console.error("Error fetching tenant user roles:", error);
     throw createError({
       statusCode: error.status || 500,
       statusMessage: "Failed to fetch tenant user roles",

@@ -1,13 +1,13 @@
 import { throwIfRateLimited } from "~~/server/utils/rateLimit";
+import { apiFetch } from "~~/server/api/utils/serverFetch.ts";
 
 export default defineEventHandler(async (event) => {
   const { id, password } = await readBody(event);
-  const { apiBaseUrl: API_BASE_URL } = useRuntimeConfig();
 
   try {
 
 
-    const response = await $fetch(`${API_BASE_URL}/auth/signin`, {
+    const response = await apiFetch("/auth/signin", {
       method: "POST",
       body: { id, password },
     });

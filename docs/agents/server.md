@@ -22,8 +22,8 @@ server/
     AuthService.js     # Token refresh, cookie management
   utils/
     conditionalCache.ts  # SWR cache wrapper with auth-scoped keys
-  middleware/
-    log.js             # Request logging
+  plugins/
+    log.js             # Request id, request lines, consola through pino
 ```
 
 ## Route pattern
@@ -38,13 +38,16 @@ Nitro file-based routing — filename determines method and path:
 
 ## Handler pattern
 
+Every call to the API, and to Keycloak, goes through the wrapper in `server/api/utils/serverFetch.ts` (ECCdigital/tickets#1455), never through `$fetch` or `fetch` directly: `apiFetch(path)` behaves like `$fetch` to the API, `apiFetchRaw` like `$fetch.raw`, `apiFetchNative` like `fetch` for a streamed body or a file at the API, `keycloakFetch(url)` like `$fetch` to Keycloak. The wrapper sends the request's id as `x-request-id` and gives up after 30 s. When nobody answers it writes the one line `api.call` on error and throws `BackendUnavailableError` (502 `backend_unreachable`, 504 `backend_timeout`), which a route passes on like any status. An error answer of the API hands its `code` to the request line, on info. A handler never logs an error of the API itself, and a fallback for one writes no line.
+
 ```javascript
+import { apiFetch } from "~~/server/api/utils/serverFetch.ts";
+
 export default defineEventHandler(async (event) => {
   const body = await readBody(event);
-  const { apiBaseUrl: API_BASE_URL } = useRuntimeConfig();
 
   try {
-    const response = await $fetch(`${API_BASE_URL}/some/endpoint`, {
+    const response = await apiFetch("/some/endpoint", {
       method: "POST",
       body,
       headers: { Authorization: `Bearer ${getCookie(event, "access-token")}` },
@@ -89,7 +92,7 @@ setCookie(event, "access-token", accessToken, {
 
 - Login/signup set both `access-token` and `refresh-token` cookies
 - Logout clears cookies
-- SSO routes handle Keycloak redirect/callback flow (`server/api/auth/sso/`)
+- SSO routes handle Keycloak redirect/callback flow (`server/api/auth/sso/`). A step that fails writes `auth.sso` with `step` (`callback`, `token`, `logout`) through `logSsoFailure()` or `logSsoRejected()` in `server/utils/keycloak.ts`: `rejected` on info with a code in `reason` (Keycloak's `error`, the backend's `code` such as `EMAIL_NOT_VERIFIED`, or the route's own such as `invalid_state` or `email_not_verified`), `failed` on error; a step that goes through writes nothing
 - Token refresh in `AuthService.renewAccessToken()` (backend or Keycloak, by `auth-type`), used by `/api/auth/me`, `POST /api/auth/refresh` and `serverFetch()`. Calls with the same refresh token share one renewal and its tokens for 60 s, because the backend revokes a refresh token on use. A refused or missing refresh token clears the cookies; a renewal that cannot be reached leaves them
 - `serverFetch()` answers a backend `401` to the token it sent by renewing the token and asking exactly once more. A cached handler sees no cookies (Nitro passes only the `varies` headers), so it never renews
 - During server rendering, `useApiClient()` and `validateAuth()` pass the session cookies a BFF call set on to the page's answer and to the rest of the render (`app/utils/ssrAuthCookies.ts`). A new in-process call to `/api/*` that may renew the token needs the same hook

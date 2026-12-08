@@ -53,7 +53,6 @@ function fecthVerificationStatus() {
       verificationStatus.value = "success";
     })
     .catch((e) => {
-      console.error("Email verification failed:", e.statusCode);
       if (notifyRateLimited(e)) {
         verificationStatus.value = "actionRequired";
       } else if (e.statusCode === 400) {

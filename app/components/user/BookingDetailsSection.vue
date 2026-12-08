@@ -443,8 +443,7 @@ async function fetchAccessPoints() {
 async function loadAccessPoints() {
   try {
     await fetchAccessPoints();
-  } catch (error) {
-    console.error("Error fetching access points:", error);
+  } catch {
     accessAnswer.value = { points: [], accessEligibility: null };
   }
 }

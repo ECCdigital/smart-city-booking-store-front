@@ -57,10 +57,6 @@ const selectView = (value) => {
 
 onMounted(() => {
   if (!viewOptions.value.some((opt) => opt.value === view.value)) {
-    console.log(
-      "Invalid view detected, defaulting to 'list'. Current value:",
-      view.value,
-    );
     selectView("list");
   }
 });

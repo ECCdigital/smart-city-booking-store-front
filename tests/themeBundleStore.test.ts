@@ -38,17 +38,15 @@ function setup(
   overrides: Record<string, unknown> = {},
 ) {
   const time = clock();
-  const warn = vi.fn();
   const store = createThemeBundleStore({
     fetchBundle,
     buildView: (_bundle, etag) => view(etag),
     revalidateSeconds: 5,
     timeoutMs: 2000,
     now: time.now,
-    logger: { warn },
     ...overrides,
   });
-  return { store, time, warn };
+  return { store, time };
 }
 
 /** A fetcher that always reports fresh content under a new etag. */
@@ -314,68 +312,5 @@ describe("the Theme Bundle store", () => {
     await store.get(null);
 
     expect(fetchBundle).toHaveBeenCalledTimes(1);
-  });
-
-  it("warns once for a series of the same failure, naming slug and status", async () => {
-    const fetchBundle = vi
-      .fn<ThemeBundleFetch>()
-      .mockRejectedValue(Object.assign(new Error("gone"), { status: 503 }));
-    const { store, time, warn } = setup(fetchBundle);
-
-    await store.get("sport");
-    time.advance(5);
-    await store.get("sport");
-    time.advance(5);
-    await store.get("sport");
-
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls[0]?.[0]).toContain("sport");
-    expect(warn.mock.calls[0]?.[0]).toContain("503");
-  });
-
-  it("names the instance catalog rather than a slug when there is none", async () => {
-    const fetchBundle = vi
-      .fn<ThemeBundleFetch>()
-      .mockRejectedValue(Object.assign(new Error("gone"), { status: 503 }));
-    const { store, warn } = setup(fetchBundle);
-
-    await store.get(null);
-
-    expect(warn.mock.calls[0]?.[0]).toContain("instance");
-  });
-
-  it("starts a new series when the failure changes", async () => {
-    const fetchBundle = vi
-      .fn<ThemeBundleFetch>()
-      .mockRejectedValueOnce(Object.assign(new Error("gone"), { status: 503 }))
-      .mockRejectedValueOnce(Object.assign(new Error("nope"), { status: 401 }));
-    const { store, time, warn } = setup(fetchBundle);
-
-    await store.get(null);
-    time.advance(5);
-    await store.get(null);
-
-    expect(warn).toHaveBeenCalledTimes(2);
-  });
-
-  it("warns again after the backend has recovered in between", async () => {
-    const fetchBundle = vi
-      .fn<ThemeBundleFetch>()
-      .mockRejectedValueOnce(Object.assign(new Error("gone"), { status: 503 }))
-      .mockResolvedValueOnce({
-        status: "modified",
-        bundle: { name: "portal" },
-        etag: "v1",
-      })
-      .mockRejectedValueOnce(Object.assign(new Error("gone"), { status: 503 }));
-    const { store, time, warn } = setup(fetchBundle);
-
-    await store.get(null);
-    time.advance(5);
-    await store.get(null);
-    time.advance(5);
-    await store.get(null);
-
-    expect(warn).toHaveBeenCalledTimes(2);
   });
 });

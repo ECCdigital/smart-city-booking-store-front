@@ -10,6 +10,7 @@ import { createI18n } from "vue-i18n";
 import * as offer from "~/composables/search/offer";
 import * as catalogFilters from "~/composables/search/catalogFilters";
 import * as nearbyOffers from "~/utils/nearbyOffers.js";
+import * as focusClasses from "~/utils/focusClasses.js";
 import de from "~~/i18n/locales/de.json";
 import en from "~~/i18n/locales/en.json";
 
@@ -41,6 +42,7 @@ const modules = {
   "~/composables/search/offer": offer,
   "~/composables/search/catalogFilters": catalogFilters,
   "~/utils/nearbyOffers.js": nearbyOffers,
+  "~/utils/focusClasses.js": focusClasses,
   "~/composables/api/useCatalog.js": {
     useCatalog: () => ({
       fetchCatalogBundle: async () => ({ bookables: BOOKABLES }),

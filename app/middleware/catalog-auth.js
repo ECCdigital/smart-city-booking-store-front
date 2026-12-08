@@ -39,6 +39,5 @@ export default defineNuxtRouteMiddleware(async (to) => {
     if (error.statusCode === 401) {
       return navigateTo(loginPathFor(to));
     }
-    console.warn("Catalog not found for auth check:", to.params.catalogSlug);
   }
 });

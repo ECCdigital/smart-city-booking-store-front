@@ -49,7 +49,6 @@ export function useCatalog() {
       },
     });
     if (error) {
-      console.error("Error fetching catalog bundle:", error);
       throw error;
     }
 

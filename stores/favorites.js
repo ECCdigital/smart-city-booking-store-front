@@ -35,8 +35,7 @@ export const useFavoritesStore = defineStore("favorites", {
         try {
           this.references = await fetchFavorites();
           this.initialized = true;
-        } catch (error) {
-          console.error("Error fetching favorites:", error);
+        } catch {
           this.references = [];
         } finally {
           inflight = null;

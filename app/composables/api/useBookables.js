@@ -22,7 +22,6 @@ export function useBookables() {
     );
 
     if (error) {
-      console.error("Error checking bookable occupancy:", error);
       throw error;
     }
 
@@ -59,7 +58,6 @@ export function useBookables() {
     );
 
     if (error) {
-      console.error("Error checking bookable availability:", error);
       throw error;
     }
 
@@ -112,7 +110,6 @@ export function useBookables() {
     const { data, error } = await api.get(url);
 
     if (error) {
-      console.error("Error fetching block periods:", error);
       throw error;
     }
 

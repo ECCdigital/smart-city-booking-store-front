@@ -141,7 +141,6 @@
       "cardLinkSuccess": "Card linked",
       "cardLinkFailed": "Linking failed",
       "cardLogin": "Card login",
-      "ssoConfirm": "SSO sign-in",
       "ssoRegister": "SSO registration",
       "notFound": "Page not found",
       "forbidden": "Access denied",
@@ -410,6 +409,7 @@
     "locker_unavailable": "The booking could not be completed (locker reservation). Please check the time slot or your selection.",
     "compartments_unavailable": "This period was just booked out. Please choose another period.",
     "invoice_payment_not_permitted": "Invoice payment is not enabled for your account.",
+    "event_not_found": "The event was not found.",
     "capacity_exceeded": "The maximum capacity for this object has been reached.",
     "max_amount_per_booking_exceeded": "A single booking may include at most {maxAmountPerBooking} units of this object.",
     "time_conflict": "There is a time conflict with another booking for this object.",
@@ -1474,18 +1474,13 @@
     "logoutMessage": "You have been signed out.",
     "or": "or",
     "ssoLoginOrg": "Sign in with my work account",
-    "sso": {
-      "confirmTitle": "SSO sign-in",
-      "authenticatedAs": "Signed in as",
-      "changeUser": "Switch user",
-      "confirmError": "The SSO session has expired. Please try again.",
-      "tryAgain": "Try again"
-    },
     "ssoError": {
       "title": "SSO error",
       "failed": "SSO sign-in failed.",
       "invalidState": "Invalid session. Please try again.",
       "missingParams": "Missing parameters. Please try again.",
+      "emailNotVerifiedTitle": "Confirm your email address",
+      "emailNotVerified": "Your email address is not confirmed with the sign-in service yet. Please confirm it there first, for example with the link in the confirmation email, then sign in again.",
       "generic": "Something went wrong."
     },
     "errors": {

@@ -12,7 +12,6 @@ export default defineEventHandler(async (event) => {
     });
 
     if (error) {
-        console.log(error);
         throw createError(proxyErrorOf(error, "Failed to fetch Payment Apps"));
     }
 
