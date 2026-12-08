@@ -411,3 +411,17 @@ export function resolveWithdrawalFailure(error) {
   }
   return null;
 }
+
+/**
+ * Whether a focus lands on the menu entry that holds the withdrawal's label:
+ * that entry itself, not the menu around it - which also holds the label and
+ * takes the focus when the pointer leaves an entry for the menu's padding.
+ *
+ * @param {EventTarget | null} target What the focus lands on
+ * @param {Element | null} label The withdrawal's label in the menu
+ * @returns {boolean}
+ */
+export function focusOnWithdrawalItem(target, label) {
+  const item = label?.closest?.('[role="menuitem"]');
+  return !!item && target === item;
+}

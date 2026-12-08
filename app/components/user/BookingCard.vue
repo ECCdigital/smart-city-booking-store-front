@@ -162,7 +162,10 @@ import {
   openCancellationRequestOf,
 } from "~/utils/bookingCancellation.js";
 import { useEventListener } from "@vueuse/core";
-import { withdrawalMenuItemOf } from "~/utils/bookingWithdrawal.js";
+import {
+  focusOnWithdrawalItem,
+  withdrawalMenuItemOf,
+} from "~/utils/bookingWithdrawal.js";
 
 const { t } = useI18n();
 
@@ -255,10 +258,7 @@ const withdrawalLabel = useTemplateRef("withdrawalLabel");
 let withdrawalHintTimer = null;
 useEventListener(globalThis.document, "focusin", (event) => {
   clearTimeout(withdrawalHintTimer);
-  const label = withdrawalLabel.value;
-  const onWithdrawal =
-    !!label && event.target instanceof Element && event.target.contains(label);
-  if (!onWithdrawal) {
+  if (!focusOnWithdrawalItem(event.target, withdrawalLabel.value)) {
     withdrawalHintOpen.value = false;
     return;
   }
