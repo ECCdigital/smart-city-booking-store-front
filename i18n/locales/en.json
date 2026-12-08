@@ -1357,6 +1357,21 @@
       "process_number": "Process number",
       "booking_hint": "please have it ready"
     },
+    "contactsDialog": {
+      "open": "Show support contacts",
+      "title": "Support contacts",
+      "description": "Tenants with digital keys and the providers of their lock systems. Expand a tenant to see its contacts.",
+      "searchLabel": "Search tenants or providers",
+      "searchPlaceholder": "Tenant or provider",
+      "loading": "Loading contacts …",
+      "loadFailed": "The contacts could not be loaded.",
+      "noMatches": "No tenant or provider matches your search.",
+      "noTenants": "No tenant uses digital keys at the moment.",
+      "resultCount": "No tenant found | 1 tenant found | {count} tenants found",
+      "generalContact": "General contact",
+      "provider": "lock system provider",
+      "noContact": "No contact provided."
+    },
     "actions": {
       "open_again": "Open again",
       "retry": "Try again",
