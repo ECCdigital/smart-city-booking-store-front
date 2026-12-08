@@ -1303,7 +1303,7 @@
       "refundHintUnpaid": "Der endgültige Betrag steht im Stornobeleg.",
       "tierHintUnpaid": "Es gilt die Erstattungsstufe „{tier}“. Der endgültige Betrag steht im Stornobeleg.",
       "previewFailedTitle": "Die Erstattung lässt sich gerade nicht berechnen.",
-      "previewFailedText": "Buchungsbetrag {amount}. Die Gebühr richtet sich nach den Stornobedingungen von {tenant}; den Betrag erfahren Sie mit dem Stornobeleg.",
+      "previewFailedText": "Buchungsbetrag {amount}. Wie viel davon einbehalten wird, richtet sich nach den Stornobedingungen von {tenant}; den Betrag erfahren Sie mit dem Stornobeleg.",
       "previewFailedTitleUnpaid": "Der noch ausstehende Betrag lässt sich gerade nicht berechnen.",
       "previewFailedTextUnpaid": "Buchungsbetrag {amount}, noch nicht bezahlt. Welcher Betrag noch zu zahlen bleibt, richtet sich nach den Stornobedingungen von {tenant}; den Betrag erfahren Sie mit dem Stornobeleg.",
       "recalculate": "Erneut berechnen",
