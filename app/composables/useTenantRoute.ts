@@ -1,6 +1,7 @@
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { isCheckoutPath, stripCheckoutQuery } from "~/utils/checkoutQuery";
+import { withoutWithdrawalToken } from "~/utils/bookingWithdrawal.js";
 import { useTenant } from "./useTenant";
 
 export const useTenantRoute = () => {
@@ -45,9 +46,12 @@ export const useTenantRoute = () => {
       isCheckoutPath(route.path) &&
       !isCheckoutPath(tenantPath(targetPath));
 
-    const baseQuery = leavingCheckout
-      ? stripCheckoutQuery(route.query as Record<string, unknown>)
-      : (route.query as Record<string, string | string[]>);
+    const baseQuery = withoutWithdrawalToken(
+      route.path,
+      leavingCheckout
+        ? stripCheckoutQuery(route.query as Record<string, unknown>)
+        : (route.query as Record<string, string | string[]>),
+    ) as Record<string, string | string[]>;
 
     if (typeof to === "string") {
       return baseQuery;
