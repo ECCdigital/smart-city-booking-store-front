@@ -15,6 +15,9 @@ import {
   THEMES,
 } from "./backend-stub.js";
 import { fontProblems } from "./font.js";
+import { browserErrorProblems } from "./browser-errors.js";
+import { checkoutProblems } from "./checkout.js";
+import { logProblems, outputProblems } from "./log.js";
 import { rateLimitProblems } from "./rate-limit.js";
 
 const pages = [
@@ -229,6 +232,7 @@ const backend = await startBackendStub({ themes });
 const port = await freePort();
 const base = `http://127.0.0.1:${port}`;
 const log = [];
+const stdout = [];
 const server = spawn(process.execPath, [serverEntry.pathname], {
   env: {
     ...process.env,
@@ -243,7 +247,10 @@ const server = spawn(process.execPath, [serverEntry.pathname], {
     NUXT_PUBLIC_SILENT_SSO_ENABLED: "false",
   },
 });
-server.stdout.on("data", (d) => log.push(String(d)));
+server.stdout.on("data", (d) => {
+  log.push(String(d));
+  stdout.push(String(d));
+});
 server.stderr.on("data", (d) => log.push(String(d)));
 
 const failures = [];
@@ -317,6 +324,12 @@ try {
       }
     }
 
+    if (!WITHOUT_NEW_SETTINGS) {
+      failures.push(...(await logProblems(base, () => stdout.join(""))));
+      failures.push(...(await browserErrorProblems(base, () => stdout.join(""))));
+      failures.push(...(await checkoutProblems(base, backend, () => log.join(""))));
+    }
+
     failures.push(
       ...(await fontProblems(base, backend, { withoutNewSettings: WITHOUT_NEW_SETTINGS })),
     );
@@ -343,6 +356,15 @@ const errors = log
   .filter((l) => l.includes("[request error]"));
 if (errors.length)
   failures.push(`server logged ${errors.length} request error(s)`);
+// No line per server render with the whole instance (ECCdigital/tickets#1444).
+const instanceLines = log
+  .join("")
+  .split("\n")
+  .filter((l) => l.includes("Fetched instance"));
+if (instanceLines.length)
+  failures.push(`server logged ${instanceLines.length} "Fetched instance" line(s)`);
+// Every line is one JSON line in the field schema (ECCdigital/tickets#1454).
+failures.push(...outputProblems(stdout.join("")));
 if (backend.unknown.size) {
   console.log(
     `Backend calls without a fixture (answered 404): ${[...backend.unknown].join(", ")}`,

@@ -460,11 +460,11 @@
 </template>
 
 <script setup>
-import { UModal, USlideover } from "#components";
 import BookingPayedChip from "~/components/user/bookings/BookingPayedChip.vue";
 import { useBookings } from "~/composables/api/useBookings.js";
 import { useBreakpointCheck } from "~/composables/utils/useBreakpointCheck.js";
 import { useFormatting } from "~/composables/utils/useFormatting.js";
+import { useResponsiveOverlay } from "~/composables/utils/useResponsiveOverlay.js";
 import { useAuthStore } from "~~/stores/auth";
 import { useBookingStore } from "~~/stores/bookings.js";
 import {
@@ -514,20 +514,10 @@ const open = defineModel("open", { type: Boolean, default: false });
 const { t } = useI18n();
 const { isGreaterThanSm } = useBreakpointCheck();
 
-const overlay = computed(() => (isGreaterThanSm.value ? UModal : USlideover));
-const overlayProps = computed(() =>
-  isGreaterThanSm.value
-    ? { ui: { title: "font-bold", footer: "justify-end" } }
-    : {
-        side: "bottom",
-        ui: {
-          title: "font-bold",
-          footer: "justify-end",
-          content:
-            "w-[90vw] mx-auto min-h-[50dvh] max-h-[90dvh] rounded-t-2xl shadow-lg",
-        },
-      },
-);
+const { overlay, overlayProps } = useResponsiveOverlay(isGreaterThanSm, {
+  title: "font-bold",
+  footer: "justify-end",
+});
 const { formatDate, formatPrice } = useFormatting();
 const { getBookingTenant } = useTenant();
 const { getCancellationRefundPreview, cancelBooking } = useBookings();

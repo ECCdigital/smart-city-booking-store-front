@@ -1,12 +1,13 @@
+import { apiFetch, keycloakFetch } from "~~/server/api/utils/serverFetch.ts";
 import {
   getKeycloakConfig,
   getKeycloakEndpoints,
+  logSsoFailure,
 } from "~~/server/utils/keycloak";
 import {
   authCookieOptions,
   clearAuthCookies,
 } from "~~/server/utils/authCookies";
-import { logger } from "~~/server/api/utils/logger.js";
 
 const ACCESS_TOKEN_MAX_AGE = 60 * 60 * 24;
 const REFRESH_TOKEN_MAX_AGE = 60 * 60 * 24 * 7;
@@ -36,8 +37,7 @@ const REFUSED_STATUSES = new Set([400, 401, 403]);
 const renewals = new Map();
 
 async function requestLocalTokens(refreshToken) {
-  const { apiBaseUrl: API_BASE_URL } = useRuntimeConfig();
-  const response = await $fetch(`${API_BASE_URL}/auth/refresh`, {
+  const response = await apiFetch("/auth/refresh", {
     method: "POST",
     body: { refreshToken },
     timeout: RENEWAL_TIMEOUT_MS,
@@ -51,7 +51,7 @@ async function requestLocalTokens(refreshToken) {
 async function requestKeycloakTokens(refreshToken) {
   const config = await getKeycloakConfig();
   const endpoints = getKeycloakEndpoints(config.serverUrl, config.realm);
-  const response = await $fetch(endpoints.token, {
+  const response = await keycloakFetch(endpoints.token, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -82,9 +82,10 @@ function sharedRenewal(refreshToken, authType) {
       ? requestKeycloakTokens(refreshToken)
       : requestLocalTokens(refreshToken)
   ).catch((error) => {
-    const status = error?.statusCode;
-    logger.warn({ status, authType: kind }, "Token renewal failed");
-    return REFUSED_STATUSES.has(status) ? "refused" : "unavailable";
+    // A refusal of the API's own refresh token is the API's to log; the
+    // request line shows the 401.
+    if (kind === "keycloak") logSsoFailure("token", error);
+    return REFUSED_STATUSES.has(error?.statusCode) ? "refused" : "unavailable";
   });
   renewals.set(key, renewal);
   renewal.then((outcome) => {

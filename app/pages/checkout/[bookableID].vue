@@ -14,6 +14,16 @@ import CheckoutContactStep from "~/components/checkout/CheckoutContactStep.vue";
 import { isBusinessContact } from "~/utils/businessBooking.js";
 import { rightOfWithdrawalUrlOf } from "~/utils/bookingWithdrawal.js";
 import CheckoutCustomFields from "~/components/checkout/CheckoutCustomFields.vue";
+import CheckoutCustomerUploads from "~/components/checkout/CheckoutCustomerUploads.vue";
+import CheckoutGroupCustomerUploads from "~/components/checkout/CheckoutGroupCustomerUploads.vue";
+import {
+  checkoutUploadFieldsOfBookables,
+  checkoutUploadRefusalOf,
+  customerUploadErrorKey,
+  formatsLabel,
+  missingCheckoutUploads,
+  missingGroupCheckoutUploads,
+} from "~/utils/customerUploads.js";
 import CheckoutPaymentStep from "~/components/checkout/CheckoutPaymentStep.vue";
 import CheckoutReviewStep from "~/components/checkout/CheckoutReviewStep.vue";
 import CheckoutAddressBlacklistedAlert from "~/components/checkout/CheckoutAddressBlacklistedAlert.vue";
@@ -231,10 +241,6 @@ const {
   { server: false, lazy: true },
 );
 
-if (error.value) {
-  console.error("Error loading checkout data:", error.value);
-}
-
 // A failing backend is not a missing offer: only a 404 (or an answer without
 // the bookable) is "not available".
 const checkoutLoadFailed = computed(
@@ -424,8 +430,8 @@ function prunePersistedCheckoutStateForGuest() {
       checkoutStateStorageKey.value,
       JSON.stringify(parsed),
     );
-  } catch (err) {
-    console.warn("Failed to prune checkout state after logout", err);
+  } catch {
+    // The stored state stays as it was.
   }
 }
 
@@ -626,8 +632,53 @@ const reviewCustomFieldRows = computed(() => {
       value: display,
     });
   }
+  for (const field of checkoutUploadFields.value) {
+    const names = isGroupBookingActive.value
+      ? groupCheckoutUploads.value
+          .filter((upload) => upload.fieldId === field.id)
+          .map((upload) => upload.file.name)
+      : (checkoutUploadFiles.value[field.id] || []).map((file) => file.name);
+    rows.push({ label: field.label, value: names.join(", ") || "–" });
+  }
   return rows;
 });
+
+// The upload fields "in the checkout": the files
+// go with the checkout of a single booking - in a series each file with the
+// dates it counts for. Files live in memory only,
+// never in the stored checkout state.
+// The fields of the offer and of the add-ons booked with it.
+const checkoutUploadFields = computed(() =>
+  checkoutUploadFieldsOfBookables(bookablesInCheckout.value),
+);
+const checkoutUploadFiles = ref({});
+// The files of a series, each `{ key, fieldId, file, attempts }`.
+const groupCheckoutUploads = ref([]);
+// The backend's refusal of a file, shown under its field.
+const checkoutUploadRefusal = ref(null);
+
+watch([checkoutUploadFiles, groupCheckoutUploads], () => {
+  checkoutUploadRefusal.value = null;
+});
+
+/** The message of a refused customer upload of the checkout. */
+function checkoutUploadMessage({ code, params = {} }) {
+  if (code === "customer_upload_required_missing") {
+    return t("checkout.customer_upload_required", {
+      fields: (params.labels || []).join(", "),
+    });
+  }
+  const field = checkoutUploadFields.value.find(
+    (candidate) => candidate.id === params.fieldId,
+  );
+  const message = t(customerUploadErrorKey(code), {
+    formats: formatsLabel(params.formats ?? field?.formats ?? []),
+    size: params.maxFileSizeMb ?? field?.maxFileSizeMb,
+    count: params.maxFiles ?? field?.maxFiles,
+    tenant: "",
+  });
+  return field ? `${field.label}: ${message}` : message;
+}
 
 const contactForm = reactive({
   firstName: "",
@@ -870,6 +921,19 @@ const isDataStepComplete = computed(() => {
       if (!isNonEmptyContactValue(value)) return false;
     }
   }
+  const missingUploads = isGroupBookingActive.value
+    ? missingGroupCheckoutUploads(
+        checkoutUploadFields.value,
+        groupCheckoutUploads.value,
+        groupBookingAttempts.value.length,
+      )
+    : missingCheckoutUploads(
+        checkoutUploadFields.value,
+        checkoutUploadFiles.value,
+      );
+  if (missingUploads.length > 0) {
+    return false;
+  }
   return true;
 });
 
@@ -1022,8 +1086,7 @@ async function loadUserTenantRoles() {
   try {
     const roles = await fetchTenantUserRoles(tenantID, { publicRoles: true });
     userTenantRoles.value = Array.isArray(roles) ? roles : [];
-  } catch (err) {
-    console.warn("Failed to load user roles for tenant", err);
+  } catch {
     userTenantRoles.value = [];
   } finally {
     isLoadingUserTenantRoles.value = false;
@@ -1052,6 +1115,17 @@ const groupBookingPermissionReason = computed(() => {
   if (!canCreateGroupBooking.value) return "missingRole";
   return null;
 });
+
+// The series section shows only to whoever may create a series here, or may
+// after signing in. A signed-in person without a permitted role never sees it,
+// and nobody sees it while the roles still load.
+const showGroupBookingSection = computed(
+  () =>
+    groupBookingEnabled.value &&
+    isScheduleRelated.value &&
+    (canCreateGroupBooking.value ||
+      groupBookingPermissionReason.value === "loginRequired"),
+);
 
 watch(
   [groupBookingHasRoleRestriction, isLoggedIn, () => tenantID],
@@ -1089,6 +1163,18 @@ const groupBookingAttemptStatuses = ref({});
 
 const isGroupBookingActive = computed(
   () => groupBookingEnabled.value && useGroupBooking.value,
+);
+
+// Another series, or none: the files chosen for the dates of the old one
+// name them by position, so they go.
+watch(
+  () =>
+    isGroupBookingActive.value
+      ? groupBookingAttempts.value.map((a) => `${a.start}-${a.end}`).join(",")
+      : "",
+  () => {
+    groupCheckoutUploads.value = [];
+  },
 );
 
 watch(groupBookingEnabled, (enabled) => {
@@ -2099,8 +2185,8 @@ function restoreCheckoutState() {
         };
       }
     }
-  } catch (err) {
-    console.warn("Failed to restore checkout state", err);
+  } catch {
+    // The checkout starts empty.
   }
 }
 
@@ -2531,15 +2617,31 @@ async function handleFinish() {
       ? buildGroupCheckoutPayload()
       : buildCheckoutPayload();
 
+    checkoutUploadRefusal.value = null;
     const { data, error } = isGroupBookingActive.value
-      ? await completeGroupCheckout(payload)
-      : await completeCheckout(payload);
+      ? await completeGroupCheckout(payload, groupCheckoutUploads.value)
+      : await completeCheckout(payload, checkoutUploadFiles.value);
 
     // useApiClient has checked the session after a 401: a refused or failed
     // token renewal has signed the person out by now (tickets#108).
     const auth = { isLoggedIn: authStore.isLoggedIn };
     if (isLoginRefusal(error, auth) || isLoginRefusal(data, auth)) {
       offerLoginAfterRefusal();
+      return;
+    }
+
+    // A file refused, or a required one missing:
+    // nothing was booked; back to the data step, the reason at its field.
+    const uploadRefusal = checkoutUploadRefusalOf(
+      data?.success === false ? data.error : backendErrorBodyOf(error),
+    );
+    if (uploadRefusal) {
+      checkoutUploadRefusal.value = {
+        fieldId: uploadRefusal.params.fieldId ?? null,
+        ...uploadRefusal,
+      };
+      notifyError(checkoutUploadMessage(uploadRefusal));
+      currentStep.value = stepNumberByKey("data") ?? currentStep.value;
       return;
     }
 
@@ -2569,8 +2671,6 @@ async function handleFinish() {
       notifyError(t("checkout.unknown_error"));
       return;
     }
-
-    console.log("Checkout successful", JSON.stringify(data, null, 2));
 
     const bookings = Array.isArray(data?.data?.groupBooking?.bookings)
       ? data.data.groupBooking.bookings
@@ -2615,8 +2715,7 @@ async function handleFinish() {
       statusQuery.pending = "1";
     }
     await router.push({ path: "/checkout/status", query: statusQuery });
-  } catch (e) {
-    console.error(e);
+  } catch {
     notifyError(t("checkout.unknown_error"));
   } finally {
     checkoutSubmitting.value = false;
@@ -2862,7 +2961,7 @@ function onReviewEdit(section) {
               </div>
 
               <div
-                v-if="groupBookingEnabled && isScheduleRelated"
+                v-if="showGroupBookingSection"
                 class="flex flex-col gap-3 p-4 rounded-xl border sm:flex-row sm:items-center sm:justify-between"
                 :class="
                   canCreateGroupBooking
@@ -2894,6 +2993,7 @@ function onReviewEdit(section) {
                     </p>
                     <p
                       v-if="groupBookingPermissionReason === 'loginRequired'"
+                      id="group-booking-login-hint"
                       class="text-xs mt-1.5 text-amber-700 dark:text-amber-300"
                     >
                       {{ $t("groupBooking.permission.loginRequired") }}
@@ -2904,30 +3004,16 @@ function onReviewEdit(section) {
                         {{ $t("groupBooking.permission.loginCta") }}
                       </NuxtLink>
                     </p>
-                    <p
-                      v-else-if="groupBookingPermissionReason === 'missingRole'"
-                      class="text-xs mt-1.5 text-amber-700 dark:text-amber-300"
-                    >
-                      {{ $t("groupBooking.permission.missingRole") }}
-                    </p>
-                    <p
-                      v-else-if="groupBookingPermissionReason === 'loading'"
-                      class="text-xs mt-1.5 text-gray-500 dark:text-gray-400 inline-flex items-center gap-1.5"
-                    >
-                      <UIcon
-                        name="i-lucide-loader-2"
-                        class="animate-spin"
-                        size="14"
-                      />
-                      {{ $t("groupBooking.permission.checking") }}
-                    </p>
                   </div>
                 </div>
                 <USwitch
                   v-model="useGroupBooking"
                   :label="$t('groupBooking.toggleLabel')"
-                  :disabled="
-                    !canCreateGroupBooking || isCheckingGroupBookingPermission
+                  :disabled="!canCreateGroupBooking"
+                  :aria-describedby="
+                    canCreateGroupBooking
+                      ? undefined
+                      : 'group-booking-login-hint'
                   "
                 />
               </div>
@@ -3090,7 +3176,26 @@ function onReviewEdit(section) {
                     :required-field-keys="mergedRequiredContactFields"
                     :comment-required="isCommentRequired"
                     :attachments="checkoutVisibleAttachments"
-                  />
+                  >
+                    <template #after-documents>
+                      <CheckoutGroupCustomerUploads
+                        v-if="
+                          isGroupBookingActive &&
+                            checkoutUploadFields.length > 0
+                        "
+                        v-model:uploads="groupCheckoutUploads"
+                        :fields="checkoutUploadFields"
+                        :members="groupBookingAttempts"
+                        :refusal="checkoutUploadRefusal"
+                      />
+                      <CheckoutCustomerUploads
+                        v-else-if="checkoutUploadFields.length > 0"
+                        v-model:files="checkoutUploadFiles"
+                        :fields="checkoutUploadFields"
+                        :refusal="checkoutUploadRefusal"
+                      />
+                    </template>
+                  </CheckoutContactStep>
                 </div>
               </Pane>
 
@@ -3112,7 +3217,23 @@ function onReviewEdit(section) {
               :required-field-keys="mergedRequiredContactFields"
               :comment-required="isCommentRequired"
               :attachments="checkoutVisibleAttachments"
-            />
+            >
+              <template #after-documents>
+                <CheckoutGroupCustomerUploads
+                  v-if="isGroupBookingActive && checkoutUploadFields.length > 0"
+                  v-model:uploads="groupCheckoutUploads"
+                  :fields="checkoutUploadFields"
+                  :members="groupBookingAttempts"
+                  :refusal="checkoutUploadRefusal"
+                />
+                <CheckoutCustomerUploads
+                  v-else-if="checkoutUploadFields.length > 0"
+                  v-model:files="checkoutUploadFiles"
+                  :fields="checkoutUploadFields"
+                  :refusal="checkoutUploadRefusal"
+                />
+              </template>
+            </CheckoutContactStep>
           </template>
 
           <template #step-payment>

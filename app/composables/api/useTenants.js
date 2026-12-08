@@ -5,7 +5,6 @@ export function useTenants() {
     const { data, error } = await api.get("/api/tenants");
 
     if (error) {
-      console.error("Error fetching tenants:", error);
       throw error;
     }
 
@@ -18,7 +17,6 @@ export function useTenants() {
     const { data, error } = await api.get(`/api/tenants/${tenantID}`);
 
     if (error) {
-      console.error("Error fetching tenant:", error);
       throw error;
     }
 
@@ -31,7 +29,6 @@ export function useTenants() {
     const { data, error } = await api.get(`/api/tenants/${tenantID}/payment-providers`);
 
     if (error) {
-      console.error("Error fetching tenant payment apps:", error);
       throw error;
     }
 
@@ -46,7 +43,6 @@ export function useTenants() {
     );
 
     if (error) {
-      console.error("Error fetching tenant user roles:", error);
       throw error;
     }
 

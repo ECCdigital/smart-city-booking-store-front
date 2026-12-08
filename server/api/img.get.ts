@@ -20,6 +20,7 @@ import {
 import dns from "node:dns/promises";
 import net from "node:net";
 import { isMediaFilePath } from "~~/shared/utils/mediaUrl";
+import { apiFetchNative, BackendUnavailableError } from "~~/server/api/utils/serverFetch.ts";
 
 const MAX_BYTES = 10 * 1024 * 1024; // 10MB Limit
 const TIMEOUT_MS = 8000;
@@ -122,42 +123,54 @@ export default eventHandler(async (event) => {
       }
     }
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+    // The backend is the API: asked through the wrapper, which hands on the
+    // request's id and writes the line of an API nobody reached. It is
+    // trusted for its whole chain of redirects.
+    const fromBackend = () =>
+      apiFetchNative(target, { redirect: "follow", headers }, { timeout: TIMEOUT_MS }).catch((e) => {
+        if (e instanceof BackendUnavailableError) throw createError({ statusCode: e.statusCode });
+        throw e;
+      });
 
-    // Redirects are followed by hand so every hop passes the same host check
-    // as the first one. The backend is trusted for its whole chain.
-    const res = await (async () => {
-      let current = target;
+    // A foreign host's redirects are followed by hand so every hop passes the
+    // same host check as the first one.
+    const fromForeignHost = async () => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+      try {
+        let current = target;
 
-      for (let hop = 0; ; hop++) {
-        const response = await fetch(current.toString(), {
-          redirect: isBackend ? "follow" : "manual",
-          headers,
-          signal: controller.signal,
-        });
+        for (let hop = 0; ; hop++) {
+          const response = await fetch(current.toString(), {
+            redirect: "manual",
+            headers,
+            signal: controller.signal,
+          });
 
-        const location = response.headers.get("location");
-        if (response.status < 300 || response.status >= 400 || !location) {
-          return response;
+          const location = response.headers.get("location");
+          if (response.status < 300 || response.status >= 400 || !location) {
+            return response;
+          }
+
+          if (hop >= MAX_REDIRECTS) {
+            throw new H3Error("Too many redirects");
+          }
+
+          current = new URL(location, current);
+          if (current.protocol !== "http:" && current.protocol !== "https:") {
+            throw new H3Error("Only http/https allowed");
+          }
+          await assertSafeHost(current.hostname);
         }
-
-        if (hop >= MAX_REDIRECTS) {
-          throw new H3Error("Too many redirects");
-        }
-
-        current = new URL(location, current);
-        if (current.protocol !== "http:" && current.protocol !== "https:") {
-          throw new H3Error("Only http/https allowed");
-        }
-        await assertSafeHost(current.hostname);
+      } finally {
+        clearTimeout(timer);
       }
-    })()
-      .catch((e) => {
-        if (e instanceof H3Error) throw e;
-        throw new H3Error("Fetch failed: " + String(e));
-      })
-      .finally(() => clearTimeout(timer));
+    };
+
+    const res = await (isBackend ? fromBackend() : fromForeignHost()).catch((e) => {
+      if (e instanceof H3Error) throw e;
+      throw new H3Error("Fetch failed: " + String(e));
+    });
 
     const forwardHeaders = () => {
       if (!isMediaFile) {

@@ -406,8 +406,8 @@ async function getCenterCoordinates(addressString) {
     if (Array.isArray(searchCoordinates) && searchCoordinates.length >= 2) {
       return [Number(searchCoordinates[1]), Number(searchCoordinates[0])];
     }
-  } catch (e) {
-    console.error(e);
+  } catch {
+    // The map falls back to its default centre.
   }
 
   return [53.5, 10.0];

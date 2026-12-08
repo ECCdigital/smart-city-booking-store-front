@@ -32,7 +32,6 @@ export const useBookableStore = defineStore("bookable", {
         this.error = null;
         return this.bookables;
       } catch (error) {
-        console.error("Error fetching bookables:", error);
         this.bookables = [];
         this.error = error;
         return this.bookables;

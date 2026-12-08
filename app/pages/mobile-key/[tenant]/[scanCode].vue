@@ -215,8 +215,7 @@ async function start() {
     }
 
     await resolveBooking();
-  } catch (error) {
-    console.error("Scan konnte nicht aufgelöst werden:", error);
+  } catch {
     fail(ACCESS_ERRORS.GENERIC);
   }
 }

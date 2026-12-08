@@ -5,7 +5,6 @@ export function useInstance() {
     const { data, error } = await api.get("/api/instance");
 
     if (error) {
-      console.error("Error fetching instance:", error);
       throw error;
     }
 

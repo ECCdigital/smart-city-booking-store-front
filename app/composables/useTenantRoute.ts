@@ -75,6 +75,12 @@ export const useTenantRoute = () => {
 
     const clone = { ...to };
 
+    // A target by path keeps the tenant like a string target does, so the
+    // start page's categories lead into the tenant's search.
+    if (typeof clone.path === "string") {
+      clone.path = tenantPath(clone.path);
+    }
+
     if (
       tenantID.value &&
       clone.name &&
@@ -90,6 +96,20 @@ export const useTenantRoute = () => {
     clone.query = navigationQuery;
 
     return clone;
+  }
+
+  /** The current path outside any tenant: `/t/diz/search` → `/search`. */
+  function pathWithoutTenant(path: string = route.path) {
+    return path.replace(/^\/t\/[^/]+/, "") || "/";
+  }
+
+  /** The same page outside the tenant, query and hash kept. */
+  function leaveTenant() {
+    return navigateTo({
+      path: pathWithoutTenant(),
+      query: route.query,
+      hash: route.hash,
+    });
   }
 
   function normalizePath(p: string) {
@@ -115,6 +135,8 @@ export const useTenantRoute = () => {
     tenantID,
     isTenantContext,
     tenantPath,
+    pathWithoutTenant,
+    leaveTenant,
     isActivePath,
     tenantTo,
   };

@@ -68,7 +68,6 @@ export default defineEventHandler(async (event) => {
   );
 
   if (error) {
-    console.error("Error requesting withdrawal:", error);
     throw createError(proxyErrorOf(error, "Failed to request withdrawal"));
   }
   return data ?? { success: true };

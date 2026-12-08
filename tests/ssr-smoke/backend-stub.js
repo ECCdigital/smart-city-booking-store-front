@@ -49,6 +49,8 @@ const routes = {
  *
  * `routes` is the live table: a check may swap a fixture for a request and put
  * it back, since the smoke server revalidates the Theme Bundle on every read.
+ * A key `"<METHOD> <path>"` with a function answers that method: the function
+ * gets the parsed body and returns `{ status, body }`.
  * `hits` counts the requests per path, answered or not.
  *
  * @param {{ themes?: object }} [options] - A Theme Bundle to answer with in
@@ -63,9 +65,19 @@ export function startBackendStub({ themes = THEMES } = {}) {
     "/api/catalog/themes": themes,
     [`/api/catalog/themes/${CATALOG}`]: themes,
   };
-  const server = http.createServer((req, res) => {
+  const server = http.createServer(async (req, res) => {
     const path = req.url.split("?")[0];
     hits.set(path, (hits.get(path) ?? 0) + 1);
+    if (req.method !== "GET" && typeof answers[`${req.method} ${path}`] === "function") {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const answer = answers[`${req.method} ${path}`](
+        JSON.parse(Buffer.concat(chunks).toString() || "null"),
+      );
+      res.writeHead(answer.status, { "content-type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify(answer.body));
+      return;
+    }
     const body = req.method === "GET" ? answers[path] : undefined;
     if (body === undefined) {
       unknown.add(`${req.method} ${path}`);

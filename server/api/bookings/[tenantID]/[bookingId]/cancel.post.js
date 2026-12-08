@@ -52,7 +52,6 @@ export default defineEventHandler(async (event) => {
   );
 
   if (error) {
-    console.error("Error cancelling booking:", error);
     throw createError(proxyErrorOf(error, "Failed to cancel booking"));
   }
   return data ?? { success: true };

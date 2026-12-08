@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { H3Event } from "h3";
 import { logger } from "./logger.js";
+import { apiFetchRaw } from "./serverFetch.ts";
 import {
   createThemeBundleStore,
   type ThemeBundleEntry,
@@ -52,10 +53,9 @@ async function fetchThemeBundle({
   etag: string | null;
   signal: AbortSignal;
 }): Promise<ThemeBundleFetchResult> {
-  const { apiBaseUrl } = useRuntimeConfig();
   const path = slug ? `/api/catalog/themes/${slug}` : `/api/catalog/themes`;
 
-  const response = await $fetch.raw<ThemeBundle>(`${apiBaseUrl}${path}`, {
+  const response = await apiFetchRaw<ThemeBundle>(path, {
     method: "GET",
     signal,
     headers: etag ? { "If-None-Match": etag } : undefined,
@@ -98,15 +98,14 @@ let store: ThemeBundleStore | undefined;
  */
 function getStore(): ThemeBundleStore {
   if (!store) {
-    const log = logger.child({ caller: "server/api/utils/themeBundle" });
     store = createThemeBundleStore({
       fetchBundle: fetchThemeBundle,
       buildView: (bundle, etag) =>
         buildThemeView(bundle, etag, {
           onIssue: (issue) =>
-            log.warn(
-              `Theme Bundle field ${issue.path} rejected (${issue.code}); ` +
-                `falling back for that part of the theme`,
+            logger.warn(
+              { log_event: "theme.bundle", field_path: issue.path, reason: issue.code },
+              "Theme Bundle field rejected",
             ),
         }),
       revalidateSeconds: revalidateSeconds(),
@@ -114,7 +113,6 @@ function getStore(): ThemeBundleStore {
         "NUXT_THEME_REVALIDATE_TIMEOUT_MS",
         DEFAULT_TIMEOUT_MS,
       ),
-      logger: { warn: (message) => log.warn(message) },
     });
   }
   return store;
