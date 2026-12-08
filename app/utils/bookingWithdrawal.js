@@ -326,6 +326,30 @@ export function withdrawalFormErrorsOf(form, { paid }) {
   return errors;
 }
 
+/** The fields of a transfer, asked for only with `REFUND_METHOD.BANK`. */
+const BANK_FIELDS = ["accountHolder", "iban", "bic", "consent"];
+
+/**
+ * The backend's verdicts on fields the form still keeps: a field the
+ * customer changed drops its own, and with a refund other than the transfer
+ * the hidden bank fields drop theirs - they would block sending unseen.
+ *
+ * @param {Record<string, string>} errors The verdicts so far, by field
+ * @param {Record<string, unknown>} now The form as it is now
+ * @param {Record<string, unknown> | undefined} before The form before
+ * @returns {Record<string, string>}
+ */
+export function keptServerErrorsOf(errors, now, before) {
+  return Object.fromEntries(
+    Object.entries(errors).filter(
+      ([field]) =>
+        now[field] === before?.[field] &&
+        (now.refundMethod === REFUND_METHOD.BANK ||
+          !BANK_FIELDS.includes(field)),
+    ),
+  );
+}
+
 /**
  * The body the BFF sends on: the token from the mail where there is one,
  * the series where its open dates are withdrawn together, the optional

@@ -75,8 +75,9 @@
           />
           <p class="leading-6">
             <!-- Only the state and amount bold; the series and the rest not. -->
-            <strong class="font-semibold">{{ paymentTitle }}</strong
-            >{{ paidForSeries ? ` ${paidForSeries}` : "" }}. {{ paymentText }}
+            <strong class="font-semibold">{{ paymentTitle }}</strong>{{
+              paidForSeries ? ` ${paidForSeries}` : ""
+            }}. {{ paymentText }}
           </p>
         </div>
 
@@ -377,6 +378,7 @@ import {
   REFUND_METHOD,
   WITHDRAWAL_FAILURE,
   WITHDRAWAL_SCOPE,
+  keptServerErrorsOf,
   offersSeriesWithdrawal,
   resolveWithdrawalFailure,
   withdrawalFormErrorsOf,
@@ -589,15 +591,12 @@ watch(
   },
 );
 
-// A field the customer changes drops the backend's verdict on it.
+// A field the customer changes drops the backend's verdict on it, and so
+// do the bank fields once the transfer is no longer chosen.
 watch(
   () => ({ ...form }),
   (now, before) => {
-    serverErrors.value = Object.fromEntries(
-      Object.entries(serverErrors.value).filter(
-        ([field]) => now[field] === before?.[field],
-      ),
-    );
+    serverErrors.value = keptServerErrorsOf(serverErrors.value, now, before);
   },
 );
 
