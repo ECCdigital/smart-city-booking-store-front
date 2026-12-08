@@ -108,13 +108,15 @@ export function withdrawalUrlOf(booking) {
 /**
  * The query the navigation carries on from a page, without the token of the
  * withdrawal form: it is the guest's key to one booking and must not travel
- * to other pages' addresses.
+ * to other pages' addresses. The form also stands under a tenant's prefix
+ * (`/t/:tenantID/withdrawal/…`).
  *
  * @param {string} path
  * @param {Record<string, unknown>} query
  */
 export function withoutWithdrawalToken(path, query) {
-  if (!String(path ?? "").startsWith("/withdrawal/") || !query?.token) {
+  const formPath = /^(?:\/t\/[^/]+)?\/withdrawal\//.test(String(path ?? ""));
+  if (!formPath || !query?.token) {
     return query;
   }
   const { token: _token, ...rest } = query;
@@ -329,21 +331,28 @@ export function withdrawalFormErrorsOf(form, { paid }) {
 /** The fields of a transfer, asked for only with `REFUND_METHOD.BANK`. */
 const BANK_FIELDS = ["accountHolder", "iban", "bic", "consent"];
 
+/** The fields of the refund, asked for only where the dates are paid. */
+const REFUND_FIELDS = ["refundMethod", ...BANK_FIELDS];
+
 /**
  * The backend's verdicts on fields the form still keeps: a field the
- * customer changed drops its own, and with a refund other than the transfer
- * the hidden bank fields drop theirs - they would block sending unseen.
+ * customer changed drops its own; with a refund other than the transfer the
+ * hidden bank fields drop theirs, and where the chosen dates are unpaid -
+ * no refund asked for - every refund field does. Hidden, they would block
+ * sending unseen.
  *
  * @param {Record<string, string>} errors The verdicts so far, by field
  * @param {Record<string, unknown>} now The form as it is now
  * @param {Record<string, unknown> | undefined} before The form before
+ * @param {{ paid?: boolean }} [scope] Whether the chosen dates are paid
  * @returns {Record<string, string>}
  */
-export function keptServerErrorsOf(errors, now, before) {
+export function keptServerErrorsOf(errors, now, before, { paid = true } = {}) {
   return Object.fromEntries(
     Object.entries(errors).filter(
       ([field]) =>
         now[field] === before?.[field] &&
+        (paid || !REFUND_FIELDS.includes(field)) &&
         (now.refundMethod === REFUND_METHOD.BANK ||
           !BANK_FIELDS.includes(field)),
     ),
