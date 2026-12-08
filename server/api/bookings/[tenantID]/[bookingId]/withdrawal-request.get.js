@@ -37,5 +37,5 @@ export default defineEventHandler(async (event) => {
   if (error) {
     throw createError(proxyErrorOf(error, "Failed to fetch withdrawal form"));
   }
-  return data;
+  return { success: true, data };
 });

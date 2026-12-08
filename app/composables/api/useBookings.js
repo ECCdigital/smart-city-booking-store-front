@@ -138,7 +138,8 @@ export function useBookings() {
     if (error) {
       throw error;
     }
-    return data;
+    // The BFF answers `{ success, data }`; the form reads the booking's view.
+    return data?.data;
   };
 
   /**
@@ -154,7 +155,7 @@ export function useBookings() {
     if (error) {
       throw error;
     }
-    return data;
+    return data?.data;
   };
 
   return {
