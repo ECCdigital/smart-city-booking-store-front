@@ -36,7 +36,12 @@
       </div>
       <!-- Keyboard, focus and the open state come with <details>, as with
            the cancellation terms beside it. -->
-      <details v-else class="group" @toggle="isOpen = $event.target.open">
+      <details
+        v-else
+        class="group"
+        :open="isOpen"
+        @toggle="isOpen = $event.target.open"
+      >
         <summary
           class="list-none [&::-webkit-details-marker]:hidden flex items-center justify-between gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
@@ -44,8 +49,7 @@
                Anzeigen“ says on its own what the button opens. The space
                keeps both words apart in that name. -->
           <span class="text-gray-500 dark:text-gray-400">
-            {{ $t("checkout.review.withdrawalLabel") }} </span
-          >{{ " " }}
+            {{ $t("checkout.review.withdrawalLabel") }} </span>{{ " " }}
           <span
             class="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:text-primary/75 transition-colors"
           >
