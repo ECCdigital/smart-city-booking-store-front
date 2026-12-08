@@ -1,5 +1,7 @@
 <script setup>
 import { reachedPerBookingLimit } from "~/utils/amountLimits";
+import { BOOKABLE_UNAVAILABLE } from "~/utils/checkoutErrors.js";
+import { useCheckoutErrorMessage } from "~/composables/checkout/useCheckoutErrorMessage.js";
 import { useFormatting } from "~/composables/utils/useFormatting.js";
 import { useBreakpointCheck } from "~/composables/utils/useBreakpointCheck.js";
 import CancellationRefundTierDisclosure from "~/components/CancellationRefundTierDisclosure.vue";
@@ -60,6 +62,11 @@ const emit = defineEmits(["update:amount"]);
 const { isGreaterThanLg: isSticky } = useBreakpointCheck();
 
 const { t } = useI18n();
+const checkoutError = useCheckoutErrorMessage();
+
+/** The message of a refused offer; an offer is unavailable without a code. */
+const errorText = (err) =>
+  checkoutError(err, { fallback: BOOKABLE_UNAVAILABLE }).text;
 const formatting = useFormatting();
 
 function formatEur(value) {
@@ -294,13 +301,8 @@ const hasContent = computed(() => {
             >
               {{ err.label }}
             </span>
-            <span class="block text-xs text-red-600 dark:text-red-400 mt-0.5">
-              {{
-                $t(
-                  err.reason || "checkout.bookable_unavailable",
-                  err.params || {},
-                )
-              }}
+            <span class="block text-xs text-red-700 dark:text-red-400 mt-0.5">
+              {{ errorText(err) }}
             </span>
           </div>
 

@@ -7,6 +7,7 @@ import {
   WEEKDAY_ORDER,
 } from "~/utils/recurrence.js";
 import { jsDateWithTime } from "~/utils/localDate.js";
+import { useCheckoutErrorMessage } from "~/composables/checkout/useCheckoutErrorMessage.js";
 
 const props = defineProps({
   tenantId: { type: String, default: null },
@@ -40,6 +41,7 @@ const props = defineProps({
 const emit = defineEmits(["update:modelValue", "update:attempts"]);
 
 const { t, locale } = useI18n();
+const checkoutError = useCheckoutErrorMessage();
 
 const intlLocale = computed(() => (locale.value === "de" ? "de-DE" : "en-GB"));
 
@@ -427,6 +429,9 @@ const ordinalOptions = ORDINAL_OPTIONS.map((o) => ({
 
 const statusFor = (start) => props.attemptStatuses?.[start] || null;
 
+/** The message of a refused date of the series, from the code of its own. */
+const attemptErrorText = (start) => checkoutError(statusFor(start)).text;
+
 const totalCount = computed(() => committedAttempts.value.length);
 const invalidCount = computed(() => {
   let count = 0;
@@ -735,12 +740,7 @@ function getWeekDayCardClass(wd) {
               v-if="statusFor(attempt.start)?.valid === false"
               class="text-xs text-red-700 dark:text-red-300 mt-0.5"
             >
-              {{
-                $t(
-                  statusFor(attempt.start)?.reason || "checkout.unknown_error",
-                  statusFor(attempt.start)?.params || {},
-                )
-              }}
+              {{ attemptErrorText(attempt.start) }}
             </p>
           </div>
           <div class="flex items-center gap-2 shrink-0">
