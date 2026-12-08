@@ -1109,6 +1109,17 @@ const groupBookingPermissionReason = computed(() => {
   return null;
 });
 
+// The series section shows only to whoever may create a series here, or may
+// after signing in. A signed-in person without a permitted role never sees it,
+// and nobody sees it while the roles still load.
+const showGroupBookingSection = computed(
+  () =>
+    groupBookingEnabled.value &&
+    isScheduleRelated.value &&
+    (canCreateGroupBooking.value ||
+      groupBookingPermissionReason.value === "loginRequired"),
+);
+
 watch(
   [groupBookingHasRoleRestriction, isLoggedIn, () => tenantID],
   ([hasRestriction, loggedIn]) => {
@@ -2943,7 +2954,7 @@ function onReviewEdit(section) {
               </div>
 
               <div
-                v-if="groupBookingEnabled && isScheduleRelated"
+                v-if="showGroupBookingSection"
                 class="flex flex-col gap-3 p-4 rounded-xl border sm:flex-row sm:items-center sm:justify-between"
                 :class="
                   canCreateGroupBooking
@@ -2975,6 +2986,7 @@ function onReviewEdit(section) {
                     </p>
                     <p
                       v-if="groupBookingPermissionReason === 'loginRequired'"
+                      id="group-booking-login-hint"
                       class="text-xs mt-1.5 text-amber-700 dark:text-amber-300"
                     >
                       {{ $t("groupBooking.permission.loginRequired") }}
@@ -2985,30 +2997,16 @@ function onReviewEdit(section) {
                         {{ $t("groupBooking.permission.loginCta") }}
                       </NuxtLink>
                     </p>
-                    <p
-                      v-else-if="groupBookingPermissionReason === 'missingRole'"
-                      class="text-xs mt-1.5 text-amber-700 dark:text-amber-300"
-                    >
-                      {{ $t("groupBooking.permission.missingRole") }}
-                    </p>
-                    <p
-                      v-else-if="groupBookingPermissionReason === 'loading'"
-                      class="text-xs mt-1.5 text-gray-500 dark:text-gray-400 inline-flex items-center gap-1.5"
-                    >
-                      <UIcon
-                        name="i-lucide-loader-2"
-                        class="animate-spin"
-                        size="14"
-                      />
-                      {{ $t("groupBooking.permission.checking") }}
-                    </p>
                   </div>
                 </div>
                 <USwitch
                   v-model="useGroupBooking"
                   :label="$t('groupBooking.toggleLabel')"
-                  :disabled="
-                    !canCreateGroupBooking || isCheckingGroupBookingPermission
+                  :disabled="!canCreateGroupBooking"
+                  :aria-describedby="
+                    canCreateGroupBooking
+                      ? undefined
+                      : 'group-booking-login-hint'
                   "
                 />
               </div>

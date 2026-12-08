@@ -1527,9 +1527,7 @@
     },
     "permission": {
       "loginRequired": "Für Serienbuchungen ist eine Anmeldung erforderlich.",
-      "loginCta": "Jetzt anmelden",
-      "missingRole": "Ihr Konto ist nicht berechtigt, Serienbuchungen für dieses Objekt zu erstellen.",
-      "checking": "Berechtigung wird geprüft …"
+      "loginCta": "Jetzt anmelden"
     }
   },
   "mobileKey": {
