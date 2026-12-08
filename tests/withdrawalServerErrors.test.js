@@ -40,3 +40,17 @@ describe("keptServerErrorsOf", () => {
     expect(keptServerErrorsOf(refund, now, now)).toEqual(refund);
   });
 });
+
+describe("keptServerErrorsOf for unpaid dates", () => {
+  it("drops every refund field's verdict once the chosen dates are unpaid", () => {
+    const bank = { refundMethod: "BANK_TRANSFER", iban: "DE00" };
+    const errors = {
+      iban: "booking.withdrawal.form.ibanInvalid",
+      refundMethod: "booking.withdrawal.form.refundMethodRequired",
+    };
+    expect(keptServerErrorsOf(errors, bank, bank, { paid: false })).toEqual({});
+    expect(keptServerErrorsOf(errors, bank, bank, { paid: true })).toEqual(
+      errors,
+    );
+  });
+});

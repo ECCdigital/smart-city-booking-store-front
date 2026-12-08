@@ -592,11 +592,17 @@ watch(
 );
 
 // A field the customer changes drops the backend's verdict on it, and so
-// do the bank fields once the transfer is no longer chosen.
+// do the bank fields once the transfer is no longer chosen, and every
+// refund field once the chosen dates are unpaid.
 watch(
-  () => ({ ...form }),
+  () => ({ form: { ...form }, paid: scoped.value.paid }),
   (now, before) => {
-    serverErrors.value = keptServerErrorsOf(serverErrors.value, now, before);
+    serverErrors.value = keptServerErrorsOf(
+      serverErrors.value,
+      now.form,
+      before?.form,
+      { paid: now.paid },
+    );
   },
 );
 
