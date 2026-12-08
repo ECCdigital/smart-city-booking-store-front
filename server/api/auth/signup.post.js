@@ -2,6 +2,7 @@ import { adminOrigin } from "~~/shared/utils/adminOrigin";
 import { parseReturnTarget } from "~~/shared/utils/returnTarget";
 import { storefrontUrl } from "~~/shared/utils/storefrontUrl";
 import { clientIpHeaders, throwIfRateLimited } from "~~/server/utils/rateLimit";
+import { apiFetch } from "~~/server/api/utils/serverFetch.ts";
 
 export default defineEventHandler(async (event) => {
   const {
@@ -15,7 +16,6 @@ export default defineEventHandler(async (event) => {
     nextUrl,
   } = await readBody(event);
   const {
-    apiBaseUrl: API_BASE_URL,
     userBaseUrl: USER_BASE_URL,
     public: { adminBaseUrl },
   } = useRuntimeConfig();
@@ -41,7 +41,7 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const response = await $fetch(`${API_BASE_URL}/auth/signup`, {
+    const response = await apiFetch("/auth/signup", {
       method: "POST",
       headers: clientIpHeaders(event),
       body: {

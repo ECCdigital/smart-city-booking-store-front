@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   LOGIN_REQUIRED,
   USER,
@@ -7,10 +7,6 @@ import {
   createStorefront,
   runInBrowser,
 } from "./fixtures/tokenWorld";
-
-vi.mock("~~/server/api/utils/logger.js", () => ({
-  logger: { warn: () => {}, info: () => {}, error: () => {} },
-}));
 
 /**
  * ECCdigital/tickets#108 in the browser: the checkout asks for its permission

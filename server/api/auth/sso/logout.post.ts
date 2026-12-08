@@ -1,6 +1,8 @@
+import { keycloakFetch } from "~~/server/api/utils/serverFetch.ts";
 import {
   getKeycloakConfig,
   getKeycloakEndpoints,
+  logSsoFailure,
 } from "~~/server/utils/keycloak";
 import { clearAuthCookies } from "~~/server/utils/authCookies";
 
@@ -12,7 +14,7 @@ export default defineEventHandler(async (event) => {
       const config = await getKeycloakConfig();
       const endpoints = getKeycloakEndpoints(config.serverUrl, config.realm);
 
-      await $fetch(endpoints.logout, {
+      await keycloakFetch(endpoints.logout, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({
@@ -21,7 +23,7 @@ export default defineEventHandler(async (event) => {
         }).toString(),
       });
     } catch (err) {
-      console.error("Keycloak logout error:", err);
+      logSsoFailure("logout", err);
     }
   }
 

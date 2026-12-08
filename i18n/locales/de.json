@@ -141,7 +141,6 @@
       "cardLinkSuccess": "Karte verknüpft",
       "cardLinkFailed": "Verknüpfung fehlgeschlagen",
       "cardLogin": "Karten-Anmeldung",
-      "ssoConfirm": "SSO-Anmeldung",
       "ssoRegister": "SSO-Registrierung",
       "notFound": "Seite nicht gefunden",
       "forbidden": "Zugriff verweigert",
@@ -282,18 +281,13 @@
     "logoutMessage": "Sie wurden erfolgreich abgemeldet.",
     "or": "oder",
     "ssoLoginOrg": "Ich melde mich mit meinem Dienstkonto an",
-    "sso": {
-      "confirmTitle": "SSO-Anmeldung",
-      "authenticatedAs": "Authentifiziert als",
-      "changeUser": "Benutzer wechseln",
-      "confirmError": "Die SSO-Sitzung ist abgelaufen. Bitte versuchen Sie es erneut.",
-      "tryAgain": "Erneut versuchen"
-    },
     "ssoError": {
       "title": "SSO-Fehler",
       "failed": "Die SSO-Anmeldung ist fehlgeschlagen.",
       "invalidState": "Ungültige Sitzung. Bitte versuchen Sie es erneut.",
       "missingParams": "Fehlende Parameter. Bitte versuchen Sie es erneut.",
+      "emailNotVerifiedTitle": "E-Mail-Adresse bestätigen",
+      "emailNotVerified": "Ihre E-Mail-Adresse ist beim Anmeldedienst noch nicht bestätigt. Bitte bestätigen Sie sie zuerst dort, etwa über den Link in der Bestätigungsmail, und melden Sie sich dann erneut an.",
       "generic": "Ein Fehler ist aufgetreten."
     },
     "errors": {
@@ -663,7 +657,8 @@
     "fittingResults": "{count} passendes Ergebnis | {count} passende Ergebnisse",
     "uncheckedResults": "{count} nicht geprüft | {count} nicht geprüft",
     "availabilityUnchecked": "Verfügbarkeit im Zeitraum nicht geprüft",
-    "provider": "Anbieter"
+    "provider": "Anbieter",
+    "leaveTenantHint": "Abwählen zeigt sofort die Angebote aller Anbieter."
   },
 
   "cardLogin": {
@@ -1532,9 +1527,7 @@
     },
     "permission": {
       "loginRequired": "Für Serienbuchungen ist eine Anmeldung erforderlich.",
-      "loginCta": "Jetzt anmelden",
-      "missingRole": "Ihr Konto ist nicht berechtigt, Serienbuchungen für dieses Objekt zu erstellen.",
-      "checking": "Berechtigung wird geprüft …"
+      "loginCta": "Jetzt anmelden"
     }
   },
   "mobileKey": {

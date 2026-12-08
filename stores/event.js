@@ -23,7 +23,6 @@ export const useEventStore = defineStore("event", {
         this.error = null;
         return this.events;
       } catch (error) {
-        console.error("Error fetching events:", error);
         this.events = [];
         this.error = error;
         return this.events;

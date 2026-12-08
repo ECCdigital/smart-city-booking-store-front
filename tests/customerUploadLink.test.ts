@@ -175,7 +175,7 @@ describe("the link of a guest", () => {
       string,
       { method: string; headers: Record<string, string> },
     ];
-    expect(url).toBe("http://backend.test/api/v2/t1/customer-uploads-by-link");
+    expect(url).toBe("/api/v2/t1/customer-uploads-by-link");
     expect(init.method).toBe("GET");
     expect(init.headers[LINK_HEADER]).toBe(LINK);
     expect(init.headers).not.toHaveProperty("Authorization");

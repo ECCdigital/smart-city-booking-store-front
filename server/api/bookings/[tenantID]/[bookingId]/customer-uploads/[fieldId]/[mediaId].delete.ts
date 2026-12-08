@@ -1,4 +1,4 @@
-import { serverFetch } from "~~/server/api/utils/serverFetch";
+import { serverFetch } from "~~/server/api/utils/serverFetch.ts";
 import { proxyErrorOf } from "~~/server/utils/proxyError";
 import { customerUploadPath } from "~~/server/utils/customerUploadProxy";
 import { clientIpHeaders } from "~~/server/utils/rateLimit";

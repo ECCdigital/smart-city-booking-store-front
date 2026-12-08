@@ -16,7 +16,6 @@ export default defineEventHandler(async (event) => {
   );
 
   if (error) {
-    console.error("Error fetching booking status:", error);
     throw createError(proxyErrorOf(error, "Failed to fetch booking status"));
   }
   return data;

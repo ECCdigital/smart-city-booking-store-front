@@ -1,18 +1,15 @@
-export default defineEventHandler(async () => {
-  const { apiBaseUrl: API_BASE_URL } = useRuntimeConfig();
+import { apiFetch } from "~~/server/api/utils/serverFetch.ts";
+import { proxyErrorOf, upstreamErrorOf } from "~~/server/utils/proxyError";
 
+export default defineEventHandler(async () => {
   try {
-    const response = await $fetch(`${API_BASE_URL}/api/instances/public`, {
+    return await apiFetch("/api/instances/public", {
       method: "GET",
       server: true,
     });
-
-    return response;
   } catch (error) {
-    throw createError({
-      statusCode: 500,
-      statusMessage: "Failed to fetch instance",
-      data: error.message,
-    });
+    throw createError(
+      proxyErrorOf(upstreamErrorOf(error), "Failed to fetch instance"),
+    );
   }
 });

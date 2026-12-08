@@ -19,6 +19,5 @@ export default defineEventHandler(async (event) => {
       data: error.message,
     });
   }
-  console.log("#iCal data fetched successfully:", data);
   return data;
 });

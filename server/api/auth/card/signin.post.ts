@@ -1,4 +1,5 @@
 import type { UpstreamError } from "~~/server/utils/upstreamError";
+import { apiFetch } from "~~/server/api/utils/serverFetch.ts";
 
 /** Card sign-in answers with one of two shapes, told apart by the flag. */
 type CardSigninResponse =
@@ -13,7 +14,6 @@ type CardSigninResponse =
 
 export default defineEventHandler(async (event) => {
     const { appId, publicId, secret } = await readBody(event);
-    const { apiBaseUrl: API_BASE_URL } = useRuntimeConfig();
 
     if (!appId || !publicId || !secret) {
         throw createError({
@@ -23,7 +23,7 @@ export default defineEventHandler(async (event) => {
     }
 
     try {
-        const response = await $fetch<CardSigninResponse>(`${API_BASE_URL}/auth/card/signin`, {
+        const response = await apiFetch<CardSigninResponse>("/auth/card/signin", {
             method: "POST",
             body: { appId, publicId, secret },
         });

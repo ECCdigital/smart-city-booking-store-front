@@ -106,14 +106,12 @@ export function useBookableDetailContent(itemSource, isEvent) {
       end: query.end ?? null,
     }),
     set: (tp) => {
-      console.log("renew period!");
       query.start = tp?.start ?? null;
       query.end = tp?.end ?? null;
     },
   });
 
   const timePeriodDuration = computed(() => {
-    console.log("renew duration");
     if (!hasValidTimePeriod.value) return null;
     const diffMs =
       Number(timePeriod.value.end) - Number(timePeriod.value.start);
