@@ -9,10 +9,10 @@
     />
 
     <template v-else>
-      <p class="mb-3">{{ definition.caption }}</p>
       <FilterCheckboxGroup
           v-if="filterType === 'select'"
           v-model="localValue"
+          :legend="definition.caption"
           :items="meta.options"
           use-more-button
           @change="emitChange"
