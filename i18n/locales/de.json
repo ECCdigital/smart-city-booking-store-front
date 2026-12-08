@@ -657,7 +657,8 @@
     "fittingResults": "{count} passendes Ergebnis | {count} passende Ergebnisse",
     "uncheckedResults": "{count} nicht geprüft | {count} nicht geprüft",
     "availabilityUnchecked": "Verfügbarkeit im Zeitraum nicht geprüft",
-    "provider": "Anbieter"
+    "provider": "Anbieter",
+    "leaveTenantHint": "Abwählen zeigt sofort die Angebote aller Anbieter."
   },
 
   "cardLogin": {
