@@ -771,7 +771,7 @@
     },
     "unknown": {
       "cause": "Die Buchung konnte nicht geprüft werden.",
-      "action": "Bitte versuchen Sie es erneut. Besteht das Problem weiter, wenden Sie sich an den Anbieter."
+      "action": "Bitte versuchen Sie es erneut. Besteht das Problem weiter, wenden Sie sich an {provider}."
     },
     "bookable_not_found": {
       "cause": "Dieses Angebot ist nicht mehr verfügbar und kann nicht gebucht werden.",
@@ -869,15 +869,30 @@
     },
     "unknown_error": {
       "cause": "Bei der Validierung ist ein unbekannter Fehler aufgetreten.",
-      "action": "Bitte versuchen Sie es erneut. Besteht das Problem weiter, wenden Sie sich an den Anbieter."
+      "action": "Bitte versuchen Sie es erneut. Besteht das Problem weiter, wenden Sie sich an {provider}."
     },
     "payment_failed": {
       "cause": "Die Zahlung konnte nicht gestartet werden.",
-      "action": "Bitte versuchen Sie es erneut oder wählen Sie eine andere Zahlungsart."
+      "action": "Bitte versuchen Sie es erneut oder wählen Sie eine andere Zahlungsart. Besteht das Problem weiter, wenden Sie sich an {provider}."
+    },
+    "booked_payment_open": {
+      "cause": "Ihre Buchung {bookings} ist angelegt, die Zahlung ist aber nicht abgeschlossen. | Ihre Buchungen {bookings} sind angelegt, die Zahlung ist aber nicht abgeschlossen.",
+      "action": "Bitte buchen Sie nicht erneut, sondern wenden Sie sich an {provider}, um die Zahlung zu klären."
+    },
+    "provider_contact": {
+      "plain": "den Anbieter",
+      "named": "den Anbieter {name}",
+      "contact_person": "Ansprechperson: {name}"
+    },
+    "completion_alert": {
+      "title": "Buchung nicht abgeschlossen",
+      "title_booked": "Buchung angelegt, Zahlung offen",
+      "booking_number": "Buchungsnummer | Buchungsnummern",
+      "submit_locked": "Die Buchung ist bereits angelegt und kann nicht noch einmal gesendet werden."
     },
     "payment_provider_unavailable": {
       "cause": "Die gewählte Zahlungsart ist derzeit nicht verfügbar.",
-      "action": "Bitte wählen Sie eine andere Zahlungsart oder versuchen Sie es später erneut."
+      "action": "Bitte wählen Sie eine andere Zahlungsart oder versuchen Sie es später erneut. Besteht das Problem weiter, wenden Sie sich an {provider}."
     },
     "locker_unavailable": {
       "cause": "Das Schließfach konnte nicht reserviert werden.",
@@ -935,7 +950,7 @@
     },
     "completion_failed": {
       "cause": "Die Buchung konnte wegen eines unerwarteten Fehlers nicht abgeschlossen werden.",
-      "action": "Bitte versuchen Sie es erneut. Besteht das Problem weiter, wenden Sie sich an den Anbieter."
+      "action": "Bitte versuchen Sie es erneut. Besteht das Problem weiter, wenden Sie sich an {provider}."
     },
     "address_blacklisted_operator": "den Betreiber dieses Angebots",
     "address_blacklisted_title": "Buchung nicht möglich",

@@ -26,6 +26,7 @@ import {
 import CheckoutPaymentStep from "~/components/checkout/CheckoutPaymentStep.vue";
 import CheckoutReviewStep from "~/components/checkout/CheckoutReviewStep.vue";
 import CheckoutAddressBlacklistedAlert from "~/components/checkout/CheckoutAddressBlacklistedAlert.vue";
+import CheckoutCompletionAlert from "~/components/checkout/CheckoutCompletionAlert.vue";
 import { useAuthStore } from "~~/stores/auth.js";
 import { useNotification } from "~/composables/useNotification.js";
 import { useCheckoutErrorMessage } from "~/composables/checkout/useCheckoutErrorMessage.js";
@@ -34,6 +35,7 @@ import {
   ADDRESS_BLACKLISTED,
   addressBlacklistedContact,
   labelled,
+  providerContactOf,
   resolveCheckoutErrorKey,
   resolveCheckoutFailureKey,
   seriesRefusalOf,
@@ -721,6 +723,25 @@ async function showBlacklistRefusal(apiError) {
     block: "center",
   });
 }
+
+// A completion that failed in a way the booker cannot fix:
+// the booking that stands while its payment is open, or a technical
+// failure. Its message, with the provider's contact, stays on the review
+// step instead of a toast, until the booking is sent again.
+const completionRefusal = ref(null);
+const completionRefusalAlert = ref(null);
+
+// The booking stands while its payment is open: sending it again would book
+// it twice, so the submit stays locked and the form is no longer kept for a
+// reload.
+/** The provider's general contact the message hands out, null without one. */
+const providerContact = computed(() =>
+  providerContactOf(data.value?.tenant),
+);
+
+const bookedWithPaymentOpen = computed(
+  () => completionRefusal.value?.bookingIds?.length > 0,
+);
 
 const customerComment = ref("");
 const attachmentAccepted = ref({});
@@ -2054,7 +2075,7 @@ function withSyncedStepAndPeriod(querySource, stepValue) {
 }
 
 function persistCheckoutState() {
-  if (!import.meta.client) return;
+  if (!import.meta.client || bookedWithPaymentOpen.value) return;
   const payload = {
     currentStep: currentStep.value,
     selectedTimePeriod: selectedTimePeriod.value,
@@ -2295,7 +2316,7 @@ const canGoNext = computed(() => {
     return !!id && paymentProviders.value.some((p) => p.id === id);
   }
   if (key === "confirm") {
-    return hasConfirmableSummary.value;
+    return hasConfirmableSummary.value && !bookedWithPaymentOpen.value;
   }
   return true;
 });
@@ -2514,7 +2535,10 @@ function firstPaymentContinueUrl(payment) {
  * cause and action, and the remaining capacity where the refusal names it.
  */
 function completionErrorText(failure) {
-  const message = checkoutError(failure, { stage: "complete" });
+  const message = checkoutError(failure, {
+    stage: "complete",
+    contact: providerContact.value,
+  });
   const { params } = message;
   const text = labelled(params.title, message.text);
   if (params.remaining === undefined || params.totalCapacity === undefined) {
@@ -2527,11 +2551,37 @@ function completionErrorText(failure) {
   return `${text}\n${capacity}`;
 }
 
+/**
+ * The message of a refused or failed completion: on the review step, with
+ * the provider's contact, where the booker cannot fix it, otherwise as a
+ * toast.
+ */
+async function notifyCompletionFailure(failure) {
+  const message = checkoutError(failure, {
+    stage: "complete",
+    contact: providerContact.value,
+  });
+  if (!message.contactProvider) {
+    notifyError(completionErrorText(failure));
+    return;
+  }
+  completionRefusal.value = message;
+  if (bookedWithPaymentOpen.value && import.meta.client) {
+    sessionStorage.removeItem(checkoutStateStorageKey.value);
+  }
+  await nextTick();
+  completionRefusalAlert.value?.$el?.scrollIntoView?.({
+    behavior: "smooth",
+    block: "center",
+  });
+}
+
 async function handleFinish() {
   if (!canGoNext.value || checkoutSubmitting.value) return;
 
   checkoutSubmitting.value = true;
   blacklistRefusal.value = null;
+  completionRefusal.value = null;
   try {
     const payload = isGroupBookingActive.value
       ? buildGroupCheckoutPayload()
@@ -2569,7 +2619,7 @@ async function handleFinish() {
       // An offer withdrawn or whose tenant stopped being public (pending
       // approval or declined) since the form was opened answers 404, which
       // names it as no longer available.
-      notifyError(completionErrorText(error));
+      await notifyCompletionFailure(error);
       return;
     }
 
@@ -2578,12 +2628,12 @@ async function handleFinish() {
         await showBlacklistRefusal(data.error);
         return;
       }
-      notifyError(completionErrorText(data.error));
+      await notifyCompletionFailure(data);
       return;
     }
 
     if (!data?.success) {
-      notifyError(completionErrorText(data));
+      await notifyCompletionFailure(data);
       return;
     }
 
@@ -2598,7 +2648,7 @@ async function handleFinish() {
       [];
 
     if (!booking) {
-      notifyError(completionErrorText(null));
+      await notifyCompletionFailure(null);
       return;
     }
 
@@ -2631,7 +2681,7 @@ async function handleFinish() {
     }
     await router.push({ path: "/checkout/status", query: statusQuery });
   } catch {
-    notifyError(completionErrorText(null));
+    await notifyCompletionFailure(null);
   } finally {
     checkoutSubmitting.value = false;
   }
@@ -3174,6 +3224,13 @@ function onReviewEdit(section) {
               class="mb-6"
               :mail-address="blacklistRefusal"
             />
+            <CheckoutCompletionAlert
+              v-if="completionRefusal"
+              ref="completionRefusalAlert"
+              class="mb-6"
+              :message="completionRefusal"
+              :title="completionRefusal.params.title"
+            />
             <CheckoutReviewStep
               v-model:applied-coupon="appliedCouponCode"
               v-model:applied-coupon-details="appliedCouponDetails"
@@ -3211,6 +3268,11 @@ function onReviewEdit(section) {
               :step-current="currentStep"
               :step-total="steps.length"
               :can-submit="canGoNext && !checkoutSubmitting"
+              :submit-locked-hint="
+                bookedWithPaymentOpen
+                  ? t('checkout.completion_alert.submit_locked')
+                  : ''
+              "
               :is-submitting="checkoutSubmitting"
               :has-payment-step="needsPaymentSelectionStep"
               :requires-manual-approval="requiresManualApproval"

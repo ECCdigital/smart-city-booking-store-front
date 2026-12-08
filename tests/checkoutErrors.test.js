@@ -7,12 +7,16 @@ import {
   addressBlacklistedContact,
   addressBlacklistedRefusalOf,
   backendErrorBodyOf,
+  bookingIdsOf,
   checkoutErrorMessage,
   checkoutRefusalOf,
   resolveCheckoutErrorKey,
   labelled,
+  providerContactOf,
+  providerPhraseOf,
   resolveCheckoutFailureKey,
   seriesRefusalOf,
+  telHrefOf,
 } from "~/utils/checkoutErrors.js";
 
 /**
@@ -301,6 +305,10 @@ describe("the message of a refusal: cause and action", () => {
       params: {},
       cause,
       action,
+      actionKey: `${reason}.action`,
+      provider: { base: "den Anbieter", details: [], text: "den Anbieter" },
+      bookingIds: [],
+      contactProvider: false,
       text: `${cause} ${action}`,
     });
   });
@@ -370,6 +378,10 @@ describe("the general message", () => {
       cause: "Bei der Validierung ist ein unbekannter Fehler aufgetreten.",
       action:
         "Bitte versuchen Sie es erneut. Besteht das Problem weiter, wenden Sie sich an den Anbieter.",
+      actionKey: "checkout.unknown_error.action",
+      provider: { base: "den Anbieter", details: [], text: "den Anbieter" },
+      bookingIds: [],
+      contactProvider: true,
       text: check,
     });
     expect(message(null).text).toBe(check);
@@ -558,5 +570,238 @@ describe("labelled", () => {
   it("is the text alone without a name", () => {
     expect(labelled(undefined, "Ausgebucht.")).toBe("Ausgebucht.");
     expect(labelled("  ", "Ausgebucht.")).toBe("Ausgebucht.");
+  });
+});
+
+describe("the provider's contact at a technical failure", () => {
+  it.each([
+    "checkout.unknown",
+    "checkout.payment_failed",
+    "checkout.payment_provider_unavailable",
+  ])("is asked for at %s", (reason) => {
+    expect(
+      message({ success: false, checkoutId: "c0ffee-42", error: { reason } })
+        .contactProvider,
+    ).toBe(true);
+  });
+
+  it("is asked for at the general message of a completion", () => {
+    expect(
+      message(failure(500, { success: false }), "de", { stage: "complete" })
+        .contactProvider,
+    ).toBe(true);
+  });
+
+  it("is not asked for at a refusal of the booker's own choice", () => {
+    expect(
+      message({ reason: "checkout.duration_too_long" }).contactProvider,
+    ).toBe(false);
+  });
+
+  it("names no error id in the text, even where the answer has one", () => {
+    const { text } = message({
+      success: false,
+      checkoutId: "c0ffee-42",
+      error: { reason: "checkout.unknown" },
+    });
+
+    expect(text).not.toContain("c0ffee-42");
+    expect(text).not.toContain("Fehler-Kennung");
+  });
+});
+
+describe("providerContactOf", () => {
+  it("is the tenant's general contact, trimmed", () => {
+    expect(
+      providerContactOf({
+        name: " Testmandant ",
+        contactName: "Marvin Anders",
+        phone: "04641 / 78 58",
+        mail: "info@example.test ",
+        website: "example.test",
+      }),
+    ).toEqual({
+      name: "Testmandant",
+      contactName: "Marvin Anders",
+      phone: "04641 / 78 58",
+      mail: "info@example.test",
+    });
+  });
+
+  it("needs a phone or a mail to ask", () => {
+    expect(providerContactOf({ name: "Testmandant", phone: "0123" })).toMatchObject({
+      phone: "0123",
+      mail: "",
+    });
+    expect(
+      providerContactOf({ name: "Testmandant", contactName: "Marvin Anders" }),
+    ).toBeNull();
+    expect(providerContactOf(null)).toBeNull();
+  });
+});
+
+describe("the provider's contact in the sentence of the action", () => {
+  const contact = providerContactOf({
+    name: "Testmandant",
+    contactName: "Marvin Anders",
+    phone: "04641 / 78 58",
+    mail: "info@example.test",
+  });
+  const withContact = (failure, locale = "de") =>
+    message(failure, locale, { stage: "complete", contact });
+
+  it("follows the provider in the general message", () => {
+    expect(withContact({ reason: "checkout.unknown" }).text).toBe(
+      "Die Buchung konnte nicht geprüft werden. Bitte versuchen Sie es erneut. Besteht das Problem weiter, wenden Sie sich an den Anbieter Testmandant (Ansprechperson: Marvin Anders, 04641 / 78 58, info@example.test).",
+    );
+    expect(withContact(null).action).toBe(
+      "Bitte versuchen Sie es erneut. Besteht das Problem weiter, wenden Sie sich an den Anbieter Testmandant (Ansprechperson: Marvin Anders, 04641 / 78 58, info@example.test).",
+    );
+  });
+
+  it("follows the provider where a payment could not start", () => {
+    expect(
+      withContact({ reason: "checkout.payment_provider_unavailable" }).action,
+    ).toBe(
+      "Bitte wählen Sie eine andere Zahlungsart oder versuchen Sie es später erneut. Besteht das Problem weiter, wenden Sie sich an den Anbieter Testmandant (Ansprechperson: Marvin Anders, 04641 / 78 58, info@example.test).",
+    );
+  });
+
+  it("follows the provider of a booking whose payment is open", () => {
+    expect(
+      withContact({
+        reason: "checkout.payment_failed",
+        params: { bookingId: "B-1001" },
+      }).action,
+    ).toBe(
+      "Bitte buchen Sie nicht erneut, sondern wenden Sie sich an den Anbieter Testmandant (Ansprechperson: Marvin Anders, 04641 / 78 58, info@example.test), um die Zahlung zu klären.",
+    );
+  });
+
+  it("speaks English", () => {
+    expect(withContact({ reason: "checkout.unknown" }, "en").action).toBe(
+      "Please try again. If the problem persists, contact the provider Testmandant (contact person: Marvin Anders, 04641 / 78 58, info@example.test).",
+    );
+  });
+
+  it("is the provider alone without a contact", () => {
+    expect(message({ reason: "checkout.unknown" }).action).toBe(
+      "Bitte versuchen Sie es erneut. Besteht das Problem weiter, wenden Sie sich an den Anbieter.",
+    );
+  });
+
+  it("leaves out what the provider does not name", () => {
+    const { t } = i18nOf("de");
+
+    expect(
+      providerPhraseOf(
+        providerContactOf({ mail: "info@example.test" }),
+        t,
+      ).text,
+    ).toBe("den Anbieter (info@example.test)");
+    expect(
+      providerPhraseOf(
+        providerContactOf({ name: "Testmandant", phone: "0123" }),
+        t,
+      ).text,
+    ).toBe("den Anbieter Testmandant (0123)");
+  });
+
+  it("links phone and mail in its parts", () => {
+    const { t } = i18nOf("de");
+
+    expect(providerPhraseOf(contact, t).details).toEqual([
+      { text: "Ansprechperson: Marvin Anders", href: null },
+      { text: "04641 / 78 58", href: "tel:046417858" },
+      { text: "info@example.test", href: "mailto:info@example.test" },
+    ]);
+  });
+});
+
+describe("telHrefOf", () => {
+  it("dials the digits of a written number", () => {
+    expect(telHrefOf("04641 / 78 58")).toBe("tel:046417858");
+    expect(telHrefOf("+49 (0) 4641-78 58")).toBe("tel:+4946417858");
+  });
+});
+
+describe("a payment that could not start after the booking", () => {
+  const checkoutId = "c0ffee-42";
+
+  it("names the booking number, the open payment and the provider", () => {
+    const result = message(
+      {
+        success: false,
+        checkoutId,
+        error: {
+          reason: "checkout.payment_provider_unavailable",
+          params: { bookingId: "B-1001" },
+        },
+      },
+      "de",
+      { stage: "complete" },
+    );
+
+    expect(result).toMatchObject({
+      code: "checkout.payment_provider_unavailable",
+      bookingIds: ["B-1001"],
+      contactProvider: true,
+      cause:
+        "Ihre Buchung B-1001 ist angelegt, die Zahlung ist aber nicht abgeschlossen.",
+      action:
+        "Bitte buchen Sie nicht erneut, sondern wenden Sie sich an den Anbieter, um die Zahlung zu klären.",
+    });
+  });
+
+  it("names the booking number of a locker that could not be reserved", () => {
+    const { cause, bookingIds } = message({
+      reason: "checkout.locker_unavailable",
+      params: { bookingId: "B-1002" },
+    });
+
+    expect(bookingIds).toEqual(["B-1002"]);
+    expect(cause).toContain("B-1002");
+  });
+
+  it("names each booking of a series", () => {
+    expect(
+      message(
+        {
+          reason: "checkout.payment_failed",
+          params: { bookingIds: ["B-1", "B-2"] },
+        },
+        "en",
+      ).cause,
+    ).toBe(
+      "Your bookings B-1, B-2 have been created, but the payment is not complete.",
+    );
+  });
+
+  it("keeps the code's own text without a booking", () => {
+    expect(
+      message({ reason: "checkout.payment_provider_unavailable", params: {} })
+        .cause,
+    ).toBe("Die gewählte Zahlungsart ist derzeit nicht verfügbar.");
+  });
+
+  it("names no booking for another code", () => {
+    expect(
+      message({
+        reason: "checkout.event_full",
+        params: { bookingId: "B-1" },
+      }).bookingIds,
+    ).toEqual([]);
+  });
+});
+
+describe("bookingIdsOf", () => {
+  it("reads one booking or the bookings of a series", () => {
+    expect(bookingIdsOf({ bookingId: " B-1 " })).toEqual(["B-1"]);
+    expect(bookingIdsOf({ bookingIds: ["B-1", "", null, "B-2"] })).toEqual([
+      "B-1",
+      "B-2",
+    ]);
+    expect(bookingIdsOf({})).toEqual([]);
+    expect(bookingIdsOf(undefined)).toEqual([]);
   });
 });

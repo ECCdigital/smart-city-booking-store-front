@@ -127,6 +127,55 @@ const GENERAL_MESSAGE = Object.freeze({
 
 const NO_REFUSAL = Object.freeze({ code: null, params: {} });
 
+/** The code of a failure the backend did not expect. */
+const UNKNOWN = "checkout.unknown";
+const PAYMENT_FAILED = "checkout.payment_failed";
+const PAYMENT_PROVIDER_UNAVAILABLE = "checkout.payment_provider_unavailable";
+const LOCKER_UNAVAILABLE = "checkout.locker_unavailable";
+
+/**
+ * The codes of a technical failure: nothing the booker can change, so the
+ * message hands out the provider's contact to ask.
+ */
+const CONTACT_CODES = new Set([
+  UNKNOWN,
+  PAYMENT_FAILED,
+  PAYMENT_PROVIDER_UNAVAILABLE,
+]);
+
+/**
+ * The codes of a payment that could not start after the booking was
+ * created: where the backend names the booking, the message says it stands
+ * and its payment is open.
+ */
+const AFTER_BOOKING_CODES = new Set([
+  PAYMENT_FAILED,
+  PAYMENT_PROVIDER_UNAVAILABLE,
+  LOCKER_UNAVAILABLE,
+]);
+
+/** The message of a booking that stands while its payment is open. */
+export const BOOKED_PAYMENT_OPEN = "checkout.booked_payment_open";
+
+const nonEmptyString = (value) =>
+  typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+
+/**
+ * The numbers of the bookings a failed payment start names in its `params`:
+ * `bookingIds` of a series, `bookingId` of a single booking; empty without.
+ *
+ * @param {object} params The `params` of the refusal
+ * @returns {string[]}
+ */
+export function bookingIdsOf(params) {
+  const ids = Array.isArray(params?.bookingIds)
+    ? params.bookingIds
+    : [params?.bookingId];
+  return ids
+    .map((id) => (typeof id === "number" ? String(id) : nonEmptyString(id)))
+    .filter(Boolean);
+}
+
 /** A code as its i18n key: with the prefix of the checkout, null for none. */
 function codeOf(value) {
   if (typeof value !== "string" || !value) return null;
@@ -184,24 +233,55 @@ export function checkoutRefusalOf(failure) {
  *
  * @param {unknown} failure Any form `checkoutRefusalOf` reads
  * @param {{ t: Function, te: Function }} i18n The functions of vue-i18n
- * @param {{ stage?: "check"|"complete", fallback?: string }} [options] The
+ * @param {{ stage?: "check"|"complete", fallback?: string, contact?: object|null }} [options] The
  *   check of the selection (default) or the completion of the booking; the
- *   code of a failure without a `reason`
- * @returns {{ code: string|null, params: object, cause: string, action: string, text: string }}
+ *   code of a failure without a `reason`; the provider's contact of
+ *   `providerContactOf`, which the action names where it asks to contact
+ *   the provider
+ * A technical failure (`checkout.unknown`, a payment that could not start,
+ * the general message) asks to contact the provider: `contactProvider`.
+ * The action names the provider with its contact in the sentence
+ * (`{provider}`): `provider` holds that phrase in parts, for a page that
+ * links phone and mail; `actionKey` is the action's i18n key.
+ * A payment that could not start after the booking was created names the
+ * booking numbers instead of the code's own text, says the payment is open
+ * and asks to contact the provider as well.
+ *
+ * @returns {{ code: string|null, params: object, cause: string, action: string, actionKey: string, provider: ProviderPhrase, bookingIds: string[], contactProvider: boolean, text: string }}
  */
 export function checkoutErrorMessage(
   failure,
   { t, te },
-  { stage = "check", fallback = null } = {},
+  { stage = "check", fallback = null, contact = null } = {},
 ) {
+  const provider = providerPhraseOf(contact, t);
   const { code: named, params } = checkoutRefusalOf(failure);
   const hasReason =
     isRecord(failure) && typeof failure.reason === "string" && failure.reason;
   const code = named ?? (hasReason ? null : codeOf(fallback));
-  const key =
-    code && te(`${code}.cause`)
-      ? code
-      : (GENERAL_MESSAGE[stage] ?? GENERAL_MESSAGE.check);
+  const bookingIds = AFTER_BOOKING_CODES.has(code) ? bookingIdsOf(params) : [];
+  if (bookingIds.length > 0) {
+    const values = {
+      ...params,
+      bookings: bookingIds.join(", "),
+      provider: provider.text,
+    };
+    return withText({
+      code,
+      params,
+      cause: t(`${BOOKED_PAYMENT_OPEN}.cause`, values, bookingIds.length),
+      action: t(`${BOOKED_PAYMENT_OPEN}.action`, values),
+      actionKey: `${BOOKED_PAYMENT_OPEN}.action`,
+      provider,
+      bookingIds,
+      contactProvider: true,
+    });
+  }
+
+  const general = !(code && te(`${code}.cause`));
+  const key = general
+    ? (GENERAL_MESSAGE[stage] ?? GENERAL_MESSAGE.check)
+    : code;
   const values =
     code === ADDRESS_BLACKLISTED
       ? {
@@ -210,10 +290,99 @@ export function checkoutErrorMessage(
             addressBlacklistedContact(params) ||
             t("checkout.address_blacklisted_operator"),
         }
-      : params;
-  const cause = t(`${key}.cause`, values);
-  const action = t(`${key}.action`, values);
-  return { code, params, cause, action, text: `${cause} ${action}` };
+      : { ...params, provider: provider.text };
+  return withText({
+    code,
+    params,
+    cause: t(`${key}.cause`, values),
+    action: t(`${key}.action`, values),
+    actionKey: `${key}.action`,
+    provider,
+    bookingIds,
+    contactProvider: general || CONTACT_CODES.has(code),
+  });
+}
+
+/** The message with its `text`: cause and action. */
+function withText(message) {
+  return { ...message, text: `${message.cause} ${message.action}` };
+}
+
+const trimmed = (value) => (typeof value === "string" ? value.trim() : "");
+
+/**
+ * The general contact of the provider (the tenant) a failed completion hands
+ * out: its name, contact person, phone and mail; null where the tenant names
+ * neither phone nor mail, since a name alone cannot be asked.
+ *
+ * @param {{ name?: string, contactName?: string, phone?: string, mail?: string }|null|undefined} tenant
+ * @returns {{ name: string, contactName: string, phone: string, mail: string }|null}
+ */
+export function providerContactOf(tenant) {
+  const contact = {
+    name: trimmed(tenant?.name),
+    contactName: trimmed(tenant?.contactName),
+    phone: trimmed(tenant?.phone),
+    mail: trimmed(tenant?.mail),
+  };
+  return contact.phone || contact.mail ? contact : null;
+}
+
+/**
+ * @typedef {Object} ProviderPhrase
+ * @property {string} base The provider, with its name where it has one
+ *   ("den Anbieter Testmandant")
+ * @property {Array<{ text: string, href: string|null }>} details Contact
+ *   person, phone and mail, each a link where it can be one
+ * @property {string} text The whole phrase as text: the base and the details
+ *   in brackets ("den Anbieter Testmandant (Ansprechperson: …, …, …)")
+ */
+
+/**
+ * The provider as an action names it, with its general contact in brackets:
+ * „den Anbieter Testmandant (Ansprechperson: Marvin Anders, 04641 / 78 58,
+ * info@example.test)“. Without a contact it is the provider alone („den
+ * Anbieter“); what the provider does not name is left out.
+ *
+ * @param {ReturnType<typeof providerContactOf>} contact
+ * @param {Function} t The `t` of vue-i18n
+ * @returns {ProviderPhrase}
+ */
+export function providerPhraseOf(contact, t) {
+  const base = contact?.name
+    ? t("checkout.provider_contact.named", { name: contact.name })
+    : t("checkout.provider_contact.plain");
+  const details = contact
+    ? [
+        contact.contactName && {
+          text: t("checkout.provider_contact.contact_person", {
+            name: contact.contactName,
+          }),
+          href: null,
+        },
+        contact.phone && { text: contact.phone, href: telHrefOf(contact.phone) },
+        contact.mail && { text: contact.mail, href: `mailto:${contact.mail}` },
+      ].filter(Boolean)
+    : [];
+  const text = details.length
+    ? `${base} (${details.map((detail) => detail.text).join(", ")})`
+    : base;
+  return { base, details, text };
+}
+
+/**
+ * A phone number as a `tel:` link: its digits and a leading plus, without
+ * the spaces, slashes, dashes and the `(0)` of an international number
+ * people write it with.
+ *
+ * @param {string} phone
+ * @returns {string}
+ */
+export function telHrefOf(phone) {
+  const number = trimmed(phone)
+    .replace(/\(0\)/g, "")
+    .replace(/(?!^\+)[^\d]/g, "");
+  return `tel:${number}`;
 }
 
 /**

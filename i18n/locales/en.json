@@ -430,7 +430,7 @@
     },
     "unknown_error": {
       "cause": "An unexpected error occurred during validation.",
-      "action": "Please try again. If the problem persists, contact the provider."
+      "action": "Please try again. If the problem persists, contact {provider}."
     },
     "group_booking_disabled": {
       "cause": "Recurring bookings are not allowed for this offer.",
@@ -446,11 +446,26 @@
     },
     "payment_failed": {
       "cause": "Payment could not be started.",
-      "action": "Please try again or choose another payment method."
+      "action": "Please try again or choose another payment method. If the problem persists, contact {provider}."
+    },
+    "booked_payment_open": {
+      "cause": "Your booking {bookings} has been created, but the payment is not complete. | Your bookings {bookings} have been created, but the payment is not complete.",
+      "action": "Please do not book again; contact {provider} to settle the payment."
+    },
+    "provider_contact": {
+      "plain": "the provider",
+      "named": "the provider {name}",
+      "contact_person": "contact person: {name}"
+    },
+    "completion_alert": {
+      "title": "Booking not completed",
+      "title_booked": "Booking created, payment open",
+      "booking_number": "Booking number | Booking numbers",
+      "submit_locked": "The booking has already been created and cannot be sent again."
     },
     "payment_provider_unavailable": {
       "cause": "The selected payment method is not available right now.",
-      "action": "Please choose another payment method or try again later."
+      "action": "Please choose another payment method or try again later. If the problem persists, contact {provider}."
     },
     "locker_unavailable": {
       "cause": "The locker could not be reserved.",
@@ -504,7 +519,7 @@
     },
     "unknown": {
       "cause": "The booking could not be checked.",
-      "action": "Please try again. If the problem persists, contact the provider."
+      "action": "Please try again. If the problem persists, contact {provider}."
     },
     "bookable_not_bookable": {
       "cause": "This offer cannot be booked at the moment.",
@@ -580,7 +595,7 @@
     },
     "completion_failed": {
       "cause": "The booking could not be completed because of an unexpected error.",
-      "action": "Please try again. If the problem persists, contact the provider."
+      "action": "Please try again. If the problem persists, contact {provider}."
     },
     "address_blacklisted_operator": "the operator of this offer",
     "address_blacklisted_title": "Booking not possible",
