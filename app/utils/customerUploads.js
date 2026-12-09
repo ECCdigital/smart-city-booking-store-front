@@ -814,6 +814,60 @@ export function checkoutUploadFieldsOfBookables(bookables = []) {
 }
 
 /**
+ * The upload fields „Vor Freigabe der Buchung“ of a bookable, as the page
+ * „Buchungsstatus“ names them: required ones first, each group in the
+ * bookable's order.
+ *
+ * @param {Object|null} bookable The offer of `GET /api/checkout/:id`
+ * @returns {Array<{ id: string, label: string, required: boolean,
+ *   timing: string }>}
+ */
+export function releaseUploadFieldsOf(bookable) {
+  const fields = bookable?.uploadFieldDefinitions;
+  if (!Array.isArray(fields)) return [];
+  const release = fields.filter(
+    (field) => field?.timing === UPLOAD_TIMING_BEFORE_RELEASE,
+  );
+  return [
+    ...release.filter((field) => field.required),
+    ...release.filter((field) => !field.required),
+  ];
+}
+
+/** The status key of a booking that waits for the tenant's release. */
+const STATUS_KEY_AWAITING_APPROVAL = "status.awaiting_approval";
+
+/**
+ * Whether the page „Buchungsstatus“ points to the proofs due before the
+ * release: once for the page, while one of its bookings waits for the
+ * release and the bookable has such fields.
+ *
+ * @param {{ rows?: Array<{ statusKey: string }>, fields?: Object[] }} page
+ *   The page's booking rows and {@link releaseUploadFieldsOf}
+ * @returns {boolean}
+ */
+export function showsReleaseProofsHint({ rows = [], fields = [] } = {}) {
+  return (
+    fields.length > 0 &&
+    rows.some((row) => row?.statusKey === STATUS_KEY_AWAITING_APPROVAL)
+  );
+}
+
+/**
+ * What the button of that hint opens „Nachweise einreichen“ at: the first
+ * booking of the page waiting for the release.
+ *
+ * @param {Array<{ id: string, statusKey: string }>} rows
+ * @returns {string} Empty without one
+ */
+export function releaseProofsBookingIdOf(rows = []) {
+  const waiting = rows.find(
+    (row) => row?.statusKey === STATUS_KEY_AWAITING_APPROVAL && row.id,
+  );
+  return waiting?.id ?? "";
+}
+
+/**
  * What the checkout checks before a file is added to a field: size,
  * number, format, as on the page „Nachweise einreichen“.
  *

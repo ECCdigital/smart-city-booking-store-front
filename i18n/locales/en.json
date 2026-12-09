@@ -682,6 +682,12 @@
       "thankYouRequestBody": "Your booking request was submitted successfully.",
       "closeWindowHint": "You can close this window now or return to the home page to start another booking.",
       "invoiceMailHint": "The invoice will be sent shortly to the email address you provided.",
+      "releaseProofs": {
+        "title": "Proofs needed for approval",
+        "intro": "Before the provider can approve your booking, they need these proofs:",
+        "optional": "optional",
+        "guest": "You will receive the link to submit the proofs by email."
+      },
       "bookableTitle": "Booked item"
     },
     "generateGroupBooking": "No recurring booking created"

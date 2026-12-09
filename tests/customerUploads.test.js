@@ -37,6 +37,9 @@ import {
   groupUploadKey,
   missingGroupCheckoutUploads,
   precheckGroupCheckoutUpload,
+  releaseProofsBookingIdOf,
+  releaseUploadFieldsOf,
+  showsReleaseProofsHint,
 } from "~/utils/customerUploads.js";
 
 /**
@@ -1012,5 +1015,63 @@ describe("the link to „Nachweise einreichen“", () => {
       path: "/account/proofs",
       query: { booking: "B1" },
     });
+  });
+});
+
+describe("the proofs due before the release on „Buchungsstatus“", () => {
+  const field = (id, timing, required) => ({ id, label: id, timing, required });
+
+  it("names only the fields „Vor Freigabe der Buchung“, required ones first", () => {
+    const bookable = {
+      uploadFieldDefinitions: [
+        field("checkout", "checkout", true),
+        field("optional", "beforeRelease", false),
+        field("required", "beforeRelease", true),
+      ],
+    };
+
+    expect(releaseUploadFieldsOf(bookable).map(({ id }) => id)).toEqual([
+      "required",
+      "optional",
+    ]);
+  });
+
+  it.each([
+    ["no bookable", null],
+    ["no fields", {}],
+    ["an empty list", { uploadFieldDefinitions: [] }],
+    ["null", { uploadFieldDefinitions: null }],
+    [
+      "only other timings",
+      {
+        uploadFieldDefinitions: [
+          field("a", "checkout", true),
+          field("b", "afterConfirmation", true),
+        ],
+      },
+    ],
+  ])("names none with %s", (_, bookable) => {
+    expect(releaseUploadFieldsOf(bookable)).toEqual([]);
+  });
+
+  const waiting = { id: "B1", statusKey: "status.awaiting_approval" };
+  const confirmed = { id: "B2", statusKey: "status.confirmed_without_payment" };
+  const fields = [field("f", "beforeRelease", true)];
+
+  it("shows while one booking of the page waits for the release", () => {
+    expect(showsReleaseProofsHint({ rows: [confirmed, waiting], fields })).toBe(
+      true,
+    );
+  });
+
+  it("shows not where no booking waits or no field is due", () => {
+    expect(showsReleaseProofsHint({ rows: [confirmed], fields })).toBe(false);
+    expect(showsReleaseProofsHint({ rows: [waiting], fields: [] })).toBe(false);
+    expect(showsReleaseProofsHint()).toBe(false);
+  });
+
+  it("opens „Nachweise einreichen“ at the first booking waiting", () => {
+    expect(releaseProofsBookingIdOf([confirmed, waiting])).toBe("B1");
+    expect(releaseProofsBookingIdOf([confirmed])).toBe("");
   });
 });
