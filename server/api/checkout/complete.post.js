@@ -26,10 +26,9 @@ export default defineEventHandler(async (event) => {
     }
   );
 
-  console.log("data", JSON.stringify(data));
-  console.log("error", error);
-
   if (error) {
+    // Status and message only: the body may carry the booking's contact data.
+    console.error(`Checkout failed: ${error.status} ${error.message}`);
     throw createError(proxyErrorOf(error));
   }
 

@@ -27,6 +27,7 @@ import {
   resolveCheckoutFailureKey,
 } from "~/utils/checkoutErrors.js";
 import { isNotAvailableError } from "~/utils/catalogDetail.js";
+import { loadCheckoutAddons } from "~/utils/checkoutAddons.js";
 import {
   LOGIN_REQUIRED,
   checkoutAuthAction,
@@ -207,12 +208,9 @@ const {
           fetchCheckoutPermissions(tenantID, bookableID),
         ]);
 
-      const additionalIds = leadBookable?.checkoutBookableIds || [];
-      const additionalBookables = await Promise.all(
-        additionalIds.map(async ({ bookableId, mandatory }) => ({
-          item: await fetchBookable(bookableId, tenantID),
-          mandatory,
-        })),
+      const additionalBookables = await loadCheckoutAddons(
+        leadBookable?.checkoutBookableIds,
+        (id) => fetchBookable(id, tenantID),
       );
 
       return {
@@ -2550,8 +2548,6 @@ async function handleFinish() {
       notifyError(t("checkout.unknown_error"));
       return;
     }
-
-    console.log("Checkout successful", JSON.stringify(data, null, 2));
 
     const bookings = Array.isArray(data?.data?.groupBooking?.bookings)
       ? data.data.groupBooking.bookings
