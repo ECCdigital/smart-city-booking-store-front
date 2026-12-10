@@ -6,6 +6,7 @@
       <UButton
         :label="isGreaterThanSm ? t('common.login') : ' '"
         :icon="isGreaterThanSm ? '' : 'i-lucide-log-in'"
+        :aria-label="isGreaterThanSm ? undefined : t('common.login')"
         variant="ghost"
         class="block px-1 sm:px-2"
         style="color: var(--ui-header-contrast)"

@@ -25,7 +25,10 @@ const { tenantTo } = useTenantRoute();
 const t = useI18n().t;
 
 // The label sits on the header bar, so it takes the bar's text colour.
-const nameColor = "text-[color:var(--ui-header-contrast)] hidden md:inline";
+// Below md only the icon shows; the label stays for screen readers as the
+// button's name.
+const nameColor =
+  "text-[color:var(--ui-header-contrast)] sr-only md:not-sr-only md:inline";
 
 function goTo(targetString) {
   const router = useRouter();
