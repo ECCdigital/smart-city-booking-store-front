@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   contactPersonOf,
+  organizerNameOf,
   programOf,
   speakersOf,
 } from "~/utils/eventPeople.js";
@@ -20,6 +21,23 @@ function organizer(fields = {}) {
     },
   };
 }
+
+describe("organizerNameOf", () => {
+  it("reads the name of the organiser, trimmed", () => {
+    expect(organizerNameOf(organizer())).toBe("Stadtbibliothek");
+    expect(organizerNameOf(organizer({ name: " Stadtbibliothek " }))).toBe(
+      "Stadtbibliothek",
+    );
+  });
+
+  it("is empty without a name", () => {
+    expect(organizerNameOf(organizer({ name: "" }))).toBe("");
+    expect(organizerNameOf(organizer({ name: "  " }))).toBe("");
+    expect(organizerNameOf(organizer({ name: undefined }))).toBe("");
+    expect(organizerNameOf({})).toBe("");
+    expect(organizerNameOf(undefined)).toBe("");
+  });
+});
 
 describe("contactPersonOf", () => {
   it("reads name, phone, email and photo", () => {
