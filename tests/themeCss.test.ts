@@ -121,23 +121,61 @@ describe("renderThemeCss", () => {
 /**
  * The contrast colours are rendered on the server so the text on primary,
  * secondary and the header has its colour in the first paint (map #510). The
- * rule is the one `useContrastColor` applied on the client: luma above 180
- * gives black, anything else white.
+ * rule is WCAG 2.x: black or white, whichever has the higher contrast ratio
+ * on the colour (ECCdigital/tickets#1618).
  */
 describe("renderThemeCss: contrast colours", () => {
   function declarations(css: string, name: string): string[] {
     return [...css.matchAll(new RegExp(`${name}: ([^;]+);`, "g"))].map((match) => match[1]!);
   }
 
+  it("gives black text on the light blue #7CA9D5, the stronger contrast (8.49 : 1)", () => {
+    const css = renderThemeCss({
+      etag: "contrast-light-blue",
+      colors: { primary: "#112233", secondary: "#7CA9D5" },
+      defaults: DEFAULTS,
+    });
+
+    expect(declarations(css, "--ui-secondary-contrast")).toEqual(["#000000", "#000000"]);
+  });
+
+  it("gives black text on a light blue accent", () => {
+    const css = renderThemeCss({
+      etag: "contrast-light-blue-accent",
+      colors: { primary: "#112233", secondary: "#445566", accent: "#7CA9D5" },
+      defaults: DEFAULTS,
+    });
+
+    expect(declarations(css, "--ui-accent-contrast")).toEqual(["#000000", "#000000"]);
+  });
+
+  it("gives black text on a light blue secondary header", () => {
+    const css = renderThemeCss({
+      etag: "contrast-light-blue-header",
+      colors: { primary: "#112233", secondary: "#7CA9D5" },
+      header: "secondary",
+      defaults: DEFAULTS,
+    });
+
+    expect(declarations(css, "--ui-header-contrast")).toEqual(["#000000", "#000000"]);
+  });
+
   it("gives white text on a dark colour, in both colour modes", () => {
     const css = renderThemeCss({
       etag: "contrast-dark",
-      colors: { primary: "#112233", secondary: "#1D9ECC" },
+      colors: { primary: "#112233", secondary: "#445566" },
       defaults: DEFAULTS,
     });
 
     expect(declarations(css, "--ui-primary-contrast")).toEqual(["#ffffff", "#ffffff"]);
     expect(declarations(css, "--ui-secondary-contrast")).toEqual(["#ffffff", "#ffffff"]);
+  });
+
+  it("gives black text on the default pair #FF8B00 and #1D9ECC", () => {
+    const css = renderThemeCss({ etag: "contrast-default-pair", colors: null, defaults: DEFAULTS });
+
+    expect(declarations(css, "--ui-primary-contrast")).toEqual(["#000000", "#000000"]);
+    expect(declarations(css, "--ui-secondary-contrast")).toEqual(["#000000", "#000000"]);
   });
 
   it("gives black text on a light #rrggbb colour", () => {
@@ -151,16 +189,43 @@ describe("renderThemeCss: contrast colours", () => {
     expect(declarations(css, "--ui-secondary-contrast")).toEqual(["#000000", "#000000"]);
   });
 
-  it("turns black only above a luma of 180", () => {
-    // #b4b4b4 has a luma of exactly 180, #b5b5b5 one of 181.
+  it("turns black where black has the higher contrast", () => {
+    // On #757575 white has 4.61 : 1 and black 4.56 : 1, on #767676 white
+    // 4.54 : 1 and black 4.62 : 1.
     const css = renderThemeCss({
       etag: "contrast-threshold",
-      colors: { primary: "#b4b4b4", secondary: "#b5b5b5" },
+      colors: { primary: "#757575", secondary: "#767676" },
       defaults: DEFAULTS,
     });
 
     expect(declarations(css, "--ui-primary-contrast")[0]).toBe("#ffffff");
     expect(declarations(css, "--ui-secondary-contrast")[0]).toBe("#000000");
+  });
+
+  it("reaches at least 4.5 : 1 on every colour", () => {
+    /** Contrast ratio of two #rrggbb colours by WCAG 2.x. */
+    function ratio(a: string, b: string): number {
+      const luminance = (hex: string): number => {
+        const [r, g, b] = [1, 3, 5].map((at) => {
+          const c = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+      };
+      const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return (light! + 0.05) / (dark! + 0.05);
+    }
+
+    for (const color of ["#7CA9D5", "#112233", "#1D9ECC", "#FF8B00", "#757575", "#767676"]) {
+      const css = renderThemeCss({
+        etag: `contrast-ratio-${color}`,
+        colors: { primary: color, secondary: color },
+        defaults: DEFAULTS,
+      });
+
+      const contrast = declarations(css, "--ui-primary-contrast")[0]!;
+      expect(ratio(color, contrast), color).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it("computes the short #rgb form like its long form", () => {

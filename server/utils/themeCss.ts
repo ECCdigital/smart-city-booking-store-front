@@ -76,11 +76,19 @@ const HEX_COLOR = /^#(?:([0-9a-f]{3})[0-9a-f]?|([0-9a-f]{6})(?:[0-9a-f]{2})?)$/i
 /** `#rgb` or `#rrggbb`, the only forms an accent takes. */
 const OPAQUE_HEX_COLOR = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 
+/** One sRGB channel (0–255) linearised, as WCAG 2.x defines it. */
+function linear(channel: number): number {
+  const c = channel / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+}
+
 /**
- * The text colour on a colour: black above a luma of 180, white otherwise —
- * the rule `useContrastColor` applied on the client, so no instance changes
- * its look. Only hex colours are computed, with or without alpha; any other
- * value (a colour name, `rgb()`, `hsl()`) gives white, as it did before.
+ * The text colour on a colour: black or white, whichever has the higher
+ * contrast ratio by WCAG 2.x (relative luminance L; black wins where
+ * (L + 0.05) / 0.05 ≥ 1.05 / (L + 0.05), from L ≈ 0.179). One of the two
+ * always reaches at least 4.58 : 1. Only hex colours are computed, with or
+ * without alpha; any other value (a colour name, `rgb()`, `hsl()`) gives
+ * white, as it did before.
  */
 function contrastOf(color: string): string {
   const match = HEX_COLOR.exec(color.trim());
@@ -95,8 +103,8 @@ function contrastOf(color: string): string {
   const r = (rgb >> 16) & 0xff;
   const g = (rgb >> 8) & 0xff;
   const b = rgb & 0xff;
-  const luma = 0.299 * r + 0.587 * g + 0.114 * b;
-  return luma > 180 ? BLACK : WHITE;
+  const luminance = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+  return (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05) ? BLACK : WHITE;
 }
 
 /**
