@@ -38,9 +38,9 @@ const routes = {
   [`/json/${TENANT}/bookables/${BOOKABLE}`]: bookable,
   // The direct-link routes carry the wish to be listed, without which the
   // detail page shows nothing (ECCdigital/tickets#225).
-  [`/api/${TENANT}/bookables/public/${BOOKABLE}`]: { ...bookable, isPublic: true },
+  [`/api/${TENANT}/bookables/public/${BOOKABLE}`]: { ...bookable, isListedInCatalog: true },
   [`/json/${TENANT}/events/${EVENT}`]: event,
-  [`/api/${TENANT}/events/${EVENT}`]: { ...event, isPublic: true },
+  [`/api/${TENANT}/events/${EVENT}`]: { ...event, isListedInCatalog: true },
   ...fontRoutes,
 };
 

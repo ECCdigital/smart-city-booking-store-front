@@ -132,7 +132,7 @@
             <div
               class="flex justify-between py-2.5 border-b border-gray-100 dark:border-gray-800"
             >
-              <dt>{{ $t("booking.cancellation.fee") }}</dt>
+              <dt>{{ amountLineLabel }}</dt>
               <dd><USkeleton class="h-4 w-16" /></dd>
             </div>
             <div
@@ -154,13 +154,7 @@
             name="i-lucide-info"
             class="w-4.5 h-4.5 shrink-0 mt-0.5 text-gray-500"
           />
-          <span>
-            {{
-              $t("booking.cancellation.unpaidBooking", {
-                amount: formatPrice(booking.priceEur),
-              })
-            }}
-          </span>
+          <span>{{ unpaidHint }}</span>
         </p>
 
         <!-- Paid: the refund. Unpaid with a fee by the tiers: the fee still to pay. -->
@@ -173,13 +167,7 @@
               name="i-lucide-triangle-alert"
               class="w-4.5 h-4.5 shrink-0 mt-0.5"
             />
-            <span>
-              {{
-                $t("booking.cancellation.unpaidFeeDue", {
-                  fee: formatPrice(preview.data.cancellationFeeEur),
-                })
-              }}
-            </span>
+            <span>{{ unpaidHint }}</span>
           </p>
           <dl class="text-sm">
             <div
@@ -196,18 +184,27 @@
               class="flex justify-between gap-3 py-2.5 border-b border-gray-100 dark:border-gray-800"
             >
               <dt class="text-gray-700 dark:text-gray-300">
-                {{ $t("booking.cancellation.fee") }}
-                <span v-if="feePercent !== null" class="text-gray-400 ml-1.5">
+                {{ amountLineLabel }}
+                <span
+                  v-if="amountLinePercent !== null"
+                  class="text-gray-400 ml-1.5"
+                >
                   {{
                     $t("booking.cancellation.feePercent", {
-                      percent: feePercent,
+                      percent: amountLinePercent,
                     })
                   }}
                 </span>
               </dt>
               <dd class="tabular-nums">
-                {{ isPaid ? "−" : "" }}
-                {{ formatPrice(preview.data.cancellationFeeEur) }}
+                −
+                {{
+                  formatPrice(
+                    isPaid
+                      ? preview.data.cancellationFeeEur
+                      : preview.data.refundAmountEur,
+                  )
+                }}
               </dd>
             </div>
             <div
@@ -410,6 +407,9 @@
             <template v-if="hasOpenRequest">
               <p>{{ " " + $t("booking.cancellation.openRequestResolved") }}</p>
             </template>
+            <template v-if="hasOpenWithdrawal">
+              {{ " " + $t("booking.cancellation.openWithdrawalResolved") }}
+            </template>
           </span>
         </p>
       </div>
@@ -460,11 +460,11 @@
 </template>
 
 <script setup>
-import { UModal, USlideover } from "#components";
 import BookingPayedChip from "~/components/user/bookings/BookingPayedChip.vue";
 import { useBookings } from "~/composables/api/useBookings.js";
 import { useBreakpointCheck } from "~/composables/utils/useBreakpointCheck.js";
 import { useFormatting } from "~/composables/utils/useFormatting.js";
+import { useResponsiveOverlay } from "~/composables/utils/useResponsiveOverlay.js";
 import { useAuthStore } from "~~/stores/auth";
 import { useBookingStore } from "~~/stores/bookings.js";
 import {
@@ -474,7 +474,12 @@ import {
   resolveCancellationFailure,
 } from "~/utils/bookingCancellation.js";
 import { isFreeBooking, isSettledBooking } from "~/utils/bookingStatus.js";
-import { tierDeadline } from "~/utils/cancellationRefundTiers.js";
+import { openWithdrawalRequestOf } from "~/utils/bookingWithdrawal.js";
+import {
+  refundPercentOf,
+  tierDeadline,
+  wordTimeBeforeStart,
+} from "~/utils/cancellationRefundTiers.js";
 import {
   formatIban,
   isValidBic,
@@ -509,20 +514,10 @@ const open = defineModel("open", { type: Boolean, default: false });
 const { t } = useI18n();
 const { isGreaterThanSm } = useBreakpointCheck();
 
-const overlay = computed(() => (isGreaterThanSm.value ? UModal : USlideover));
-const overlayProps = computed(() =>
-  isGreaterThanSm.value
-    ? { ui: { title: "font-bold", footer: "justify-end" } }
-    : {
-        side: "bottom",
-        ui: {
-          title: "font-bold",
-          footer: "justify-end",
-          content:
-            "w-[90vw] mx-auto min-h-[50dvh] max-h-[90dvh] rounded-t-2xl shadow-lg",
-        },
-      },
-);
+const { overlay, overlayProps } = useResponsiveOverlay(isGreaterThanSm, {
+  title: "font-bold",
+  footer: "justify-end",
+});
 const { formatDate, formatPrice } = useFormatting();
 const { getBookingTenant } = useTenant();
 const { getCancellationRefundPreview, cancelBooking } = useBookings();
@@ -592,6 +587,8 @@ const tenantName = computed(
 const contactHint = computed(() => cancellationContactHintOf(props.booking));
 /** Read when the dialog opens: the cancellation settles the open request. */
 const hasOpenRequest = ref(false);
+/** Read when the dialog opens: the cancellation ends an open withdrawal request. */
+const hasOpenWithdrawal = ref(false);
 const mail = computed(
   () => props.booking.mail || authStore.getUser?.email || "",
 );
@@ -613,10 +610,13 @@ const period = computed(() => {
   return begin && end ? `${formatDate(begin)} – ${formatDate(end)}` : "";
 });
 
-const feePercent = computed(() => {
-  const refundPercent = Number(preview.data?.appliedRefundPercentage);
-  return Number.isFinite(refundPercent) ? 100 - refundPercent : null;
-});
+/** The refund share, the same for every hint and line of the dialog. */
+const refundPercent = computed(() =>
+  preview.data ? refundPercentOf(preview.data) : null,
+);
+const feePercent = computed(() =>
+  refundPercent.value === null ? null : 100 - refundPercent.value,
+);
 
 /**
  * The tier the refund applied as it is named everywhere, such as „bis 36
@@ -632,17 +632,51 @@ function appliedTierOf(hours) {
     : t("booking.cancellation.tierHours", { n: amount }, amount);
 }
 
+/** The time left until the start, such as „1 Tag und 22 Stunden“; `null` unknown. */
+const timeBeforeStartText = computed(() =>
+  wordTimeBeforeStart(preview.data?.timeBeforeStart, t),
+);
+
+/**
+ * The line between the booking amount and the total: paid, what is
+ * retained of the refund; unpaid, what drops of the amount due.
+ */
+const amountLineLabel = computed(() =>
+  t(isPaid.value ? "booking.cancellation.fee" : "booking.cancellation.dropped"),
+);
+const amountLinePercent = computed(() => {
+  return isPaid.value ? feePercent.value : refundPercent.value;
+});
+
+/** Unpaid: the share that drops by the time left, and what stays to pay. */
+const unpaidHint = computed(() => {
+  const data = preview.data;
+  if (!data) return "";
+  const time = timeBeforeStartText.value;
+  const key = feeDue.value
+    ? "booking.cancellation.unpaidFeeDue"
+    : "booking.cancellation.unpaidBooking";
+  return t(time ? key : `${key}NoTime`, {
+    time,
+    percent: refundPercent.value,
+    fee: formatPrice(data.cancellationFeeEur),
+  });
+});
+
 const tierHint = computed(() => {
   const data = preview.data;
   if (!data) return "";
   const tier = appliedTierOf(data.appliedTierHours);
+  const unpaid = isPaid.value ? "" : "Unpaid";
   return t(
-    tier ? "booking.cancellation.tierHint" : "booking.cancellation.refundHint",
+    tier
+      ? `booking.cancellation.tierHint${unpaid}`
+      : `booking.cancellation.refundHint${unpaid}`,
     {
       tier,
       tenant: tenantName.value,
-      percent: data.appliedRefundPercentage ?? 0,
-      feePercent: feePercent.value ?? 100,
+      percent: refundPercent.value,
+      feePercent: feePercent.value,
     },
   );
 });
@@ -739,6 +773,7 @@ function reset() {
   outcome.value = null;
   doneTextKey.value = "";
   hasOpenRequest.value = openCancellationRequestOf(props.booking) !== null;
+  hasOpenWithdrawal.value = openWithdrawalRequestOf(props.booking) !== null;
   submitting.value = false;
   submitFailed.value = false;
   reasonTouched.value = false;

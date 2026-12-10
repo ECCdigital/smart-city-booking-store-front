@@ -1,6 +1,7 @@
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { isCheckoutPath, stripCheckoutQuery } from "~/utils/checkoutQuery";
+import { withoutWithdrawalToken } from "~/utils/bookingWithdrawal.js";
 import { useTenant } from "./useTenant";
 
 export const useTenantRoute = () => {
@@ -45,9 +46,12 @@ export const useTenantRoute = () => {
       isCheckoutPath(route.path) &&
       !isCheckoutPath(tenantPath(targetPath));
 
-    const baseQuery = leavingCheckout
-      ? stripCheckoutQuery(route.query as Record<string, unknown>)
-      : (route.query as Record<string, string | string[]>);
+    const baseQuery = withoutWithdrawalToken(
+      route.path,
+      leavingCheckout
+        ? stripCheckoutQuery(route.query as Record<string, unknown>)
+        : (route.query as Record<string, string | string[]>),
+    ) as Record<string, string | string[]>;
 
     if (typeof to === "string") {
       return baseQuery;
@@ -71,6 +75,12 @@ export const useTenantRoute = () => {
 
     const clone = { ...to };
 
+    // A target by path keeps the tenant like a string target does, so the
+    // start page's categories lead into the tenant's search.
+    if (typeof clone.path === "string") {
+      clone.path = tenantPath(clone.path);
+    }
+
     if (
       tenantID.value &&
       clone.name &&
@@ -86,6 +96,20 @@ export const useTenantRoute = () => {
     clone.query = navigationQuery;
 
     return clone;
+  }
+
+  /** The current path outside any tenant: `/t/diz/search` → `/search`. */
+  function pathWithoutTenant(path: string = route.path) {
+    return path.replace(/^\/t\/[^/]+/, "") || "/";
+  }
+
+  /** The same page outside the tenant, query and hash kept. */
+  function leaveTenant() {
+    return navigateTo({
+      path: pathWithoutTenant(),
+      query: route.query,
+      hash: route.hash,
+    });
   }
 
   function normalizePath(p: string) {
@@ -111,6 +135,8 @@ export const useTenantRoute = () => {
     tenantID,
     isTenantContext,
     tenantPath,
+    pathWithoutTenant,
+    leaveTenant,
     isActivePath,
     tenantTo,
   };

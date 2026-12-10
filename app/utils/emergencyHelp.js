@@ -35,6 +35,36 @@ const CONTACT_FIELDS = Object.freeze(["name", "phone", "email"]);
 const isFilled = (value) => typeof value === "string" && value.trim() !== "";
 
 /**
+ * A contact in the one shape the storefront shows: the three fields, each a
+ * string, empty where nothing is named.
+ *
+ * @param {{ name?: string, phone?: string, email?: string }|null|undefined} fields
+ * @returns {{ name: string, phone: string, email: string }}
+ */
+export function contactOf(fields) {
+  return {
+    name: fields?.name ?? "",
+    phone: fields?.phone ?? "",
+    email: fields?.email ?? "",
+  };
+}
+
+/**
+ * The tenant's general contact, its `contactName`, `phone` and `mail` named
+ * like the fields of a Provider Support Contact.
+ *
+ * @param {Object|null|undefined} tenant
+ * @returns {{ name: string, phone: string, email: string }}
+ */
+export function tenantContactOf(tenant) {
+  return contactOf({
+    name: tenant?.contactName,
+    phone: tenant?.phone,
+    email: tenant?.mail,
+  });
+}
+
+/**
  * The Provider Support Contact shown at the Control Button (glossary), with
  * the whole-or-fallback rule: the provider's `customerService` counts as
  * entered once any of its three fields is filled and is then handed out as
@@ -51,19 +81,10 @@ const isFilled = (value) => typeof value === "string" && value.trim() !== "";
 export function supportContactOf(tenant, providerId) {
   const providerContact = customerServiceOf(tenant, providerId);
   if (providerContact && CONTACT_FIELDS.some((f) => isFilled(providerContact[f]))) {
-    return {
-      name: providerContact.name ?? "",
-      phone: providerContact.phone ?? "",
-      email: providerContact.email ?? "",
-      source: "provider",
-    };
+    return { ...contactOf(providerContact), source: "provider" };
   }
 
-  const tenantContact = {
-    name: tenant?.contactName ?? "",
-    phone: tenant?.phone ?? "",
-    email: tenant?.mail ?? "",
-  };
+  const tenantContact = tenantContactOf(tenant);
   if (!CONTACT_FIELDS.some((f) => isFilled(tenantContact[f]))) {
     return null;
   }

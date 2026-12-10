@@ -29,11 +29,22 @@
     :title="$t('mobileKey.emptyTitle')"
     :description="$t('mobileKey.emptyDescription')"
   >
-    <UButton
-      :label="$t('common.browseOffers')"
-      icon="i-lucide-search"
-      :to="tenantTo('/search')"
-    />
+    <div class="flex flex-wrap justify-center gap-3">
+      <UButton
+        :label="$t('common.browseOffers')"
+        icon="i-lucide-search"
+        :to="tenantTo('/search')"
+      />
+      <UButton
+        :label="$t('mobileKey.contactsDialog.open')"
+        icon="i-lucide-life-buoy"
+        color="neutral"
+        variant="outline"
+        aria-haspopup="dialog"
+        @click="contactsOpen = true"
+      />
+    </div>
+    <MobileKeyContactsDialog v-model:open="contactsOpen" />
   </ListEmptyState>
 
   <!-- else: the cards come, go and move with the shared list transition -->
@@ -139,6 +150,7 @@ import { useFormatting } from "~/composables/utils/useFormatting.js";
 import { useAccessNow } from "~/composables/useAccessClock.js";
 import AccessPointListRow from "~/components/mobileKey/AccessPointListRow.vue";
 import ListEmptyState from "~/components/user/ListEmptyState.vue";
+import MobileKeyContactsDialog from "~/components/mobileKey/MobileKeyContactsDialog.vue";
 import {
   ACCESS_WINDOW_STATES,
   bookingWindowState,
@@ -146,6 +158,9 @@ import {
 
 const { t } = useI18n();
 const { tenantTo } = useTenantRoute();
+
+/** The contacts dialog of the empty state, for a person without any key. */
+const contactsOpen = ref(false);
 
 
 defineProps({
