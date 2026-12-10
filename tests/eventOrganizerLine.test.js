@@ -12,8 +12,8 @@ import de from "~~/i18n/locales/de.json";
 import en from "~~/i18n/locales/en.json";
 import { organizerNameOf } from "~/utils/eventPeople.js";
 
-// The result card and the detail page of an event name its organiser
-// („Veranstalter: Stadtbibliothek“) only when it has a name
+// The result card, the result strip and the detail page of an event name its
+// organiser („Veranstalter: Stadtbibliothek“) only when it has a name
 // (ECCdigital/tickets#1621). An event without an organiser still renders.
 //
 // Nuxt is not booted (see vitest.config.ts): only a component's template is
@@ -85,6 +85,23 @@ function card(event) {
   });
 }
 
+function strip(event) {
+  return textOf("components/search/ResultStripEventContent.vue", {
+    event,
+    organizerName: organizerNameOf(event),
+    mapMode: false,
+    mapListMode: false,
+    isNotBookable: false,
+    isNotSuitable: false,
+    getTenantName: () => "Testmandant",
+    htmlTeaserText: "",
+    hasTeaserText: false,
+    hasLongTitle: false,
+    hasFlags: false,
+    openDetails: () => {},
+  });
+}
+
 function detailPage(item) {
   return textOf("components/detailsArea/DetailsAreaDescriptionBlock.vue", {
     item,
@@ -100,6 +117,7 @@ function detailPage(item) {
 
 describe.each([
   ["the result card", card],
+  ["the result strip", strip],
   ["the detail page", detailPage],
 ])("the organiser on %s", (_, render) => {
   it("names the organiser", async () => {

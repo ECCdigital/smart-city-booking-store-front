@@ -1,8 +1,8 @@
 /**
  * The organiser, the contact person, the speakers and the program of an
- * event, as the detail page shows them. The admin UI keeps all three on the whole event
- * (`eventOrganizer`, `schedules`); each part is shown only when it holds
- * something.
+ * event, as the detail page shows them. The admin UI keeps all four on the
+ * whole event (`eventOrganizer`, `schedules`); each part is shown only when
+ * it holds something.
  */
 
 function text(value) {
