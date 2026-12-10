@@ -51,8 +51,11 @@
                 {{ getWeekdayName(day) }}
               </p>
             </div>
+            <!-- Beside the conditions, not instead of them: a flat rate is the
+                 price of the whole booking also on some weekdays or for an
+                 interval (ECCdigital/tickets#1619). -->
             <div
-              v-else-if="isFlatRate(item, priceCategory)"
+              v-if="isFlatRate(item, priceCategory)"
               class="flex justify-end"
             >
               <UTooltip :text="fixedPriceHint">
