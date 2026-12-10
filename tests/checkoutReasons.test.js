@@ -50,6 +50,12 @@ describe.each([
     expect(codesWithoutText(codes, messages)).toEqual([]);
   });
 
+  it("names the limit of a refusal of the duration", () => {
+    for (const code of ["checkout.duration_too_short", "checkout.duration_too_long"]) {
+      expect(textAt(messages, `${code}.causeWithLimit`)).toContain("{duration}");
+    }
+  });
+
   it("has a cause and an action for each code of the storefront", () => {
     expect(codesWithoutText(ownCodes, messages)).toEqual([]);
   });

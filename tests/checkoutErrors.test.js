@@ -10,6 +10,7 @@ import {
   bookingIdsOf,
   checkoutErrorMessage,
   checkoutRefusalOf,
+  durationLimitsOf,
   resolveCheckoutErrorKey,
   labelled,
   providerContactOf,
@@ -803,5 +804,64 @@ describe("bookingIdsOf", () => {
     ]);
     expect(bookingIdsOf({})).toEqual([]);
     expect(bookingIdsOf(undefined)).toEqual([]);
+  });
+});
+
+describe("a refusal of the duration names the limit", () => {
+  const short = (params) => ({ reason: "checkout.duration_too_short", params });
+  const long = (params) => ({ reason: "checkout.duration_too_long", params });
+
+  it("names the minimum and the maximum duration of the offer", () => {
+    expect(message(short({ minBookingDuration: 1 })).text).toBe(
+      "Die gewählte Dauer ist kürzer als die Mindestdauer von 1 Stunde. Bitte wählen Sie einen längeren Zeitraum.",
+    );
+    expect(message(long({ maxBookingDuration: 4 })).text).toBe(
+      "Die gewählte Dauer ist länger als die Höchstdauer von 4 Stunden. Bitte wählen Sie einen kürzeren Zeitraum.",
+    );
+  });
+
+  it("says hours and minutes", () => {
+    expect(message(long({ maxBookingDuration: 1.5 })).cause).toBe(
+      "Die gewählte Dauer ist länger als die Höchstdauer von 1 Stunde 30 Minuten.",
+    );
+    expect(message(short({ minBookingDuration: 0.25 })).cause).toBe(
+      "Die gewählte Dauer ist kürzer als die Mindestdauer von 15 Minuten.",
+    );
+    expect(message(long({ maxBookingDuration: 2.5 }), "en").cause).toBe(
+      "The selected duration is longer than the maximum duration of 2 hours 30 minutes.",
+    );
+  });
+
+  it("prefers the limit the backend names, in minutes", () => {
+    expect(
+      message(short({ minDurationMinutes: 90, minBookingDuration: 1 })).cause,
+    ).toBe("Die gewählte Dauer ist kürzer als die Mindestdauer von 1 Stunde 30 Minuten.");
+  });
+
+  it("keeps the text without a limit where it knows none", () => {
+    expect(message(short({})).cause).toBe(
+      "Die gewählte Dauer ist kürzer als die Mindestdauer.",
+    );
+    expect(message(long({ minBookingDuration: 1 })).cause).toBe(
+      "Die gewählte Dauer ist länger als die Höchstdauer.",
+    );
+  });
+});
+
+describe("durationLimitsOf", () => {
+  it("is the strictest limit of the offers together", () => {
+    expect(
+      durationLimitsOf(
+        { minBookingDuration: 1, maxBookingDuration: 4 },
+        { minBookingDuration: 2, maxBookingDuration: 6 },
+        { maxBookingDuration: 3 },
+      ),
+    ).toEqual({ minBookingDuration: 2, maxBookingDuration: 3 });
+  });
+
+  it("leaves out a limit no offer sets", () => {
+    expect(
+      durationLimitsOf({ minBookingDuration: 0, maxBookingDuration: null }, undefined),
+    ).toEqual({});
   });
 });

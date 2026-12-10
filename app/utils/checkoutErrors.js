@@ -47,6 +47,10 @@ export function resolveCheckoutErrorKey(error) {
  */
 export const BOOKABLE_NOT_FOUND = "checkout.bookable_not_found";
 
+/** The reasons of a period shorter or longer than the offer allows. */
+export const DURATION_TOO_SHORT = "checkout.duration_too_short";
+export const DURATION_TOO_LONG = "checkout.duration_too_long";
+
 /** The reason of an offer the check refused without naming a code. */
 export const BOOKABLE_UNAVAILABLE = "checkout.bookable_unavailable";
 
@@ -113,6 +117,83 @@ export function resolveCheckoutFailureKey(error) {
     return resolveCheckoutErrorKey(body.error);
   }
   return error?.statusCode === 404 ? BOOKABLE_NOT_FOUND : null;
+}
+
+const positiveOf = (value) => {
+  const number = Number(value);
+  return value != null && Number.isFinite(number) && number > 0 ? number : null;
+};
+
+/**
+ * The limits of the duration the offers allow together, in hours as the
+ * backend keeps them on an offer: the longest of their minimum durations and
+ * the shortest of their maximum durations; without either where none sets it.
+ *
+ * @param {...({ minBookingDuration?: number, maxBookingDuration?: number }|null|undefined)} bookables
+ * @returns {{ minBookingDuration?: number, maxBookingDuration?: number }}
+ */
+export function durationLimitsOf(...bookables) {
+  const limits = {};
+  for (const bookable of bookables) {
+    const min = positiveOf(bookable?.minBookingDuration);
+    const max = positiveOf(bookable?.maxBookingDuration);
+    if (min !== null) {
+      limits.minBookingDuration = Math.max(limits.minBookingDuration ?? 0, min);
+    }
+    if (max !== null) {
+      limits.maxBookingDuration = Math.min(
+        limits.maxBookingDuration ?? Infinity,
+        max,
+      );
+    }
+  }
+  return limits;
+}
+
+const DURATION_LIMIT_KEYS = Object.freeze({
+  [DURATION_TOO_SHORT]: ["minDurationMinutes", "minBookingDuration"],
+  [DURATION_TOO_LONG]: ["maxDurationMinutes", "maxBookingDuration"],
+});
+
+/**
+ * The limit a refusal of the duration names, in minutes: the one the backend
+ * sends (`minDurationMinutes`, `maxDurationMinutes`), else the one of the
+ * offer in hours (`minBookingDuration`, `maxBookingDuration`); null for
+ * any other refusal or without a limit.
+ */
+function durationLimitMinutes(code, params) {
+  const [minutesKey, hoursKey] = DURATION_LIMIT_KEYS[code] ?? [];
+  if (!minutesKey) return null;
+  const minutes = positiveOf(params[minutesKey]);
+  if (minutes !== null) return Math.round(minutes);
+  const hours = positiveOf(params[hoursKey]);
+  return hours === null ? null : Math.round(hours * 60);
+}
+
+/** A duration in minutes as words: its hours and minutes, as it has them. */
+function durationText(minutes, t) {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return [
+    hours > 0 ? t("checkout.duration.hours", hours) : null,
+    rest > 0 ? t("checkout.duration.minutes", rest) : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/**
+ * The cause of a message: for a refusal of the duration with the limit where
+ * it knows one (`causeWithLimit`).
+ */
+function causeOf(key, code, values, { t, te }) {
+  const limit = key === code ? durationLimitMinutes(code, values) : null;
+  return limit && te(`${key}.causeWithLimit`)
+    ? t(`${key}.causeWithLimit`, {
+        ...values,
+        duration: durationText(limit, t),
+      })
+    : t(`${key}.cause`, values);
 }
 
 /**
@@ -294,7 +375,7 @@ export function checkoutErrorMessage(
   return withText({
     code,
     params,
-    cause: t(`${key}.cause`, values),
+    cause: causeOf(key, code, values, { t, te }),
     action: t(`${key}.action`, values),
     actionKey: `${key}.action`,
     provider,

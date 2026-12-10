@@ -797,12 +797,18 @@
       "cause": "Der gewählte Zeitraum liegt außerhalb der Öffnungszeiten.",
       "action": "Bitte wählen Sie einen Zeitraum innerhalb der Öffnungszeiten."
     },
+    "duration": {
+      "hours": "{n} Stunde | {n} Stunden",
+      "minutes": "{n} Minute | {n} Minuten"
+    },
     "duration_too_short": {
       "cause": "Die gewählte Dauer ist kürzer als die Mindestdauer.",
+      "causeWithLimit": "Die gewählte Dauer ist kürzer als die Mindestdauer von {duration}.",
       "action": "Bitte wählen Sie einen längeren Zeitraum."
     },
     "duration_too_long": {
       "cause": "Die gewählte Dauer ist länger als die Höchstdauer.",
+      "causeWithLimit": "Die gewählte Dauer ist länger als die Höchstdauer von {duration}.",
       "action": "Bitte wählen Sie einen kürzeren Zeitraum."
     },
     "duration_invalid": {

@@ -537,12 +537,18 @@
       "cause": "The selected period lies outside the opening hours.",
       "action": "Please choose a period within the opening hours."
     },
+    "duration": {
+      "hours": "{n} hour | {n} hours",
+      "minutes": "{n} minute | {n} minutes"
+    },
     "duration_too_short": {
       "cause": "The selected duration is shorter than the minimum duration.",
+      "causeWithLimit": "The selected duration is shorter than the minimum duration of {duration}.",
       "action": "Please choose a longer period."
     },
     "duration_too_long": {
       "cause": "The selected duration is longer than the maximum duration.",
+      "causeWithLimit": "The selected duration is longer than the maximum duration of {duration}.",
       "action": "Please choose a shorter period."
     },
     "duration_invalid": {

@@ -34,6 +34,7 @@ import {
   backendErrorBodyOf,
   ADDRESS_BLACKLISTED,
   addressBlacklistedContact,
+  durationLimitsOf,
   labelled,
   providerContactOf,
   resolveCheckoutErrorKey,
@@ -354,6 +355,31 @@ onUnmounted(() => {
 const additionalBookables = computed(
   () => data.value?.additionalBookables || [],
 );
+
+/** The offer of the checkout with this id: the lead one or an add-on. */
+function bookableOf(id) {
+  return id === bookableID
+    ? leadBookable.value
+    : additionalBookables.value.find((entry) => entry.item.id === id)?.item;
+}
+
+/**
+ * The offers a series or group is checked with: the lead one and the
+ * add-ons chosen.
+ */
+const selectedBookables = computed(() => [
+  leadBookable.value,
+  ...selectedAdditionalBookables.value.map(bookableOf),
+]);
+
+/**
+ * The `params` of a refusal, with the limits of the duration the offers it
+ * was checked with allow: the backend names none for its own check, a limit
+ * it does name wins.
+ */
+function refusalParams(apiError, bookables) {
+  return { ...durationLimitsOf(...bookables), ...(apiError.params || {}) };
+}
 
 const mandatoryBookableIds = computed(() =>
   additionalBookables.value
@@ -1342,7 +1368,7 @@ async function validateFixedCouponApplicabilityForAttempts({
       return {
         valid: false,
         reason: resolveCheckoutErrorKey(apiError),
-        params: apiError.params || {},
+        params: refusalParams(apiError, selectedBookables.value),
       };
     }
 
@@ -1355,7 +1381,7 @@ async function validateFixedCouponApplicabilityForAttempts({
       return {
         valid: false,
         reason: resolveCheckoutErrorKey(apiError),
-        params: apiError.params || {},
+        params: refusalParams(apiError, selectedBookables.value),
       };
     }
 
@@ -1398,7 +1424,7 @@ async function validateFixedCouponApplicability({
       return {
         valid: false,
         reason: resolveCheckoutErrorKey(apiError),
-        params: apiError.params || {},
+        params: refusalParams(apiError, [bookableOf(bookableId)]),
       };
     }
     return { valid: true };
@@ -1516,7 +1542,7 @@ async function validateAll() {
       if (!row.res?.success) {
         const apiError = row.res?.error || {};
         const errorReason = resolveCheckoutErrorKey(apiError);
-        const errorDetails = apiError.params || {};
+        const errorDetails = refusalParams(apiError, [bookableOf(id)]);
         errorMap[id] = { reason: errorReason, params: errorDetails, isLead };
         errors.push({
           id,
@@ -1711,7 +1737,7 @@ async function validateGroupBookingAttempts() {
     if (!res?.success) {
       const apiError = res?.error || {};
       const reason = resolveCheckoutErrorKey(apiError);
-      const params = apiError.params || {};
+      const params = refusalParams(apiError, selectedBookables.value);
       if (res?.checkoutId) {
         checkoutID.value = res.checkoutId;
       }
@@ -1772,7 +1798,7 @@ async function validateGroupBookingAttempts() {
       if (!row.success) {
         const apiError = row.error || {};
         const reason = resolveCheckoutErrorKey(apiError);
-        const params = apiError.params || {};
+        const params = refusalParams(apiError, selectedBookables.value);
         statuses[startKey] = { valid: false, reason, params };
         errors.push({
           id: `${bookableID}@${startKey}`,
