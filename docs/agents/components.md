@@ -101,7 +101,7 @@ const { t } = useI18n();
 | Middleware | Purpose |
 |------------|---------|
 | `auth.global.js` | Validates auth on every route, hydrates auth store |
-| `catalog-auth.js` | Ensures catalog pages handle auth state for bundle loading |
+| `catalog-auth.js` | Sends a guest of a private catalog to the login: the slug catalog on its pages, the instance catalog (the portal) on every other page that uses it |
 | `catalog-guard.js` | Redirects if catalog mode/slug is invalid |
 
 ## Adding a new page
