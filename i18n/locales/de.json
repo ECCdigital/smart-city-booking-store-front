@@ -1220,7 +1220,19 @@
       "thankYouRequestTitle": "Vielen Dank für Ihre Anfrage",
       "thankYouRequestBody": "Ihre Buchungsanfrage wurde erfolgreich übermittelt.",
       "closeWindowHint": "Sie können dieses Fenster nun schließen oder zur Startseite zurückkehren und weitere Buchungsprozesse beginnen.",
-      "invoiceMailHint": "Die Rechnung wird in Kürze an die von Ihnen angegebene E-Mail-Adresse versendet."
+      "invoiceMailHint": "Die Rechnung wird in Kürze an die von Ihnen angegebene E-Mail-Adresse versendet.",
+      "releaseProofs": {
+        "required": {
+          "title": "Für die Freigabe werden Nachweise benötigt",
+          "intro": "Bevor der Anbieter Ihre Buchung freigeben kann, benötigt er diese Nachweise:"
+        },
+        "optionalOnly": {
+          "title": "Nachweise zu Ihrer Buchung",
+          "intro": "Der Anbieter bittet vor der Freigabe Ihrer Buchung um diese Nachweise:"
+        },
+        "optional": "optional",
+        "guest": "Den Link zum Einreichen der Nachweise erhalten Sie per E-Mail."
+      }
     }
   },
 

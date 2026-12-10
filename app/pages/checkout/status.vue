@@ -13,7 +13,13 @@ import {
   PAYMENT_DISPLAY_STATUS,
   resolveCheckoutPaymentState,
 } from "~/utils/bookingPaymentStatus.js";
+import {
+  releaseProofsHintOf,
+  waitsForRelease,
+} from "~/utils/customerUploads.js";
 import { useAuthStore } from "~~/stores/auth.js";
+import { useBookingStore } from "~~/stores/bookings.js";
+import ReleaseProofsHint from "~/components/checkout/ReleaseProofsHint.vue";
 
 definePageMeta({
   layout: "checkout",
@@ -445,6 +451,49 @@ const showThankYouBanner = computed(() => {
   return row != null && isLiveBooking(row);
 });
 
+// Proofs due before the release: once for the page while one of its
+// bookings waits for the release. Signed in, the person's own bookings
+// tell whether a booking is theirs and what its proofs still want; `null`
+// while they load, so the hint does not show the bookable's fields first.
+const bookingStore = useBookingStore();
+const ownBookings = ref(null);
+const waitingForRelease = computed(() =>
+  bookingRows.value.some(waitsForRelease)
+);
+let ownBookingsLoad = 0;
+
+async function loadOwnBookings() {
+  const load = ++ownBookingsLoad;
+  ownBookings.value = null;
+  const bookings = await bookingStore.fetchBookings({ force: true });
+  if (load === ownBookingsLoad) ownBookings.value = bookings ?? [];
+}
+
+watch(
+  [isLoggedIn, waitingForRelease],
+  ([loggedIn, waiting], previous) => {
+    if (!loggedIn) {
+      ownBookingsLoad += 1;
+      ownBookings.value = [];
+      return;
+    }
+    if (!import.meta.client || !waiting) return;
+    // Afresh after signing in: what was loaded may be someone else's.
+    if (ownBookings.value === null || previous?.[0] === false) {
+      loadOwnBookings();
+    }
+  },
+  { immediate: true }
+);
+
+const releaseProofsHint = computed(() =>
+  releaseProofsHintOf({
+    rows: bookingRows.value,
+    bookable: bookable.value,
+    ownBookings: ownBookings.value,
+  })
+);
+
 const showInvoiceMailHint = computed(() => {
   const row = singleBookingRow.value;
   if (!row) return false;
@@ -568,7 +617,7 @@ async function handleManualRefresh() {
 
       <div
         v-if="showThankYouBanner"
-        class="mt-5 px-10 p-4 rounded-xl bg-primary/20"
+        class="mt-5 px-10 p-4 rounded-xl bg-primary/20 max-md:px-6"
       >
         <h2
           class="mt-4 mb-2 text-xl font-semibold text-gray-900 dark:text-white md:text-2xl"
@@ -596,11 +645,17 @@ async function handleManualRefresh() {
         </p>
       </div>
 
+      <ReleaseProofsHint
+        v-if="releaseProofsHint"
+        :fields="releaseProofsHint.fields"
+        :booking-id="releaseProofsHint.bookingId"
+      />
+
       <div class="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div class="space-y-5">
           <template v-if="!isValid">
             <div
-              class="rounded-2xl bg-gray-50 px-6 py-5 text-gray-700 dark:bg-gray-900/60 dark:text-gray-200"
+              class="rounded-2xl bg-gray-50 px-6 py-5 text-gray-700 dark:bg-gray-900/60 dark:text-gray-200 md:px-10"
             >
               <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
                 {{ $t("checkout.status.invalidLinkTitle") }}
@@ -628,7 +683,7 @@ async function handleManualRefresh() {
           </template>
 
           <template v-else-if="statusError">
-            <div class="rounded-2xl bg-red-50 p-6 dark:bg-red-950/30">
+            <div class="rounded-2xl bg-red-50 p-6 dark:bg-red-950/30 md:px-10">
               <h2 class="text-lg font-semibold text-red-900 dark:text-red-100">
                 {{ $t("checkout.status.loadErrorTitle") }}
               </h2>
@@ -648,7 +703,7 @@ async function handleManualRefresh() {
           </template>
 
           <template v-else-if="!envelopeOk">
-            <div class="rounded-2xl bg-red-50 p-6 dark:bg-red-950/30">
+            <div class="rounded-2xl bg-red-50 p-6 dark:bg-red-950/30 md:px-10">
               <h2 class="text-lg font-semibold text-red-900 dark:text-red-100">
                 {{ $t("checkout.status.apiFailedTitle") }}
               </h2>
@@ -661,7 +716,7 @@ async function handleManualRefresh() {
           <template v-else>
             <div
               v-if="paymentConfirmedDuringPolling"
-              class="rounded-2xl bg-emerald-50 p-5 dark:bg-emerald-950/20"
+              class="rounded-2xl bg-emerald-50 px-6 py-5 dark:bg-emerald-950/20 md:px-10"
             >
               <p
                 class="text-sm font-semibold text-emerald-900 dark:text-emerald-100"
@@ -677,7 +732,7 @@ async function handleManualRefresh() {
 
             <div
               v-if="refreshError"
-              class="rounded-2xl bg-amber-50 p-4 dark:bg-amber-950/20"
+              class="rounded-2xl bg-amber-50 px-6 py-4 dark:bg-amber-950/20 md:px-10"
             >
               <p class="text-sm font-medium text-amber-900 dark:text-amber-100">
                 {{ $t("checkout.status.backgroundRefreshError") }}
@@ -686,7 +741,7 @@ async function handleManualRefresh() {
 
             <div
               v-if="!bookingRows.length"
-              class="rounded-2xl bg-gray-50 p-6 dark:bg-gray-900/60"
+              class="rounded-2xl bg-gray-50 p-6 dark:bg-gray-900/60 md:px-10"
             >
               <p class="text-sm leading-6 text-gray-600 dark:text-gray-300">
                 {{ $t("checkout.status.noBookingsInResponse") }}
@@ -695,7 +750,7 @@ async function handleManualRefresh() {
 
             <div v-else-if="isSingleBookingView && singleBookingRow">
               <article
-                class="rounded-md bg-gray-50 p-6 dark:bg-gray-900/60 md:p-8"
+                class="rounded-md bg-gray-50 p-6 dark:bg-gray-900/60 md:p-8 md:px-10"
               >
                 <div class="flex flex-col gap-6 sm:flex-row sm:items-start">
                   <div class="min-w-0 flex-1">
@@ -961,7 +1016,7 @@ async function handleManualRefresh() {
         </div>
 
         <aside class="lg:sticky lg:top-6">
-          <div class="rounded-lg bg-gray-50 px-5 py-6 dark:bg-gray-900/60">
+          <div class="rounded-lg bg-gray-50 px-6 py-6 dark:bg-gray-900/60 md:px-10 lg:px-5">
             <div v-if="!isSingleBookingView">
               <p class="text-sm font-medium text-gray-500 dark:text-gray-400">
                 {{ $t("checkout.review.overviewCardTitle") }}

@@ -18,7 +18,7 @@ const BOOKING_STATUSES = Object.values(BOOKING_STATUS);
  * Stable i18n keys for resolved booking status (frontend).
  * Do not rename without coordinating with the backend.
  */
-const BOOKING_STATUS_I18N = {
+export const BOOKING_STATUS_I18N = {
   AWAITING_APPROVAL: "status.awaiting_approval",
   PAYMENT_EXPECTED: "status.payment_expected",
   PAID_COMPLETED: "status.paid_completed",
