@@ -2,6 +2,7 @@
 import { useCheckout } from "~/composables/api/useCheckout.js";
 import { useFormatting } from "~/composables/utils/useFormatting.js";
 import { isBusinessContact } from "~/utils/businessBooking.js";
+import { isFreeCheckout } from "~/utils/checkoutSubmit.js";
 import { useBreakpointCheck } from "~/composables/utils/useBreakpointCheck.js";
 import CancellationRefundTierList from "~/components/CancellationRefundTierList.vue";
 import CancellationRefundTierDisclosure from "~/components/CancellationRefundTierDisclosure.vue";
@@ -288,6 +289,11 @@ const formattedTimeRange = computed(() => {
 /** Total of 0 EUR, also after discounts: nothing to pay, so no "obligation to pay". */
 const isFreeBooking = computed(
   () => props.summary?.total <= 0.005 && !!props.summary?.items?.length,
+);
+
+/** Nothing to pay for certain: only then „Verbindlich buchen“ (§ 312j Abs. 3 BGB). */
+const isFreeSubmit = computed(() =>
+  isFreeCheckout(props.summary, { validating: props.isValidating }),
 );
 
 const summaryItemsNoCoupon = computed(() =>
@@ -1066,7 +1072,7 @@ const bookingDiscountDescription = computed(() => {
               @click="onFinish"
             >
               {{
-                isFreeBooking
+                isFreeSubmit
                   ? $t("checkout.review.commitBookingFree")
                   : $t("checkout.review.commitBooking")
               }}

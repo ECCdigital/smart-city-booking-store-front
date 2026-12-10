@@ -172,3 +172,50 @@ export function resolveBookingPaymentSearchLabel(booking, t) {
   const labelKey = PAYMENT_PRESENTATION[status].labelKey;
   return t(labelKey).toLowerCase();
 }
+
+/** The payment methods the administration names, as their labels. */
+const PAYMENT_METHOD_LABEL = {
+  CASH: { key: "booking.payment.methods.cash" },
+  TRANSFER: { key: "booking.payment.methods.transfer" },
+  CREDIT_CARD: { key: "booking.payment.methods.creditCard" },
+  DEBIT_CARD: { key: "booking.payment.methods.debitCard" },
+  PAYPAL: { text: "PayPal" },
+  OTHER: { key: "booking.payment.methods.other" },
+  GIROPAY: { text: "Giropay" },
+  APPLE_PAY: { text: "Apple Pay" },
+  GOOGLE_PAY: { text: "Google Pay" },
+  EPS: { text: "EPS" },
+  IDEAL: { text: "iDEAL" },
+  MAESTRO: { text: "Maestro" },
+  PAYDIRECT: { text: "paydirekt" },
+  SOFORT: { key: "booking.payment.methods.sofort" },
+  BLUECODE: { text: "Bluecode" },
+};
+
+/**
+ * The payment method of a booking in words: "–" for a free one; for an open
+ * one only the invoice; for a settled one the method the administration
+ * named, and without one the invoice where it was paid by invoice - as the
+ * payment receipt names it.
+ * @param {PaymentStatusBooking & { paymentMethod?: string, paymentProvider?: string }} booking
+ * @param {(key: string) => string} t
+ * @returns {string}
+ */
+export function resolveBookingPaymentMethodLabel(booking, t) {
+  if (isFreeBooking(booking)) {
+    return "–";
+  }
+  if (!isSettledBooking(booking)) {
+    return booking?.paymentProvider === "invoice"
+      ? t("booking.payment.methods.invoice")
+      : "–";
+  }
+  const label = PAYMENT_METHOD_LABEL[booking?.paymentMethod];
+  if (label) {
+    return label.key ? t(label.key) : label.text;
+  }
+  if (!booking?.paymentMethod && booking?.paymentProvider === "invoice") {
+    return t("booking.payment.methods.invoice");
+  }
+  return t("booking.payment.methods.notSpecified");
+}
