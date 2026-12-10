@@ -228,9 +228,9 @@ import { bookingParticipationLinkOf } from "~/utils/eventFormat.js";
 import {
   isFreeBooking,
   isLiveBooking,
-  isSettledBooking,
   resolveBookingReasonHeadingKey,
 } from "~/utils/bookingStatus.js";
+import { resolveBookingPaymentMethodLabel } from "~/utils/bookingPaymentStatus.js";
 import { useAccessPoints } from "~/composables/api/useAccessPoints.js";
 import { useAccessClock } from "~/composables/useAccessClock.js";
 import { readAccessPointsAnswer } from "~/utils/accessOpenFlow.js";
@@ -345,55 +345,9 @@ const bookingPrice = computed(() => {
   return formatPrice(props.booking.priceEur);
 });
 
-const paymentMethod = computed(() => {
-  if (isFree.value) {
-    return "–";
-  }
-  if (!isSettledBooking(props.booking)) {
-    switch (props.booking.paymentProvider) {
-      case "invoice": {
-        return t("booking.payment.methods.invoice");
-      }
-      default: {
-        return "–";
-      }
-    }
-  } else {
-    switch (props.booking.paymentMethod) {
-      case "CASH":
-        return t("booking.payment.methods.cash");
-      case "TRANSFER":
-        return t("booking.payment.methods.transfer");
-      case "CREDIT_CARD":
-        return t("booking.payment.methods.creditCard");
-      case "DEBIT_CARD":
-        return t("booking.payment.methods.debitCard");
-      case "PAYPAL":
-        return "PayPal";
-      case "OTHER":
-        return t("booking.payment.methods.other");
-      case "GIROPAY":
-        return "Giropay";
-      case "APPLE_PAY":
-        return "Apple Pay";
-      case "GOOGLE_PAY":
-        return "Google Pay";
-      case "EPS":
-        return "EPS";
-      case "IDEAL":
-        return "iDEAL";
-      case "MAESTRO":
-        return "Maestro";
-      case "PAYDIRECT":
-        return "paydirekt";
-      case "SOFORT":
-        return t("booking.payment.methods.sofort");
-      case "BLUECODE":
-        return "Bluecode";
-    }
-  }
-  return t("booking.payment.methods.notSpecified");
-});
+const paymentMethod = computed(() =>
+  resolveBookingPaymentMethodLabel(props.booking, t),
+);
 
 const PAYMENT_DOCUMENT_TYPES = [
   "invoice",
