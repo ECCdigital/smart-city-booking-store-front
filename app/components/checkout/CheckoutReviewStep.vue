@@ -2,7 +2,7 @@
 import { useCheckout } from "~/composables/api/useCheckout.js";
 import { useFormatting } from "~/composables/utils/useFormatting.js";
 import { isBusinessContact } from "~/utils/businessBooking.js";
-import { isFreeCheckout } from "~/utils/checkoutSubmit";
+import { isFreeCheckout, isZeroAmount } from "~/utils/checkoutSubmit";
 import { useBreakpointCheck } from "~/composables/utils/useBreakpointCheck.js";
 import CancellationRefundTierList from "~/components/CancellationRefundTierList.vue";
 import CancellationRefundTierDisclosure from "~/components/CancellationRefundTierDisclosure.vue";
@@ -286,9 +286,9 @@ const formattedTimeRange = computed(() => {
   )}, ${formatTime(end)}`;
 });
 
-/** Total of 0 EUR, also after discounts: nothing to pay, so no "obligation to pay". */
-const isFreeBooking = computed(
-  () => props.summary?.total <= 0.005 && !!props.summary?.items?.length,
+/** Total of 0 EUR, also after discounts: the summary shows „Kostenfrei“. */
+const isZeroTotal = computed(
+  () => isZeroAmount(props.summary?.total) && !!props.summary?.items?.length,
 );
 
 /** Nothing to pay for certain: only then „Verbindlich buchen“ (§ 312j Abs. 3 BGB). */
@@ -1027,7 +1027,7 @@ const bookingDiscountDescription = computed(() => {
               <span
                 class="text-xl md:text-2xl font-bold text-gray-900 dark:text-white tabular-nums text-right"
               >
-                <template v-if="isFreeBooking">
+                <template v-if="isZeroTotal">
                   {{ $t("checkout.review.totalFree") }}
                 </template>
                 <template v-else>{{ formatEur(summary.total) }}</template>

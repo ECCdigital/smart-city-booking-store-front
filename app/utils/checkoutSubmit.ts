@@ -5,6 +5,14 @@ interface CheckoutSummary {
 }
 
 /**
+ * Whether an amount in EUR rounds to 0 EUR, so nothing is to pay for it.
+ */
+export function isZeroAmount(amount: unknown): boolean {
+  const value = Number(amount);
+  return Number.isFinite(value) && value <= 0.005;
+}
+
+/**
  * Whether the checkout has nothing to pay, so its submit button reads
  * „Verbindlich buchen“ instead of „Zahlungspflichtig buchen“ and the payment
  * choice can be skipped (ECCdigital/tickets#1617).
@@ -19,6 +27,5 @@ export function isFreeCheckout(
 ): boolean {
   if (validating || !summary?.items?.length) return false;
   if (summary.errors?.length) return false;
-  const total = Number(summary?.total);
-  return Number.isFinite(total) && total <= 0.005;
+  return isZeroAmount(summary.total);
 }
