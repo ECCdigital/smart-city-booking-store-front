@@ -58,9 +58,9 @@
 
       <!-- Typ -->
       <div class="my-7">
-        <p class="mb-3">{{ $t("filter.category") }}</p>
         <FilterCheckboxGroup
           v-model="_categories"
+          :legend="$t('filter.category')"
           :items="possibleCategories"
           @change="instantFilter"
         />
@@ -112,9 +112,9 @@
         </p>
       </div>
       <div v-else-if="possibleTenants.length > 1" class="my-7">
-        <p class="mb-3">{{ $t("filter.provider") }}</p>
         <FilterCheckboxGroup
           v-model="_tenants"
+          :legend="$t('filter.provider')"
           :items="possibleTenants"
           use-more-button
           @change="instantFilter"
@@ -123,9 +123,9 @@
 
       <!-- Orte -->
       <div v-if="possibleCities && possibleCities.length" class="my-7">
-        <p class="mb-3">{{ $t("filter.cities") }}</p>
         <FilterCheckboxGroup
           v-model="_cities"
+          :legend="$t('filter.cities')"
           :items="possibleCities"
           use-more-button
           @change="instantFilter"
@@ -326,8 +326,10 @@ const possibleCategories = computed(() => {
 
 // Anbieter: the tenants the results come from, named from the tenant store.
 // A tenant the store has not loaded falls back to its id rather than dropping
-// out of the list. Like the cities, the list and its order come from every
-// result the search kept; the count comes from the other filters' results.
+// out of the list. The list comes from every result the search kept; the
+// count comes from the other filters' results, and the order follows that
+// count, so providers with hits are not hidden behind "Show all". Ties go
+// to the total count, then to the name.
 const tenantStore = useTenantStore();
 
 function countTenants(wrappers) {
@@ -352,15 +354,19 @@ const possibleTenants = computed(() => {
   const tenantName = (id) => tenantStore.getTenantById(id)?.name ?? id;
 
   return Object.entries(allCounts)
-    .sort(
-      ([a, ac], [b, bc]) =>
-        bc - ac || tenantName(a).localeCompare(tenantName(b)),
-    )
-    .map(([value]) => ({
+    .map(([value, total]) => ({
       label: tenantName(value),
       value,
       count: facetCounts[value] || 0,
-    }));
+      total,
+    }))
+    .sort(
+      (a, b) =>
+        b.count - a.count ||
+        b.total - a.total ||
+        a.label.localeCompare(b.label),
+    )
+    .map(({ total: _total, ...item }) => item);
 });
 
 // The tenant the search runs in, if any.
