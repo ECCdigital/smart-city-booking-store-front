@@ -56,6 +56,7 @@ function mountAlert(locale, mailAddress, registration = false) {
     mailAddress,
     registration,
     copyMailAddress: vi.fn(),
+    CHECKOUT_ERROR_UI: {},
   };
   const app = Vue.createApp({
     render: renderFunctionOf(COMPONENT),
