@@ -25,9 +25,9 @@ const h3Event = {} as never;
 describe("loadBundleData for a single-tenant catalog", () => {
   beforeEach(() => {
     responses.clear();
-    responses.set(`/json/${tenantId}/bookables/${bookable.id}`, bookable);
-    responses.set(`/json/${tenantId}/events/${event.id}`, event);
-    responses.set(`/api/${tenantId}/bookables/public/${bookable.id}?populate=true`, {
+    responses.set(`/json/${tenantId}/bookables/${bookable.id}?channel=catalog`, bookable);
+    responses.set(`/json/${tenantId}/events/${event.id}?channel=catalog`, event);
+    responses.set(`/api/${tenantId}/bookables/public/${bookable.id}?populate=true&channel=catalog`, {
       ...bookable,
       isListedInCatalog: true,
     });
@@ -62,7 +62,7 @@ describe("loadBundleData for a single-tenant catalog", () => {
   });
 
   it("rejects an unlisted bookable with 404, as one that is not available", async () => {
-    responses.set(`/api/${tenantId}/bookables/public/${bookable.id}?populate=true`, {
+    responses.set(`/api/${tenantId}/bookables/public/${bookable.id}?populate=true&channel=catalog`, {
       ...bookable,
       isPublic: true,
       isListedInCatalog: false,

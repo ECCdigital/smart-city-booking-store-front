@@ -9,12 +9,17 @@
  * `/api/:tenant/events/:id`) delivers the same offers as stored, with their
  * wish to be listed in the catalog (`isListedInCatalog`); its answer is
  * brought into that shape where the catalog interface refuses the tenant.
+ * Both are asked with `channel=catalog`: the offer itself follows the
+ * direct-link rule, but what it embeds is a list - the tickets of an event,
+ * the related bookables - and lists in the catalog's channel.
  *
  * One rule is the storefront's own: the detail page shows an offer only
  * when it asks to be listed in the catalog („Im Katalog anzeigen“);
  * „Auf Webseiten anzeigen“ (`isPublic`) does not decide it. An `unlisted`
  * offer (`isListedInCatalog` false) is reached by the direct link to its
- * checkout alone (ECCdigital/tickets#225).
+ * checkout alone (ECCdigital/tickets#225). A backend that does not know the
+ * catalog switch yet delivers no `isListedInCatalog`; there `isPublic`
+ * decides, as it did before the switch.
  */
 
 export type DetailKind = "bookable" | "event";
@@ -124,13 +129,15 @@ function fromDirectLinkEvent(data: Record<string, unknown>) {
 
 const routes = {
   bookable: {
-    listed: (tenantId: string, id: string) => `/json/${tenantId}/bookables/${id}`,
+    listed: (tenantId: string, id: string) =>
+      `/json/${tenantId}/bookables/${id}?channel=catalog`,
     directLink: (tenantId: string, id: string) =>
-      `/api/${tenantId}/bookables/public/${id}?populate=true`,
+      `/api/${tenantId}/bookables/public/${id}?populate=true&channel=catalog`,
     fromDirectLink: fromDirectLinkBookable,
   },
   event: {
-    listed: (tenantId: string, id: string) => `/json/${tenantId}/events/${id}`,
+    listed: (tenantId: string, id: string) =>
+      `/json/${tenantId}/events/${id}?channel=catalog`,
     directLink: (tenantId: string, id: string) => `/api/${tenantId}/events/${id}`,
     fromDirectLink: fromDirectLinkEvent,
   },
@@ -175,7 +182,9 @@ async function resolveInTenant(
   if (direct.error || !isRecord(direct.data) || !direct.data.id) {
     return { hit: null, failure: failureOf(direct) ?? failureOf(listed) };
   }
-  if (direct.data.isListedInCatalog !== true) {
+  // A backend without the catalog switch delivers no `isListedInCatalog`.
+  const inCatalog = direct.data.isListedInCatalog ?? direct.data.isPublic;
+  if (inCatalog !== true) {
     return { hit: null, failure: null };
   }
 
