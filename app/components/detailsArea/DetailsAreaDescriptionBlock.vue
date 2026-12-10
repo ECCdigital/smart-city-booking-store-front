@@ -11,10 +11,10 @@
     </div>
 
     <div v-if="isEvent" class="mt-4">
-      <div class="flex gap-2">
+      <div v-if="organizerName" class="flex gap-2">
         <p class="font-semibold">{{ $t("bookableDetail.organiser") }}</p>
         <p>
-          {{ item.eventOrganizer.name }}
+          {{ organizerName }}
         </p>
       </div>
       <DetailsAreaEventContactPerson :item="item" class="mt-2" />
@@ -57,6 +57,7 @@
 import { useBookableDetailContent } from "~/composables/bookables/useBookableDetailContent.js";
 import BookableCustomFieldsDescription from "~/components/bookables/BookableCustomFieldsDescription.vue";
 import DetailsAreaEventContactPerson from "~/components/detailsArea/DetailsAreaEventContactPerson.vue";
+import { organizerNameOf } from "~/utils/eventPeople.js";
 
 
 const props = defineProps({
@@ -84,6 +85,8 @@ const hasDescription = computed(
       .replace(/&nbsp;/g, " ")
       .trim(),
 );
+
+const organizerName = computed(() => organizerNameOf(props.item));
 
 const showFullDescription = ref(false);
 
