@@ -10,14 +10,14 @@ import {
 const loginPathFor = (to) =>
   appendReturnTarget("/login", parseReturnTarget(to.fullPath));
 
+// A page outside a slug catalog (start page, search, details) belongs to the
+// portal, so it is guarded by the visibility of the instance catalog.
 export default defineNuxtRouteMiddleware(async (to) => {
-  if (!to.params?.catalogSlug) return;
-
   const { validateAuth } = useAuth();
 
   try {
     const { fetchCatalog } = useCatalog();
-    const catalogData = await fetchCatalog(to.params.catalogSlug);
+    const catalogData = await fetchCatalog(to.params?.catalogSlug || null);
 
     if (catalogData?.offersEnabled === false) {
       return navigateTo("/account");
