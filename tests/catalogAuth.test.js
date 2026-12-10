@@ -8,13 +8,15 @@ const navigateTo = vi.fn((target) => target);
 vi.stubGlobal("navigateTo", navigateTo);
 
 let catalog = null;
+let instanceCatalog = null;
 let fetchError = null;
 let authValid = false;
 vi.mock("~/composables/api/useCatalog.js", () => ({
   useCatalog: () => ({
-    fetchCatalog: async () => {
+    // Without a slug the BFF answers with the instance catalog: the portal.
+    fetchCatalog: async (slug = null) => {
       if (fetchError) throw fetchError;
-      return catalog;
+      return slug ? catalog : instanceCatalog;
     },
   }),
 }));
@@ -40,6 +42,7 @@ describe("catalog-auth", () => {
   beforeEach(() => {
     navigateTo.mockClear();
     catalog = { visibility: "private" };
+    instanceCatalog = { type: "instance", visibility: "public" };
     fetchError = null;
     authValid = false;
   });
@@ -73,5 +76,41 @@ describe("catalog-auth", () => {
     await catalogAuth(route("/catalog/sport?category=room"));
 
     expect(navigateTo).not.toHaveBeenCalled();
+  });
+
+  describe("on a page outside a slug catalog", () => {
+    const portalRoute = (fullPath) => ({ params: {}, fullPath });
+
+    it("sends a guest of a private portal from the start page to the login and back", async () => {
+      instanceCatalog = { type: "instance", visibility: "private" };
+
+      const loginPath = await catalogAuth(portalRoute("/"));
+
+      expect(returnTargetOf(loginPath)).toBe("/");
+    });
+
+    it("sends a guest of a private portal from the search to the login and back, query included", async () => {
+      instanceCatalog = { type: "instance", visibility: "private" };
+      const fullPath = "/search?q=halle&start=2026-12-10";
+
+      const loginPath = await catalogAuth(portalRoute(fullPath));
+
+      expect(returnTargetOf(loginPath)).toBe(fullPath);
+    });
+
+    it("lets a signed-in user of a private portal through", async () => {
+      instanceCatalog = { type: "instance", visibility: "private" };
+      authValid = true;
+
+      await catalogAuth(portalRoute("/search?q=halle"));
+
+      expect(navigateTo).not.toHaveBeenCalled();
+    });
+
+    it("lets a guest of a public portal through", async () => {
+      await catalogAuth(portalRoute("/search?q=halle"));
+
+      expect(navigateTo).not.toHaveBeenCalled();
+    });
   });
 });
