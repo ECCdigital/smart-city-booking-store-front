@@ -51,3 +51,18 @@ export function isValidIban(value) {
 export function isValidBic(value) {
   return BIC_SHAPE.test(normalizeBic(value));
 }
+
+/**
+ * The IBAN with all but its last four characters hidden, as the backend
+ * shows a stored one: `DE89 3704 …` becomes `******************3000`.
+ */
+export function maskIban(value) {
+  const iban = normalizeIban(value);
+  return iban.length > 4 ? "*".repeat(iban.length - 4) + iban.slice(-4) : iban;
+}
+
+/** The last four letters or digits of a plain or masked IBAN; "" without. */
+export function ibanEndingOf(value) {
+  const visible = normalizeIban(value).replace(/[^A-Z0-9]/g, "");
+  return visible.length >= 4 ? visible.slice(-4) : "";
+}
