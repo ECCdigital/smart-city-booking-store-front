@@ -125,6 +125,11 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  /** Why the submit is locked, shown at the button; empty while it is not. */
+  submitLockedHint: {
+    type: String,
+    default: "",
+  },
   hasPaymentStep: {
     type: Boolean,
     default: false,
@@ -495,6 +500,17 @@ function removeCoupon() {
   couponDraft.value = "";
   couponError.value = "";
 }
+
+/** The hints the submit button is described by, undefined without one. */
+const submitDescribedBy = computed(
+  () =>
+    [
+      props.requiresManualApproval && "checkout-submit-hint",
+      props.submitLockedHint && "checkout-submit-locked",
+    ]
+      .filter(Boolean)
+      .join(" ") || undefined,
+);
 
 function onFinish() {
   if (!props.canSubmit || props.isSubmitting) return;
@@ -1025,6 +1041,18 @@ const bookingDiscountDescription = computed(() => {
             >
               {{ $t("checkout.manualApproval.submitHint") }}
             </p>
+            <p
+              v-if="submitLockedHint"
+              id="checkout-submit-locked"
+              class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-200"
+            >
+              <UIcon
+                name="i-lucide-lock"
+                class="mt-0.5 size-4 shrink-0"
+                aria-hidden="true"
+              />
+              <span>{{ submitLockedHint }}</span>
+            </p>
             <UButton
               color="primary"
               :variant="canSubmit ? 'solid' : 'soft'"
@@ -1034,9 +1062,7 @@ const bookingDiscountDescription = computed(() => {
               :disabled="!canSubmit"
               :class="!canSubmit ? 'text-gray-500' : ''"
               :loading="isSubmitting"
-              :aria-describedby="
-                requiresManualApproval ? 'checkout-submit-hint' : undefined
-              "
+              :aria-describedby="submitDescribedBy"
               @click="onFinish"
             >
               {{
