@@ -4,10 +4,14 @@
     class="@container space-y-5"
     style="--selection-text-color: var(--ui-secondary-contrast)"
   >
-    <div class="grid grid-cols-1 @lg:flex @lg:flex-wrap gap-4">
-      <div class="md:flex items-center space-x-1">
+    <!-- One grid for both rows, so the inputs of start and end begin on
+         one line whatever their labels; side by side where both fit. -->
+    <div
+      class="grid grid-cols-1 gap-4 md:grid-cols-[auto_1fr] md:items-center md:gap-x-2 @3xl:grid-cols-[auto_auto_auto_1fr]"
+    >
+      <div class="md:contents">
         <label
-          class="block text-[11px] font-bold tracking-wider text-gray-500 dark:text-gray-400 md:mb-1.5"
+          class="block text-[11px] font-bold tracking-wider text-gray-500 dark:text-gray-400"
         >
           {{ $t("scheduleSelection.startTimePoint") }}:
         </label>
@@ -19,9 +23,9 @@
           @update:time="onStartTimeChange"
         />
       </div>
-      <div class="md:flex items-center space-x-1">
+      <div class="md:contents">
         <label
-          class="block text-[11px] font-bold tracking-wider text-gray-500 dark:text-gray-400 md:mb-1.5"
+          class="block text-[11px] font-bold tracking-wider text-gray-500 dark:text-gray-400 @3xl:ps-4"
         >
           {{ $t("scheduleSelection.endTimePoint") }}:
         </label>
@@ -35,6 +39,8 @@
         />
       </div>
     </div>
+
+    <CheckoutEndBeforeStartAlert v-if="isEndBeforeStart" />
 
     <div v-if="hasTimeSelection" class="flex justify-end -mt-2">
       <button
@@ -187,6 +193,7 @@ import { useBookables } from "~/composables/api/useBookables.js";
 import { useFormatting } from "~/composables/utils/useFormatting.js";
 import DateJumper from "~/components/inputs/DateJumper.vue";
 import InputTime from "~/components/inputs/InputTime.vue";
+import CheckoutEndBeforeStartAlert from "~/components/checkout/CheckoutEndBeforeStartAlert.vue";
 import {
   formatLocalDateIso,
   jsDateWithTime,
@@ -755,28 +762,40 @@ watch(showCalendarPanel, (visible) => {
   });
 });
 
-/* ── overlap warning ─────────────────────────────────────── */
-const overlapWarning = computed(() => {
+/* ── period typed in ─────────────────────────────────────── */
+/** The start and end typed in, in ms; null until all four are given. */
+const typedPeriod = computed(() => {
   if (
     !startDateInput.value ||
     !startTimeInput.value ||
     !endDateInput.value ||
     !endTimeInput.value
   ) {
-    return false;
+    return null;
   }
 
   const sd = parseLocalDate(startDateInput.value);
   const ed = parseLocalDate(endDateInput.value);
-  if (!sd || !ed) return false;
+  if (!sd || !ed) return null;
 
   const [sh, sm] = startTimeInput.value.split(":").map(Number);
   const [eh, em] = endTimeInput.value.split(":").map(Number);
 
-  const startMs = jsDateWithTime(sd, sh, sm || 0).getTime();
-  const endMs = jsDateWithTime(ed, eh, em || 0).getTime();
+  return {
+    startMs: jsDateWithTime(sd, sh, sm || 0).getTime(),
+    endMs: jsDateWithTime(ed, eh, em || 0).getTime(),
+  };
+});
 
-  if (endMs <= startMs) return false;
+/** The end typed in is not after the start: no period to check. */
+const isEndBeforeStart = computed(
+  () => !!typedPeriod.value && typedPeriod.value.endMs <= typedPeriod.value.startMs,
+);
+
+/* ── overlap warning ─────────────────────────────────────── */
+const overlapWarning = computed(() => {
+  if (!typedPeriod.value || isEndBeforeStart.value) return false;
+  const { startMs, endMs } = typedPeriod.value;
 
   for (const iv of availability.value) {
     if (iv.timeBegin < endMs && iv.timeEnd > startMs && !iv.available) {

@@ -7,12 +7,19 @@
  * delivers what the public reaches, in the shape the detail page reads. The
  * direct-link route (`/api/:tenant/bookables/public/:id`,
  * `/api/:tenant/events/:id`) delivers the same offers as stored, with their
- * wish to be listed (`isPublic`); its answer is brought into that shape
- * where the catalog interface refuses the tenant.
+ * wish to be listed in the catalog (`isListedInCatalog`); its answer is
+ * brought into that shape where the catalog interface refuses the tenant.
+ * Both are asked with `channel=catalog`: the offer itself follows the
+ * direct-link rule, but what it embeds is a list - the tickets of an event,
+ * the related bookables - and lists in the catalog's channel.
  *
  * One rule is the storefront's own: the detail page shows an offer only
- * when it asks to be listed. An `unlisted` offer (`isPublic` false) is
- * reached by the direct link to its checkout alone (ECCdigital/tickets#225).
+ * when it asks to be listed in the catalog („Im Katalog anzeigen“);
+ * „Auf Webseiten anzeigen“ (`isPublic`) does not decide it. An `unlisted`
+ * offer (`isListedInCatalog` false) is reached by the direct link to its
+ * checkout alone (ECCdigital/tickets#225). A backend that does not know the
+ * catalog switch yet delivers no `isListedInCatalog`; there `isPublic`
+ * decides, as it did before the switch.
  */
 
 export type DetailKind = "bookable" | "event";
@@ -122,13 +129,15 @@ function fromDirectLinkEvent(data: Record<string, unknown>) {
 
 const routes = {
   bookable: {
-    listed: (tenantId: string, id: string) => `/json/${tenantId}/bookables/${id}`,
+    listed: (tenantId: string, id: string) =>
+      `/json/${tenantId}/bookables/${id}?channel=catalog`,
     directLink: (tenantId: string, id: string) =>
-      `/api/${tenantId}/bookables/public/${id}?populate=true`,
+      `/api/${tenantId}/bookables/public/${id}?populate=true&channel=catalog`,
     fromDirectLink: fromDirectLinkBookable,
   },
   event: {
-    listed: (tenantId: string, id: string) => `/json/${tenantId}/events/${id}`,
+    listed: (tenantId: string, id: string) =>
+      `/json/${tenantId}/events/${id}?channel=catalog`,
     directLink: (tenantId: string, id: string) => `/api/${tenantId}/events/${id}`,
     fromDirectLink: fromDirectLinkEvent,
   },
@@ -168,12 +177,14 @@ async function resolveInTenant(
     fetch(route.directLink(tenantId, id)),
   ]);
 
-  // Only the direct-link route tells whether the offer asks to be listed;
-  // without its answer the offer is not shown.
+  // Only the direct-link route tells whether the offer asks to be listed in
+  // the catalog; without its answer the offer is not shown.
   if (direct.error || !isRecord(direct.data) || !direct.data.id) {
     return { hit: null, failure: failureOf(direct) ?? failureOf(listed) };
   }
-  if (direct.data.isPublic !== true) {
+  // A backend without the catalog switch delivers no `isListedInCatalog`.
+  const inCatalog = direct.data.isListedInCatalog ?? direct.data.isPublic;
+  if (inCatalog !== true) {
     return { hit: null, failure: null };
   }
 

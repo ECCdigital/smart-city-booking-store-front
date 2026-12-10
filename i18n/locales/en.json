@@ -398,29 +398,218 @@
     "noBookable": "No matching resources found",
     "additionalObjects": "Additional Objects",
     "mandatoryObjects": "Mandatory Objects",
-    "login_required": "Sign-in is required for this booking.",
-    "bookable_not_found": "This offer is no longer available and cannot be booked.",
-    "bookable_unavailable": "This object is not available for the selected time period.",
-    "unknown_error": "An error occurred during validation.",
-    "group_booking_disabled": "Recurring bookings are not allowed for this object.",
-    "group_booking_role_required": "Recurring bookings require a specific role.",
-    "group_booking_partial_failure": "At least one occurrence in the series is unavailable. Please adjust the time or recurrence settings.",
-    "payment_failed": "Payment could not be started. Please try again or choose another payment method.",
-    "payment_provider_unavailable": "The selected payment method is not available right now.",
-    "locker_unavailable": "The booking could not be completed (locker reservation). Please check the time slot or your selection.",
-    "compartments_unavailable": "This period was just booked out. Please choose another period.",
-    "invoice_payment_not_permitted": "Invoice payment is not enabled for your account.",
-    "event_not_found": "The event was not found.",
+    "missing_parameters": {
+      "cause": "Information is missing from the booking.",
+      "action": "Please check your selection and entries and try again."
+    },
+    "unauthorized": {
+      "cause": "You are not authorised to book this offer.",
+      "action": "Please sign in with an authorised account or contact the provider."
+    },
+    "login_required": {
+      "cause": "Sign-in is required for this booking.",
+      "action": "Please sign in and then book again."
+    },
+    "permission_denied": {
+      "cause": "You do not have permission to book this offer.",
+      "action": "If you need access, please contact the provider."
+    },
+    "bad_request": {
+      "cause": "The request contains invalid information.",
+      "action": "Please check your entries and try again."
+    },
+    "custom_fields_invalid": {
+      "cause": "Some entries in the additional fields are missing or invalid.",
+      "action": "Please check and correct your entries in the additional fields."
+    },
+    "bookable_not_found": {
+      "cause": "This offer is no longer available and cannot be booked.",
+      "action": "Please choose another offer."
+    },
+    "bookable_unavailable": {
+      "cause": "This offer is not available in the selected period.",
+      "action": "Please choose another period."
+    },
+    "unknown_error": {
+      "cause": "An unexpected error occurred during validation.",
+      "action": "Please try again. If the problem persists, contact {provider}."
+    },
+    "group_booking_disabled": {
+      "cause": "Recurring bookings are not allowed for this offer.",
+      "action": "Please book the dates one by one."
+    },
+    "group_booking_role_required": {
+      "cause": "Recurring bookings require a specific permission.",
+      "action": "Please book the dates one by one or contact the provider."
+    },
+    "group_booking_partial_failure": {
+      "cause": "{invalidCount} of {totalCount} dates in the series cannot be booked, for different reasons.",
+      "action": "The reasons are shown next to each date. Please adjust the time or the recurrence."
+    },
+    "payment_failed": {
+      "cause": "Payment could not be started.",
+      "action": "Please try again or choose another payment method. If the problem persists, contact {provider}."
+    },
+    "booked_payment_open": {
+      "cause": "Your booking {bookings} has been created, but the payment is not complete. | Your bookings {bookings} have been created, but the payment is not complete.",
+      "action": "Please do not book again; contact {provider} to settle the payment."
+    },
+    "provider_contact": {
+      "plain": "the provider",
+      "named": "the provider {name}",
+      "contact_person": "contact person: {name}"
+    },
+    "completion_alert": {
+      "title": "Booking not completed",
+      "title_booked": "Booking created, payment open",
+      "booking_number": "Booking number | Booking numbers",
+      "submit_locked": "The booking has already been created and cannot be sent again."
+    },
+    "payment_provider_unavailable": {
+      "cause": "The selected payment method is not available right now.",
+      "action": "Please choose another payment method or try again later. If the problem persists, contact {provider}."
+    },
+    "locker_unavailable": {
+      "cause": "The locker could not be reserved.",
+      "action": "Please check the period and your selection and try again."
+    },
+    "compartments_unavailable": {
+      "cause": "This period was just booked out.",
+      "action": "Please choose another period."
+    },
+    "invoice_payment_not_permitted": {
+      "cause": "Invoice payment is not enabled for your account.",
+      "action": "Please choose another payment method or contact the provider."
+    },
+    "event_not_found": {
+      "cause": "The event no longer exists.",
+      "action": "Please choose another event."
+    },
     "capacity_exceeded": "The maximum capacity for this object has been reached.",
-    "max_amount_per_booking_exceeded": "A single booking may include at most {maxAmountPerBooking} units of this object.",
+    "max_amount_per_booking_exceeded": {
+      "cause": "A single booking may include at most {maxAmountPerBooking} units of this offer.",
+      "action": "Please reduce the quantity."
+    },
     "time_conflict": "There is a time conflict with another booking for this object.",
-    "block_period_mismatch": "A complete booking time window must be booked for this object.",
-    "time_period_mismatch": "A complete time slot must be booked for this object.",
-    "insufficient_lead_time": "The booking is too soon. There must be sufficient preparation time within service hours between booking and start.",
-    "time_in_past": "The chosen start lies in the past. Please choose a time from now on.",
-    "address_blacklisted": "No booking is possible with this address. If you have questions, please write to {contact}.",
-    "customer_upload_required": "Please add the required proofs: {fields}.",
-    "customer_upload_refused": "A proof could not be accepted. Nothing was booked.",
+    "block_period_mismatch": {
+      "cause": "This offer can only be booked in complete time windows.",
+      "action": "Please choose a complete time window."
+    },
+    "time_period_mismatch": {
+      "cause": "This offer can only be booked in complete time slots.",
+      "action": "Please choose a complete time slot."
+    },
+    "insufficient_lead_time": {
+      "cause": "The booking is too soon: there must be enough preparation time within service hours between booking and start.",
+      "action": "Please choose a later date."
+    },
+    "time_in_past": {
+      "cause": "The chosen start lies in the past.",
+      "action": "Please choose a time from now on."
+    },
+    "address_blacklisted": {
+      "cause": "No booking is possible with this address.",
+      "action": "If you have questions, please write to {contact}."
+    },
+    "customer_upload_required": {
+      "cause": "Required proofs are missing for this booking.",
+      "action": "Please add the proofs and send the booking again."
+    },
+    "customer_upload_refused": {
+      "cause": "A proof was not accepted. Nothing was booked.",
+      "action": "Please replace the file and send the booking again."
+    },
+    "unknown": {
+      "cause": "The booking could not be checked.",
+      "action": "Please try again. If the problem persists, contact {provider}."
+    },
+    "bookable_not_bookable": {
+      "cause": "This offer cannot be booked at the moment.",
+      "action": "Please choose another offer or contact the provider."
+    },
+    "parent_unavailable": {
+      "cause": "A parent offer is already booked in the selected period.",
+      "action": "Please choose another period."
+    },
+    "child_unavailable": {
+      "cause": "A sub-offer is already booked in the selected period.",
+      "action": "Please choose another period."
+    },
+    "outside_opening_hours": {
+      "cause": "The selected period lies outside the opening hours.",
+      "action": "Please choose a period within the opening hours."
+    },
+    "end_before_start_title": "Invalid period",
+    "end_before_start": {
+      "cause": "The selected end time is not after the start time.",
+      "action": "Please choose an end time after the start time."
+    },
+    "duration": {
+      "hours": "{n} hour | {n} hours",
+      "minutes": "{n} minute | {n} minutes"
+    },
+    "duration_too_short": {
+      "cause": "The selected duration is shorter than the minimum duration.",
+      "causeWithLimit": "The selected duration is shorter than the minimum duration of {duration}.",
+      "action": "Please choose a longer period."
+    },
+    "duration_too_long": {
+      "cause": "The selected duration is longer than the maximum duration.",
+      "causeWithLimit": "The selected duration is longer than the maximum duration of {duration}.",
+      "action": "Please choose a shorter period."
+    },
+    "duration_invalid": {
+      "cause": "The selected duration is not allowed for this offer.",
+      "action": "Please choose a different duration."
+    },
+    "time_required": {
+      "cause": "The time is missing for this offer.",
+      "action": "Please choose a start and end with a time."
+    },
+    "max_booking_date_exceeded": {
+      "cause": "The selected date is further in the future than can be booked.",
+      "action": "Please choose an earlier date."
+    },
+    "event_in_past": {
+      "cause": "The event has already taken place.",
+      "action": "Please choose another event."
+    },
+    "event_full": {
+      "cause": "The event is fully booked.",
+      "action": "Please choose another event or contact the provider."
+    },
+    "invalid_manual_price": {
+      "cause": "The price entered is invalid.",
+      "action": "Please enter a number of 0 or more."
+    },
+    "no_price_category": {
+      "cause": "No matching price is set for this offer.",
+      "action": "Please contact the provider."
+    },
+    "max_amount_exceeded": {
+      "cause": "The requested quantity is no longer available in the selected period.",
+      "action": "Please choose a smaller quantity or another period."
+    },
+    "booking_attempts_missing": {
+      "cause": "The recurring booking has no dates.",
+      "action": "Please choose the dates again."
+    },
+    "invalid_bookable_items": {
+      "cause": "The selection of offers is incomplete or invalid.",
+      "action": "Please reload the page and choose the offers again."
+    },
+    "invalid_status": {
+      "cause": "The booking cannot be created in this status.",
+      "action": "Please contact the provider."
+    },
+    "missing_payment_details": {
+      "cause": "The payment method is missing for this booking.",
+      "action": "Please choose a payment method."
+    },
+    "completion_failed": {
+      "cause": "The booking could not be completed because of an unexpected error.",
+      "action": "Please try again. If the problem persists, contact {provider}."
+    },
     "address_blacklisted_operator": "the operator of this offer",
     "address_blacklisted_title": "Booking not possible",
     "address_blacklisted_copy": "Copy mail address",
@@ -480,9 +669,7 @@
       "product-information": "Product information"
     },
     "errors": {
-      "capacityInfo": "Available: {remaining} of {total}",
-      "unavailableHint": "Please choose a different time period or remove the object.",
-      "leadTimeHint": "Please choose a later appointment."
+      "capacityInfo": "Available: {remaining} of {total}"
     },
     "payment": {
       "description": "Please choose how you would like to pay.",
@@ -1240,7 +1427,6 @@
       "ordinal": "Position in month",
       "each": "Every",
       "every": "Every",
-      "invalidTimeslot": "The end time must be after the start time.",
       "ofMonth": "of the month",
       "repeat": "repeat",
       "rhythmExample": "For example „every 2 weeks“ or „every 3 months“.",
@@ -1866,6 +2052,8 @@
     "quantity": "Quantity",
     "independentOf": "This price applies regardless of the {unit} booked.",
     "holidayHint": "(Prices may differ on public holidays.)",
+    "startedHoursHint": "Every started hour is charged in full.",
+    "startedDaysHint": "Every started day is charged in full, counted in 24 hours from the start of the booking.",
     "unitHour": "hrs",
     "unitDay": "day(s)",
     "unitItem": "item(s)",

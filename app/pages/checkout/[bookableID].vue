@@ -27,16 +27,20 @@ import {
 import CheckoutPaymentStep from "~/components/checkout/CheckoutPaymentStep.vue";
 import CheckoutReviewStep from "~/components/checkout/CheckoutReviewStep.vue";
 import CheckoutAddressBlacklistedAlert from "~/components/checkout/CheckoutAddressBlacklistedAlert.vue";
+import CheckoutCompletionAlert from "~/components/checkout/CheckoutCompletionAlert.vue";
 import { useAuthStore } from "~~/stores/auth.js";
 import { useNotification } from "~/composables/useNotification.js";
+import { useCheckoutErrorMessage } from "~/composables/checkout/useCheckoutErrorMessage.js";
 import {
-  BOOKABLE_NOT_FOUND,
   backendErrorBodyOf,
   ADDRESS_BLACKLISTED,
   addressBlacklistedContact,
-  addressBlacklistedMessage,
+  durationLimitsOf,
+  labelled,
+  providerContactOf,
   resolveCheckoutErrorKey,
   resolveCheckoutFailureKey,
+  seriesRefusalOf,
 } from "~/utils/checkoutErrors.js";
 import { isNotAvailableError } from "~/utils/catalogDetail.js";
 import { loadCheckoutAddons } from "~/utils/checkoutAddons.js";
@@ -68,7 +72,8 @@ definePageMeta({
 
 // Declared before anything that reads it: `t` was used further up the file
 // than it was bound, which throws during setup and takes the whole page down.
-const { t, te, locale } = useI18n();
+const { t, locale } = useI18n();
+const checkoutError = useCheckoutErrorMessage();
 
 const CONTACT_FIELD_KEYS = [
   "firstName",
@@ -296,7 +301,8 @@ const showPermissionGuard = computed(
 );
 const permissionGuardMessage = computed(() => {
   if (!showPermissionGuard.value) return "";
-  return messageForStructuredCheckoutError(permissionCheck.value?.error);
+  const { params, text } = checkoutError(permissionCheck.value?.error);
+  return labelled(params.title, text);
 });
 const permissionGuardTitle = computed(() =>
   isLoggedIn.value
@@ -350,6 +356,31 @@ onUnmounted(() => {
 const additionalBookables = computed(
   () => data.value?.additionalBookables || [],
 );
+
+/** The offer of the checkout with this id: the lead one or an add-on. */
+function bookableOf(id) {
+  return id === bookableID
+    ? leadBookable.value
+    : additionalBookables.value.find((entry) => entry.item.id === id)?.item;
+}
+
+/**
+ * The offers a series or group is checked with: the lead one and the
+ * add-ons chosen.
+ */
+const selectedBookables = computed(() => [
+  leadBookable.value,
+  ...selectedAdditionalBookables.value.map(bookableOf),
+]);
+
+/**
+ * The `params` of a refusal, with the limits of the duration the offers it
+ * was checked with allow: the backend names none for its own check, a limit
+ * it does name wins.
+ */
+function refusalParams(apiError, bookables) {
+  return { ...durationLimitsOf(...bookables), ...(apiError.params || {}) };
+}
 
 const mandatoryBookableIds = computed(() =>
   additionalBookables.value
@@ -664,9 +695,11 @@ watch([checkoutUploadFiles, groupCheckoutUploads], () => {
 /** The message of a refused customer upload of the checkout. */
 function checkoutUploadMessage({ code, params = {} }) {
   if (code === "customer_upload_required_missing") {
-    return t("checkout.customer_upload_required", {
-      fields: (params.labels || []).join(", "),
-    });
+    const { text } = checkoutError(
+      { reason: "checkout.customer_upload_required", params },
+      { stage: "complete" },
+    );
+    return labelled((params.labels || []).join(", "), text);
   }
   const field = checkoutUploadFields.value.find(
     (candidate) => candidate.id === params.fieldId,
@@ -717,6 +750,25 @@ async function showBlacklistRefusal(apiError) {
     block: "center",
   });
 }
+
+// A completion that failed in a way the booker cannot fix:
+// the booking that stands while its payment is open, or a technical
+// failure. Its message, with the provider's contact, stays on the review
+// step instead of a toast, until the booking is sent again.
+const completionRefusal = ref(null);
+const completionRefusalAlert = ref(null);
+
+// The booking stands while its payment is open: sending it again would book
+// it twice, so the submit stays locked and the form is no longer kept for a
+// reload.
+/** The provider's general contact the message hands out, null without one. */
+const providerContact = computed(() =>
+  providerContactOf(data.value?.tenant),
+);
+
+const bookedWithPaymentOpen = computed(
+  () => completionRefusal.value?.bookingIds?.length > 0,
+);
 
 const customerComment = ref("");
 const attachmentAccepted = ref({});
@@ -1334,7 +1386,7 @@ async function validateFixedCouponApplicabilityForAttempts({
       return {
         valid: false,
         reason: resolveCheckoutErrorKey(apiError),
-        params: apiError.params || {},
+        params: refusalParams(apiError, selectedBookables.value),
       };
     }
 
@@ -1347,7 +1399,7 @@ async function validateFixedCouponApplicabilityForAttempts({
       return {
         valid: false,
         reason: resolveCheckoutErrorKey(apiError),
-        params: apiError.params || {},
+        params: refusalParams(apiError, selectedBookables.value),
       };
     }
 
@@ -1390,7 +1442,7 @@ async function validateFixedCouponApplicability({
       return {
         valid: false,
         reason: resolveCheckoutErrorKey(apiError),
-        params: apiError.params || {},
+        params: refusalParams(apiError, [bookableOf(bookableId)]),
       };
     }
     return { valid: true };
@@ -1508,7 +1560,7 @@ async function validateAll() {
       if (!row.res?.success) {
         const apiError = row.res?.error || {};
         const errorReason = resolveCheckoutErrorKey(apiError);
-        const errorDetails = apiError.params || {};
+        const errorDetails = refusalParams(apiError, [bookableOf(id)]);
         errorMap[id] = { reason: errorReason, params: errorDetails, isLead };
         errors.push({
           id,
@@ -1703,7 +1755,7 @@ async function validateGroupBookingAttempts() {
     if (!res?.success) {
       const apiError = res?.error || {};
       const reason = resolveCheckoutErrorKey(apiError);
-      const params = apiError.params || {};
+      const params = refusalParams(apiError, selectedBookables.value);
       if (res?.checkoutId) {
         checkoutID.value = res.checkoutId;
       }
@@ -1764,7 +1816,7 @@ async function validateGroupBookingAttempts() {
       if (!row.success) {
         const apiError = row.error || {};
         const reason = resolveCheckoutErrorKey(apiError);
-        const params = apiError.params || {};
+        const params = refusalParams(apiError, selectedBookables.value);
         statuses[startKey] = { valid: false, reason, params };
         errors.push({
           id: `${bookableID}@${startKey}`,
@@ -1882,9 +1934,8 @@ async function validateGroupBookingAttempts() {
         };
       } else {
         errorMap[bookableID] = {
-          reason: "checkout.group_booking_partial_failure",
+          ...seriesRefusalOf(errors, attempts.length),
           isLead: true,
-          params: { invalidCount: errors.length, totalCount: attempts.length },
         };
       }
     }
@@ -2068,7 +2119,7 @@ function withSyncedStepAndPeriod(querySource, stepValue) {
 }
 
 function persistCheckoutState() {
-  if (!import.meta.client) return;
+  if (!import.meta.client || bookedWithPaymentOpen.value) return;
   const payload = {
     currentStep: currentStep.value,
     selectedTimePeriod: selectedTimePeriod.value,
@@ -2309,7 +2360,7 @@ const canGoNext = computed(() => {
     return !!id && paymentProviders.value.some((p) => p.id === id);
   }
   if (key === "confirm") {
-    return hasConfirmableSummary.value;
+    return hasConfirmableSummary.value && !bookedWithPaymentOpen.value;
   }
   return true;
 });
@@ -2523,88 +2574,50 @@ function firstPaymentContinueUrl(payment) {
   return null;
 }
 
-function messageForStructuredCheckoutError(apiError) {
-  if (!apiError || typeof apiError !== "object") {
-    return t("checkout.unknown_error");
+/**
+ * The message of a refused or failed completion for the toast: the offer,
+ * cause and action, and the remaining capacity where the refusal names it.
+ */
+function completionErrorText(failure) {
+  const message = checkoutError(failure, {
+    stage: "complete",
+    contact: providerContact.value,
+  });
+  const { params } = message;
+  const text = labelled(params.title, message.text);
+  if (params.remaining === undefined || params.totalCapacity === undefined) {
+    return text;
   }
-  const reason = resolveCheckoutErrorKey(apiError);
-  const params =
-    apiError.params && typeof apiError.params === "object"
-      ? apiError.params
-      : {};
-  let core = null;
-  if (reason === ADDRESS_BLACKLISTED) {
-    core = addressBlacklistedMessage(params, t);
-  } else if (typeof reason === "string" && reason) {
-    if (te(reason)) {
-      core = t(reason, params);
-    } else {
-      const tail = reason.startsWith("checkout.")
-        ? reason.slice("checkout.".length)
-        : reason;
-      const nestedKey = `checkout.${tail}`;
-      if (te(nestedKey)) {
-        core = t(nestedKey, params);
-      }
-    }
-  }
-  if (!core) {
-    const msg = [apiError.message, apiError.debugMessage].find(
-      (value) => typeof value === "string" && value.trim(),
-    );
-    if (msg) return msg.trim();
-    return t("checkout.unknown_error");
-  }
-  const title =
-    params.title != null && String(params.title).trim() !== ""
-      ? String(params.title).trim()
-      : null;
-  return title ? `${title}: ${core}` : core;
+  const capacity = t("checkout.errors.capacityInfo", {
+    remaining: params.remaining,
+    total: params.totalCapacity,
+  });
+  return `${text}\n${capacity}`;
 }
 
-function messageForStructuredCheckoutErrorNotify(apiError) {
-  const main = messageForStructuredCheckoutError(apiError);
-  const params =
-    apiError?.params && typeof apiError.params === "object"
-      ? apiError.params
-      : {};
-  const parts = [main];
-  if (params.remaining !== undefined && params.totalCapacity !== undefined) {
-    parts.push(
-      t("checkout.errors.capacityInfo", {
-        remaining: params.remaining,
-        total: params.totalCapacity,
-      }),
-    );
+/**
+ * The message of a refused or failed completion: on the review step, with
+ * the provider's contact, where the booker cannot fix it, otherwise as a
+ * toast.
+ */
+async function notifyCompletionFailure(failure) {
+  const message = checkoutError(failure, {
+    stage: "complete",
+    contact: providerContact.value,
+  });
+  if (!message.contactProvider) {
+    notifyError(completionErrorText(failure));
+    return;
   }
-  const checkType = apiError?.checkType ?? params.checkType;
-  if (checkType === "availability") {
-    parts.push(t("checkout.errors.unavailableHint"));
-  } else if (checkType === "insufficient-lead-time") {
-    parts.push(t("checkout.errors.leadTimeHint"));
+  completionRefusal.value = message;
+  if (bookedWithPaymentOpen.value && import.meta.client) {
+    sessionStorage.removeItem(checkoutStateStorageKey.value);
   }
-  return parts.join("\n");
-}
-
-function messageForCheckoutApiError(errPayload) {
-  if (!errPayload || typeof errPayload !== "object") {
-    return t("checkout.unknown_error");
-  }
-  if (errPayload.success === false && errPayload.error) {
-    return messageForStructuredCheckoutErrorNotify(errPayload.error);
-  }
-  const code = errPayload.code;
-  if (typeof code === "string") {
-    if (te(code)) return t(code);
-    const tail = code.startsWith("checkout.")
-      ? code.slice("checkout.".length)
-      : code;
-    const nestedKey = `checkout.${tail}`;
-    if (te(nestedKey)) return t(nestedKey);
-  }
-  const msg = errPayload.message || errPayload.error;
-  if (typeof msg === "string" && msg.trim()) return msg.trim();
-  return t("checkout.unknown_error");
+  await nextTick();
+  completionRefusalAlert.value?.$el?.scrollIntoView?.({
+    behavior: "smooth",
+    block: "center",
+  });
 }
 
 async function handleFinish() {
@@ -2612,6 +2625,7 @@ async function handleFinish() {
 
   checkoutSubmitting.value = true;
   blacklistRefusal.value = null;
+  completionRefusal.value = null;
   try {
     const payload = isGroupBookingActive.value
       ? buildGroupCheckoutPayload()
@@ -2646,15 +2660,10 @@ async function handleFinish() {
     }
 
     if (error) {
-      // The offer was withdrawn or its tenant stopped being public (pending
-      // approval or declined) since the form was opened (404): say so
-      // instead of a generic failure.
-      const failureKey = resolveCheckoutFailureKey(error);
-      notifyError(
-        failureKey === BOOKABLE_NOT_FOUND
-          ? t(BOOKABLE_NOT_FOUND)
-          : messageForCheckoutApiError(backendErrorBodyOf(error) || {}),
-      );
+      // An offer withdrawn or whose tenant stopped being public (pending
+      // approval or declined) since the form was opened answers 404, which
+      // names it as no longer available.
+      await notifyCompletionFailure(error);
       return;
     }
 
@@ -2663,12 +2672,12 @@ async function handleFinish() {
         await showBlacklistRefusal(data.error);
         return;
       }
-      notifyError(messageForStructuredCheckoutErrorNotify(data.error));
+      await notifyCompletionFailure(data);
       return;
     }
 
     if (!data?.success) {
-      notifyError(t("checkout.unknown_error"));
+      await notifyCompletionFailure(data);
       return;
     }
 
@@ -2683,7 +2692,7 @@ async function handleFinish() {
       [];
 
     if (!booking) {
-      notifyError(t("checkout.unknown_error"));
+      await notifyCompletionFailure(null);
       return;
     }
 
@@ -2716,7 +2725,7 @@ async function handleFinish() {
     }
     await router.push({ path: "/checkout/status", query: statusQuery });
   } catch {
-    notifyError(t("checkout.unknown_error"));
+    await notifyCompletionFailure(null);
   } finally {
     checkoutSubmitting.value = false;
   }
@@ -2729,7 +2738,7 @@ async function handleFinish() {
  */
 function offerLoginAfterRefusal() {
   loginRefusedAtCompletion.value = true;
-  notifyError(t(LOGIN_REQUIRED));
+  notifyError(completionErrorText({ reason: LOGIN_REQUIRED }));
   currentStep.value = stepNumberByKey("data") ?? currentStep.value;
 }
 
@@ -2927,6 +2936,7 @@ function onReviewEdit(section) {
               <!-- Lead bookable error -->
               <div
                 v-if="leadBookableError"
+                role="alert"
                 class="flex items-start gap-3 p-4 rounded-xl border-2 border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950"
               >
                 <UIcon
@@ -2939,12 +2949,7 @@ function onReviewEdit(section) {
                     {{ leadBookable?.title }}
                   </p>
                   <p class="text-sm text-red-700 dark:text-red-300 mt-1">
-                    {{
-                      $t(
-                        leadBookableError.reason,
-                        leadBookableError.params || {},
-                      )
-                    }}
+                    {{ checkoutError(leadBookableError).text }}
                   </p>
                   <p
                     v-if="leadBookableError.params?.remaining !== undefined"
@@ -3250,6 +3255,13 @@ function onReviewEdit(section) {
               class="mb-6"
               :mail-address="blacklistRefusal"
             />
+            <CheckoutCompletionAlert
+              v-if="completionRefusal"
+              ref="completionRefusalAlert"
+              class="mb-6"
+              :message="completionRefusal"
+              :title="completionRefusal.params.title"
+            />
             <CheckoutReviewStep
               v-model:applied-coupon="appliedCouponCode"
               v-model:applied-coupon-details="appliedCouponDetails"
@@ -3288,6 +3300,11 @@ function onReviewEdit(section) {
               :step-current="currentStep"
               :step-total="steps.length"
               :can-submit="canGoNext && !checkoutSubmitting"
+              :submit-locked-hint="
+                bookedWithPaymentOpen
+                  ? t('checkout.completion_alert.submit_locked')
+                  : ''
+              "
               :is-submitting="checkoutSubmitting"
               :has-payment-step="needsPaymentSelectionStep"
               :requires-manual-approval="requiresManualApproval"
