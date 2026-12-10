@@ -29,7 +29,7 @@
       <p>{{ getTenantName(bookable.tenantId) }}</p>
 
       <!-- Adresse und Entfernung -->
-      <div class="w-full" :class="mapDetailMode ? '' : 'my-5'">
+      <div class="w-full" :class="mapDetailMode ? '' : 'my-2 sm:my-5'">
         <AddressInformation
           :item="bookable"
           show-distance
@@ -46,7 +46,7 @@
       <!-- Eigenschaften -->
       <div
         v-if="!mapDetailMode"
-        class="w-full my-5 whitespace-normal break-words"
+        class="w-full my-2 sm:my-5 whitespace-normal break-words"
       >
         <BookableFlagDisplay v-if="bookable.flags" :flags="bookable.flags" />
       </div>

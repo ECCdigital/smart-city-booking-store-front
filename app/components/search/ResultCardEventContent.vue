@@ -32,11 +32,11 @@
       <p>{{ getTenantName(event.tenantId) }}</p>
 
       <!-- Adresse und Entfernung -->
-      <div class="w-full my-5">
+      <div class="w-full my-2 sm:my-5">
         <EventTimeInformation :event="event" />
         <AddressInformation :item="event" />
       </div>
-      <div class="my-5 line-clamp-3" v-html="htmlTeaserText" />
+      <div class="my-2 sm:my-5 line-clamp-3" v-html="htmlTeaserText" />
       <USeparator
         color="neutral"
         class="w-full"
@@ -47,7 +47,7 @@
       <div class="w-full my-2">
         <p>{{ $t("bookableDetail.organiser") }} {{ event.eventOrganizer.name }}</p>
       </div>
-      <div class="w-full my-5">
+      <div class="w-full my-2 sm:my-5">
         <BookableFlagDisplay :flags="event.information.flags" />
       </div>
     </div>
