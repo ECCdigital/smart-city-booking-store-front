@@ -5,6 +5,7 @@ import { isBusinessContact } from "~/utils/businessBooking.js";
 import { useBreakpointCheck } from "~/composables/utils/useBreakpointCheck.js";
 import CancellationRefundTierList from "~/components/CancellationRefundTierList.vue";
 import CancellationRefundTierDisclosure from "~/components/CancellationRefundTierDisclosure.vue";
+import CheckoutWithdrawalTerms from "~/components/checkout/CheckoutWithdrawalTerms.vue";
 
 const COUPON_ROW_ID = "__coupon__";
 
@@ -58,6 +59,11 @@ const props = defineProps({
   cancellationRefundTiers: {
     type: Array,
     default: () => [],
+  },
+  /** The tenant's right of withdrawal (`rightOfWithdrawalUrlOf`); `null` without one. */
+  rightOfWithdrawalUrl: {
+    type: String,
+    default: null,
   },
   amounts: {
     type: Object,
@@ -729,10 +735,8 @@ const bookingDiscountDescription = computed(() => {
           </dl>
         </section>
 
-        <section
-          v-if="paymentLabel || cancellationRefundTiers.length > 0"
-          class="pb-2"
-        >
+        <!-- Shown for every booking: the withdrawal terms are always there. -->
+        <section class="pb-2">
           <div class="flex items-start justify-between gap-4 mb-6">
             <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
               {{ $t("checkout.review.sectionPayment") }}
@@ -787,11 +791,12 @@ const bookingDiscountDescription = computed(() => {
               class="grid grid-cols-1 xl:grid-cols-[9rem_1fr] gap-x-8 gap-y-1"
             >
               <!-- Narrow screens show the label in the disclosure's summary. -->
+              <!-- The label breaks only after „Stornierungs-“ (soft hyphen). -->
               <dt
-                class="text-sm text-gray-500 dark:text-gray-400 hyphens-auto"
+                class="text-sm text-gray-500 dark:text-gray-400"
                 :class="{ 'sr-only': !isWide }"
               >
-                {{ $t("bookableDetail.cancellationTitleShort") }}
+                {{ $t("checkout.review.cancellationTermsLabel") }}
               </dt>
               <dd class="text-gray-900 dark:text-white min-w-0">
                 <!-- Narrow screens keep the summary short: the scale opens on demand. -->
@@ -806,10 +811,11 @@ const bookingDiscountDescription = computed(() => {
                 >
                   <template #summary="{ open }">
                     <!-- The label stays in the summary's name: „Stornierungsbedingungen
-                         Anzeigen“ says on its own what the button opens. -->
+                         Anzeigen“ says on its own what the button opens. The space
+                         keeps both words apart in that name. -->
                     <span class="text-gray-500 dark:text-gray-400">
                       {{ $t("bookableDetail.cancellationTitleShort") }}
-                    </span>
+                    </span>{{ " " }}
                     <!-- Styled as the „Bearbeiten“ link (UButton link, size sm). -->
                     <span
                       class="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:text-primary/75 transition-colors"
@@ -830,6 +836,10 @@ const bookingDiscountDescription = computed(() => {
                 </CancellationRefundTierDisclosure>
               </dd>
             </div>
+            <CheckoutWithdrawalTerms
+              :document-url="rightOfWithdrawalUrl"
+              :wide="isWide"
+            />
           </dl>
         </section>
       </div>

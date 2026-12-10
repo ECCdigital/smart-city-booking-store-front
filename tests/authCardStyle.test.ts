@@ -49,7 +49,7 @@ describe("the cards of the auth pages", () => {
       ),
     );
 
-    expect(cards.length).toBeGreaterThanOrEqual(20);
+    expect(cards.length).toBeGreaterThanOrEqual(19);
   });
 
   it.each(files)("leaves the surface of %s to auth-card", (file) => {

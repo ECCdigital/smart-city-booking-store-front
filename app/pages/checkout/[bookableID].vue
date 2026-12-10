@@ -12,6 +12,7 @@ import PriceSummaryBar from "~/components/checkout/PriceSummaryBar.vue";
 import { sortedRefundTiers } from "~/utils/cancellationRefundTiers.js";
 import CheckoutContactStep from "~/components/checkout/CheckoutContactStep.vue";
 import { isBusinessContact } from "~/utils/businessBooking.js";
+import { rightOfWithdrawalUrlOf } from "~/utils/bookingWithdrawal.js";
 import CheckoutCustomFields from "~/components/checkout/CheckoutCustomFields.vue";
 import CheckoutCustomerUploads from "~/components/checkout/CheckoutCustomerUploads.vue";
 import CheckoutGroupCustomerUploads from "~/components/checkout/CheckoutGroupCustomerUploads.vue";
@@ -752,6 +753,12 @@ const cancellationRefundTiers = computed(() =>
     : [],
 );
 
+// The withdrawal terms show for every booking; the tenant's right of
+// withdrawal is linked where it has filed one.
+const rightOfWithdrawalUrl = computed(() =>
+  rightOfWithdrawalUrlOf(tenant.value),
+);
+
 const needsPaymentSelectionStep = computed(
   () => paymentProviders.value.length > 1 && !hasResolvedFreeCheckout.value,
 );
@@ -1108,6 +1115,17 @@ const groupBookingPermissionReason = computed(() => {
   if (!canCreateGroupBooking.value) return "missingRole";
   return null;
 });
+
+// The series section shows only to whoever may create a series here, or may
+// after signing in. A signed-in person without a permitted role never sees it,
+// and nobody sees it while the roles still load.
+const showGroupBookingSection = computed(
+  () =>
+    groupBookingEnabled.value &&
+    isScheduleRelated.value &&
+    (canCreateGroupBooking.value ||
+      groupBookingPermissionReason.value === "loginRequired"),
+);
 
 watch(
   [groupBookingHasRoleRestriction, isLoggedIn, () => tenantID],
@@ -2943,7 +2961,7 @@ function onReviewEdit(section) {
               </div>
 
               <div
-                v-if="groupBookingEnabled && isScheduleRelated"
+                v-if="showGroupBookingSection"
                 class="flex flex-col gap-3 p-4 rounded-xl border sm:flex-row sm:items-center sm:justify-between"
                 :class="
                   canCreateGroupBooking
@@ -2975,6 +2993,7 @@ function onReviewEdit(section) {
                     </p>
                     <p
                       v-if="groupBookingPermissionReason === 'loginRequired'"
+                      id="group-booking-login-hint"
                       class="text-xs mt-1.5 text-amber-700 dark:text-amber-300"
                     >
                       {{ $t("groupBooking.permission.loginRequired") }}
@@ -2985,30 +3004,16 @@ function onReviewEdit(section) {
                         {{ $t("groupBooking.permission.loginCta") }}
                       </NuxtLink>
                     </p>
-                    <p
-                      v-else-if="groupBookingPermissionReason === 'missingRole'"
-                      class="text-xs mt-1.5 text-amber-700 dark:text-amber-300"
-                    >
-                      {{ $t("groupBooking.permission.missingRole") }}
-                    </p>
-                    <p
-                      v-else-if="groupBookingPermissionReason === 'loading'"
-                      class="text-xs mt-1.5 text-gray-500 dark:text-gray-400 inline-flex items-center gap-1.5"
-                    >
-                      <UIcon
-                        name="i-lucide-loader-2"
-                        class="animate-spin"
-                        size="14"
-                      />
-                      {{ $t("groupBooking.permission.checking") }}
-                    </p>
                   </div>
                 </div>
                 <USwitch
                   v-model="useGroupBooking"
                   :label="$t('groupBooking.toggleLabel')"
-                  :disabled="
-                    !canCreateGroupBooking || isCheckingGroupBookingPermission
+                  :disabled="!canCreateGroupBooking"
+                  :aria-describedby="
+                    canCreateGroupBooking
+                      ? undefined
+                      : 'group-booking-login-hint'
                   "
                 />
               </div>
@@ -3260,6 +3265,7 @@ function onReviewEdit(section) {
               :show-payment-summary="showPaymentSummary"
               :can-edit-payment="needsPaymentSelectionStep"
               :cancellation-refund-tiers="cancellationRefundTiers"
+              :right-of-withdrawal-url="rightOfWithdrawalUrl"
               :amounts="amounts"
               :lead-bookable-id="bookableID"
               :enable-coupons="couponsEnabled"
