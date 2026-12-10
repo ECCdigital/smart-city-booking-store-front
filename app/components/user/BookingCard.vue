@@ -52,13 +52,31 @@
             :content="{
               align: 'end',
             }"
-            :ui="{
-              content: 'w-60 ring-0 shadow-lg glass',
-              itemLeadingIcon: 'mt-1',
-              itemDescription: 'whitespace-normal',
-              item: 'before:bg-transparent data-highlighted:before:bg-transparent',
-            }"
+            :ui="menuUi"
           >
+            <!-- The withdrawal's hint is its tooltip, not a description. It
+                 opens after a delay on hover and when the entry has the
+                 keyboard focus; screen readers get it at once through
+                 `aria-describedby`. -->
+            <template #withdrawal-label="{ item }">
+              <UTooltip
+                v-model:open="withdrawalHintOpen"
+                :delay-duration="WITHDRAWAL_HINT_DELAY_MS"
+                :text="item.hint"
+                :content="{ side: 'left', sideOffset: 12 }"
+                :ui="{
+                  content: 'h-auto max-w-xs items-start py-1.5',
+                  text: 'whitespace-normal',
+                }"
+              >
+                <span ref="withdrawalLabel" class="block">
+                  {{ item.label }}
+                </span>
+              </UTooltip>
+              <span :id="withdrawalHintId" hidden>
+                {{ item.hint }}
+              </span>
+            </template>
             <UButton
               icon="i-lucide-ellipsis-vertical"
               :aria-label="$t('booking.actionsFor', { id: booking.id })"
@@ -100,6 +118,7 @@
         <BookingStatusChip :booking="booking" />
         <BookingPayedChip v-if="!isFree" :booking="booking" />
         <BookingOpenCancellationRequestChip :booking="booking" short-mode />
+        <BookingOpenWithdrawalRequestChip :booking="booking" short-mode />
         <MissingProofsChip :booking="booking" />
       </div>
 
@@ -125,6 +144,7 @@ import BookingStatusChip from "~/components/user/bookings/BookingStatusChip.vue"
 import BookingPayedChip from "~/components/user/bookings/BookingPayedChip.vue";
 import BookingCancellationDialog from "~/components/user/bookings/BookingCancellationDialog.vue";
 import BookingOpenCancellationRequestChip from "~/components/user/bookings/BookingOpenCancellationRequestChip.vue";
+import BookingOpenWithdrawalRequestChip from "~/components/user/bookings/BookingOpenWithdrawalRequestChip.vue";
 import MissingProofsChip from "~/components/user/proofs/MissingProofsChip.vue";
 import { useFormatting } from "~/composables/utils/useFormatting.js";
 import { useTenantRoute } from "~/composables/useTenantRoute";
@@ -141,6 +161,11 @@ import {
   cancellationContactHintOf,
   openCancellationRequestOf,
 } from "~/utils/bookingCancellation.js";
+import { useEventListener } from "@vueuse/core";
+import {
+  focusOnWithdrawalItem,
+  withdrawalMenuItemOf,
+} from "~/utils/bookingWithdrawal.js";
 
 const { t } = useI18n();
 
@@ -208,6 +233,41 @@ const cancellationNote = computed(() => {
   return undefined;
 });
 
+/**
+ * The entry under the pointer or the keyboard focus is filled with a tint of
+ * the primary colour and framed by a 2px ring in it: the ring changes the
+ * entry's shape, not only its colour. Forced colours get a system outline.
+ */
+const menuUi = {
+  content: "w-60 ring-0 shadow-lg glass",
+  itemLeadingIcon: "mt-1 group-data-highlighted:text-primary",
+  itemDescription: "whitespace-normal",
+  item: "before:bg-transparent data-highlighted:before:bg-primary/10 data-highlighted:before:ring-2 data-highlighted:before:ring-inset data-highlighted:before:ring-primary forced-colors:data-highlighted:outline-2 forced-colors:data-highlighted:outline-[Highlight]",
+};
+
+/**
+ * The withdrawal's tooltip, shown after a delay so that passing over the
+ * menu does not flash it. A menu entry, not its label, takes the keyboard
+ * focus, so the tooltip also opens - after the same delay - while the focus
+ * rests on the entry that holds the label.
+ */
+const WITHDRAWAL_HINT_DELAY_MS = 700;
+const withdrawalHintId = useId();
+const withdrawalHintOpen = ref(false);
+const withdrawalLabel = useTemplateRef("withdrawalLabel");
+let withdrawalHintTimer = null;
+useEventListener(globalThis.document, "focusin", (event) => {
+  clearTimeout(withdrawalHintTimer);
+  if (!focusOnWithdrawalItem(event.target, withdrawalLabel.value)) {
+    withdrawalHintOpen.value = false;
+    return;
+  }
+  withdrawalHintTimer = setTimeout(() => {
+    withdrawalHintOpen.value = true;
+  }, WITHDRAWAL_HINT_DELAY_MS);
+});
+onBeforeUnmount(() => clearTimeout(withdrawalHintTimer));
+
 const actionOptions = computed(() => {
   const options = [];
 
@@ -246,6 +306,11 @@ const actionOptions = computed(() => {
         cancellationOpen.value = true;
       },
     });
+  }
+
+  const withdrawal = withdrawalMenuItemOf(props.booking, t);
+  if (withdrawal) {
+    options.push({ ...withdrawal, "aria-describedby": withdrawalHintId });
   }
 
   return options;

@@ -505,8 +505,15 @@ watch(
             <span class="inline-flex items-center gap-1">
               {{ $t("checkout.data.businessBookingLabel") }}
               <!-- The explanation sits in the tooltip; a click on the icon
-                   does not toggle the checkbox. -->
-              <UTooltip :text="$t('checkout.data.businessBookingHint')">
+                   does not toggle the checkbox. Three sentences long, it
+                   wraps instead of being cut off on small screens. -->
+              <UTooltip
+                :text="$t('checkout.data.businessBookingHint')"
+                :ui="{
+                  content: 'h-auto max-w-xs items-start py-1.5',
+                  text: 'whitespace-normal',
+                }"
+              >
                 <span
                   tabindex="0"
                   role="img"
