@@ -31,6 +31,8 @@
  *   autoDeleted: boolean } }>} uploads
  */
 
+import { BOOKING_STATUS_I18N } from "./bookingStatus.js";
+
 export const CUSTOMER_UPLOAD_FIELD_STATE = Object.freeze({
   OPEN: "open",
   SUBMITTED: "submitted",
@@ -825,46 +827,109 @@ export function checkoutUploadFieldsOfBookables(bookables = []) {
 export function releaseUploadFieldsOf(bookable) {
   const fields = bookable?.uploadFieldDefinitions;
   if (!Array.isArray(fields)) return [];
-  const release = fields.filter(
-    (field) => field?.timing === UPLOAD_TIMING_BEFORE_RELEASE,
+  return requiredFirst(
+    fields.filter((field) => field?.timing === UPLOAD_TIMING_BEFORE_RELEASE),
   );
-  return [
-    ...release.filter((field) => field.required),
-    ...release.filter((field) => !field.required),
-  ];
 }
 
-/** The status key of a booking that waits for the tenant's release. */
-const STATUS_KEY_AWAITING_APPROVAL = "status.awaiting_approval";
+const requiredFirst = (fields) => [
+  ...fields.filter((field) => field.required),
+  ...fields.filter((field) => !field.required),
+];
 
 /**
- * Whether the page „Buchungsstatus“ points to the proofs due before the
- * release: once for the page, while one of its bookings waits for the
- * release and the bookable has such fields.
+ * The upload fields „Vor Freigabe der Buchung“ some bookings of the booking
+ * person still want a file for, read off their `customerUploadState`:
+ * open, rejected or overdue, not those handed in or checked. The backend
+ * sends no field while the tenant has customer uploads off, and the fields
+ * of every offer of a booking, add-ons too. Each field once, required ones
+ * first.
  *
- * @param {{ rows?: Array<{ statusKey: string }>, fields?: Object[] }} page
- *   The page's booking rows and {@link releaseUploadFieldsOf}
+ * @param {Object[]} bookings As `GET /api/bookings` answers them
+ * @returns {Array<{ id: string, label: string, required: boolean,
+ *   bookingId: string }>} `bookingId` is the first booking that wants it
+ */
+export function openReleaseFieldsOf(bookings = []) {
+  const byId = new Map();
+  for (const booking of bookings) {
+    for (const field of customerUploadFieldsOf(booking)) {
+      if (
+        field.timing !== UPLOAD_TIMING_BEFORE_RELEASE ||
+        !MISSING_FIELD_STATES.includes(field.state) ||
+        byId.has(field.fieldId)
+      ) {
+        continue;
+      }
+      byId.set(field.fieldId, {
+        id: field.fieldId,
+        label: field.label,
+        required: Boolean(field.required),
+        bookingId: booking.id,
+      });
+    }
+  }
+  return requiredFirst([...byId.values()]);
+}
+
+/**
+ * Whether a booking row of the page „Buchungsstatus“ waits for the tenant's
+ * release. A booking the backend did not find (`success: false`) does not,
+ * whatever status its row falls back to.
+ *
+ * @param {{ statusKey: string, success?: boolean }} row
  * @returns {boolean}
  */
-export function showsReleaseProofsHint({ rows = [], fields = [] } = {}) {
+export function waitsForRelease(row) {
   return (
-    fields.length > 0 &&
-    rows.some((row) => row?.statusKey === STATUS_KEY_AWAITING_APPROVAL)
+    row?.success !== false &&
+    row?.statusKey === BOOKING_STATUS_I18N.AWAITING_APPROVAL
   );
 }
 
 /**
- * What the button of that hint opens „Nachweise einreichen“ at: the first
- * booking of the page waiting for the release.
+ * The hint of the page „Buchungsstatus“ on the proofs due before the
+ * release: once for the page, while one of its bookings waits for the
+ * release ({@link waitsForRelease}).
  *
- * @param {Array<{ id: string, statusKey: string }>} rows
- * @returns {string} Empty without one
+ * Where such a booking is the booking person's own, the hint names what its
+ * state still wants ({@link openReleaseFieldsOf}) and opens „Nachweise
+ * einreichen“ at the booking that wants the first field. Otherwise - a
+ * guest, or signed in with a booking of someone else - it names the fields
+ * of the page's bookable ({@link releaseUploadFieldsOf}) without a button:
+ * the link comes by mail.
+ *
+ * @param {Object} page
+ * @param {Array<{ id: string, statusKey: string, success?: boolean }>}
+ *   [page.rows] The page's booking rows
+ * @param {Object|null} [page.bookable] The offer of `GET /api/checkout/:id`
+ * @param {Object[]|null} [page.ownBookings] The bookings of the person
+ *   signed in, `[]` for a guest; `null` while not loaded yet
+ * @returns {{ fields: Array<{ id: string, label: string,
+ *   required: boolean }>, bookingId: string }|null} `bookingId` empty
+ *   without a button; null without a hint
  */
-export function releaseProofsBookingIdOf(rows = []) {
-  const waiting = rows.find(
-    (row) => row?.statusKey === STATUS_KEY_AWAITING_APPROVAL && row.id,
-  );
-  return waiting?.id ?? "";
+export function releaseProofsHintOf({
+  rows = [],
+  bookable = null,
+  ownBookings = [],
+} = {}) {
+  const waiting = rows.filter(waitsForRelease);
+  if (waiting.length === 0 || ownBookings === null) return null;
+
+  const ownWaiting = waiting
+    .map((row) => ownBookings.find((booking) => booking?.id === row.id))
+    .filter(Boolean);
+  if (ownWaiting.length > 0) {
+    const open = openReleaseFieldsOf(ownWaiting);
+    if (open.length === 0) return null;
+    return {
+      fields: open.map(({ id, label, required }) => ({ id, label, required })),
+      bookingId: open[0].bookingId,
+    };
+  }
+
+  const fields = releaseUploadFieldsOf(bookable);
+  return fields.length > 0 ? { fields, bookingId: "" } : null;
 }
 
 /**

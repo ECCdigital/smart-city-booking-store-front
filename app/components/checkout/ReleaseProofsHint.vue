@@ -1,8 +1,8 @@
 <template>
-  <!-- The proofs the bookable asks for before the release, on the page
+  <!-- The proofs due before the release, on the page
        „Buchungsstatus“: each by its label, the optional ones marked, and the
-       way to hand them in - „Jetzt einreichen“ when signed in, the mail for
-       guests. Renders nothing without fields.
+       way to hand them in - „Jetzt einreichen“ at a booking of the person
+       signed in, the mail otherwise. Renders nothing without fields.
        From `lg` on the button stands at the right, in line with the buttons
        of the page's side card: that card is 18rem wide with 1.25rem padding,
        so the hint keeps the same right padding, less its border, and a
@@ -29,10 +29,10 @@
           :id="headingId"
           class="text-lg font-semibold text-gray-900 dark:text-white"
         >
-          {{ t("checkout.status.releaseProofs.title") }}
+          {{ t(`checkout.status.releaseProofs.${texts}.title`) }}
         </h2>
         <p class="mt-1 text-sm leading-6 text-gray-800 dark:text-gray-200">
-          {{ t("checkout.status.releaseProofs.intro") }}
+          {{ t(`checkout.status.releaseProofs.${texts}.intro`) }}
         </p>
         <ul
           class="mt-3 list-disc space-y-1 pl-5 text-sm leading-6 text-gray-900 dark:text-gray-100"
@@ -76,11 +76,10 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
-  isLoggedIn: {
-    type: Boolean,
-    default: false,
-  },
-  /** The booking „Jetzt einreichen“ opens „Nachweise einreichen“ at. */
+  /**
+   * The booking „Jetzt einreichen“ opens „Nachweise einreichen“ at, one of
+   * the person signed in; empty for the mail instead.
+   */
   bookingId: {
     type: String,
     default: "",
@@ -92,6 +91,10 @@ const { tenantPath } = useTenantRoute();
 const headingId = useId();
 
 // Guests get the signed link by mail only.
-const canSubmit = computed(() => props.isLoggedIn && !!props.bookingId);
+const canSubmit = computed(() => !!props.bookingId);
+// „Benötigt“ only where a field is required.
+const texts = computed(() =>
+  props.fields.some((field) => field.required) ? "required" : "optionalOnly"
+);
 const link = computed(() => proofPageLink(props.bookingId, null, tenantPath));
 </script>

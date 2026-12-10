@@ -14,11 +14,11 @@ import {
   resolveCheckoutPaymentState,
 } from "~/utils/bookingPaymentStatus.js";
 import {
-  releaseProofsBookingIdOf,
-  releaseUploadFieldsOf,
-  showsReleaseProofsHint,
+  releaseProofsHintOf,
+  waitsForRelease,
 } from "~/utils/customerUploads.js";
 import { useAuthStore } from "~~/stores/auth.js";
+import { useBookingStore } from "~~/stores/bookings.js";
 import ReleaseProofsHint from "~/components/checkout/ReleaseProofsHint.vue";
 
 definePageMeta({
@@ -452,16 +452,46 @@ const showThankYouBanner = computed(() => {
 });
 
 // Proofs due before the release: once for the page while one of its
-// bookings waits for the release.
-const releaseProofFields = computed(() => releaseUploadFieldsOf(bookable.value));
-const showReleaseProofsHint = computed(() =>
-  showsReleaseProofsHint({
-    rows: bookingRows.value,
-    fields: releaseProofFields.value,
-  })
+// bookings waits for the release. Signed in, the person's own bookings
+// tell whether a booking is theirs and what its proofs still want; `null`
+// while they load, so the hint does not show the bookable's fields first.
+const bookingStore = useBookingStore();
+const ownBookings = ref(null);
+const waitingForRelease = computed(() =>
+  bookingRows.value.some(waitsForRelease)
 );
-const releaseProofsBookingId = computed(() =>
-  releaseProofsBookingIdOf(bookingRows.value)
+let ownBookingsLoad = 0;
+
+async function loadOwnBookings() {
+  const load = ++ownBookingsLoad;
+  ownBookings.value = null;
+  const bookings = await bookingStore.fetchBookings({ force: true });
+  if (load === ownBookingsLoad) ownBookings.value = bookings ?? [];
+}
+
+watch(
+  [isLoggedIn, waitingForRelease],
+  ([loggedIn, waiting], previous) => {
+    if (!loggedIn) {
+      ownBookingsLoad += 1;
+      ownBookings.value = [];
+      return;
+    }
+    if (!import.meta.client || !waiting) return;
+    // Afresh after signing in: what was loaded may be someone else's.
+    if (ownBookings.value === null || previous?.[0] === false) {
+      loadOwnBookings();
+    }
+  },
+  { immediate: true }
+);
+
+const releaseProofsHint = computed(() =>
+  releaseProofsHintOf({
+    rows: bookingRows.value,
+    bookable: bookable.value,
+    ownBookings: ownBookings.value,
+  })
 );
 
 const showInvoiceMailHint = computed(() => {
@@ -616,10 +646,9 @@ async function handleManualRefresh() {
       </div>
 
       <ReleaseProofsHint
-        v-if="showReleaseProofsHint"
-        :fields="releaseProofFields"
-        :is-logged-in="isLoggedIn"
-        :booking-id="releaseProofsBookingId"
+        v-if="releaseProofsHint"
+        :fields="releaseProofsHint.fields"
+        :booking-id="releaseProofsHint.bookingId"
       />
 
       <div class="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem]">

@@ -37,9 +37,10 @@ import {
   groupUploadKey,
   missingGroupCheckoutUploads,
   precheckGroupCheckoutUpload,
-  releaseProofsBookingIdOf,
+  openReleaseFieldsOf,
+  releaseProofsHintOf,
   releaseUploadFieldsOf,
-  showsReleaseProofsHint,
+  waitsForRelease,
 } from "~/utils/customerUploads.js";
 
 /**
@@ -1056,22 +1057,119 @@ describe("the proofs due before the release on „Buchungsstatus“", () => {
 
   const waiting = { id: "B1", statusKey: "status.awaiting_approval" };
   const confirmed = { id: "B2", statusKey: "status.confirmed_without_payment" };
-  const fields = [field("f", "beforeRelease", true)];
+  const bookable = {
+    uploadFieldDefinitions: [field("f", "beforeRelease", true)],
+  };
 
-  it("shows while one booking of the page waits for the release", () => {
-    expect(showsReleaseProofsHint({ rows: [confirmed, waiting], fields })).toBe(
-      true,
-    );
+  it("counts a booking waiting for the release, not one the backend did not find", () => {
+    expect(waitsForRelease(waiting)).toBe(true);
+    expect(waitsForRelease(confirmed)).toBe(false);
+    expect(waitsForRelease({ ...waiting, success: false })).toBe(false);
   });
 
-  it("shows not where no booking waits or no field is due", () => {
-    expect(showsReleaseProofsHint({ rows: [confirmed], fields })).toBe(false);
-    expect(showsReleaseProofsHint({ rows: [waiting], fields: [] })).toBe(false);
-    expect(showsReleaseProofsHint()).toBe(false);
+  describe("for a guest", () => {
+    it("names the bookable's fields without a button while one booking waits", () => {
+      expect(
+        releaseProofsHintOf({ rows: [confirmed, waiting], bookable }),
+      ).toEqual({ fields: releaseUploadFieldsOf(bookable), bookingId: "" });
+    });
+
+    it("shows nothing where no booking waits or no field is due", () => {
+      expect(releaseProofsHintOf({ rows: [confirmed], bookable })).toBeNull();
+      expect(releaseProofsHintOf({ rows: [waiting], bookable: {} })).toBeNull();
+      expect(releaseProofsHintOf()).toBeNull();
+    });
+
+    it("shows nothing for a booking the backend did not find", () => {
+      const missing = { ...waiting, success: false };
+      expect(releaseProofsHintOf({ rows: [missing], bookable })).toBeNull();
+    });
   });
 
-  it("opens „Nachweise einreichen“ at the first booking waiting", () => {
-    expect(releaseProofsBookingIdOf([confirmed, waiting])).toBe("B1");
-    expect(releaseProofsBookingIdOf([confirmed])).toBe("");
+  describe("for the booking person", () => {
+    const stateField = (
+      fieldId,
+      state,
+      required = true,
+      timing = "beforeRelease",
+    ) => ({
+      fieldId,
+      label: fieldId,
+      required,
+      timing,
+      state,
+    });
+    const own = (id, fields) => ({ id, customerUploadState: { fields } });
+
+    it("names what the booking's state still wants, required first, each once", () => {
+      const ownBookings = [
+        own("B1", [
+          stateField("optional", "open", false),
+          stateField("rejected", "rejected"),
+          stateField("handedIn", "submitted"),
+          stateField("checked", "fulfilled"),
+          stateField("atCheckout", "open", true, "checkout"),
+        ]),
+        own("B3", [
+          stateField("addon", "open"),
+          stateField("rejected", "open"),
+        ]),
+      ];
+      const rows = [waiting, { ...waiting, id: "B3" }];
+
+      expect(openReleaseFieldsOf(ownBookings).map(({ id }) => id)).toEqual([
+        "rejected",
+        "addon",
+        "optional",
+      ]);
+      expect(releaseProofsHintOf({ rows, bookable, ownBookings })).toEqual({
+        fields: [
+          { id: "rejected", label: "rejected", required: true },
+          { id: "addon", label: "addon", required: true },
+          { id: "optional", label: "optional", required: false },
+        ],
+        bookingId: "B1",
+      });
+    });
+
+    it("opens „Nachweise einreichen“ at the booking that wants the first field", () => {
+      const ownBookings = [
+        own("B1", [stateField("optional", "open", false)]),
+        own("B3", [stateField("required", "open")]),
+      ];
+      const rows = [waiting, { ...waiting, id: "B3" }];
+
+      expect(releaseProofsHintOf({ rows, ownBookings }).bookingId).toBe("B3");
+    });
+
+    it("shows nothing once every proof is handed in, or while uploads are off", () => {
+      const handedIn = [own("B1", [stateField("f", "submitted")])];
+      const off = [own("B1", [])];
+
+      expect(
+        releaseProofsHintOf({
+          rows: [waiting],
+          bookable,
+          ownBookings: handedIn,
+        }),
+      ).toBeNull();
+      expect(
+        releaseProofsHintOf({ rows: [waiting], bookable, ownBookings: off }),
+      ).toBeNull();
+    });
+
+    it("treats a booking of someone else as a guest's", () => {
+      const ownBookings = [own("other", [stateField("f", "open")])];
+
+      expect(
+        releaseProofsHintOf({ rows: [waiting], bookable, ownBookings }),
+      ).toEqual({ fields: releaseUploadFieldsOf(bookable), bookingId: "" });
+    });
+
+    it("shows nothing while the own bookings load", () => {
+      expect(
+        releaseProofsHintOf({ rows: [waiting], bookable, ownBookings: null }),
+      ).toBeNull();
+    });
   });
 });
