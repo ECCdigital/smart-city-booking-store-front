@@ -2091,6 +2091,7 @@
     "itemIsFree": "Das Objekt ist kostenlos.",
     "flatRate": "Pauschalpreis",
     "information": "Preisinformationen",
+    "listScrollable": "Preisliste, scrollbar",
     "allInclVat": "(Alle Preise inklusive Mehrwertsteuer.)",
     "inclVat": "(inkl.\u00a0MwSt.)",
     "vat": "MwSt.",

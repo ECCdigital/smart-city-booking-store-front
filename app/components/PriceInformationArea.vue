@@ -9,7 +9,7 @@
     </p>
 
     <EventPriceInformation v-if="isEvent" :event="item" />
-    <BookablePriceInformation v-else :item="item" />
+    <BookablePriceInformation v-else :item="item" compact />
   </div>
 </template>
 <script setup>

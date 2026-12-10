@@ -1,78 +1,92 @@
 <template>
   <div>
+    <!-- Above the threshold the list scrolls within a fixed height; it then
+         takes keyboard focus and a name, so it can be scrolled without a
+         mouse (WCAG 2.1.1) and screen readers announce it. -->
     <div
-      v-for="(priceCategory, i) in relevantPriceCategories"
-      :key="i"
-      class="p-3 flex content-center w-full"
+      :class="isScrollable ? SCROLL_AREA_CLASSES : undefined"
+      :role="isScrollable ? 'region' : undefined"
+      :tabindex="isScrollable ? 0 : undefined"
+      :aria-label="isScrollable ? t('price.listScrollable') : undefined"
     >
-      <!-- External category -->
-      <template v-if="isExternalCategory(priceCategory)">
-        <div class="basis-2/5 content-center text-right">
-          {{ getExternalUnitLabel(priceCategory.unit) }}
-        </div>
-        <div class="basis-1/5" />
-        <div class="basis-2/5 content-center">
-          <span class="font-bold">
-            {{ getGrossPrice(priceCategory.priceEur) }}
-          </span>
-        </div>
-      </template>
+      <div
+        v-for="(priceCategory, i) in relevantPriceCategories"
+        :key="i"
+        class="flex content-center w-full"
+        :class="compact ? 'px-3 py-1' : 'p-3'"
+      >
+        <!-- External category -->
+        <template v-if="isExternalCategory(priceCategory)">
+          <div class="basis-2/5 content-center text-right">
+            {{ getExternalUnitLabel(priceCategory.unit) }}
+          </div>
+          <div class="basis-1/5" />
+          <div class="basis-2/5 content-center">
+            <span class="font-bold">
+              {{ getGrossPrice(priceCategory.priceEur) }}
+            </span>
+          </div>
+        </template>
 
-      <!-- Internal category -->
-      <template v-else>
-        <div v-if="hasPriceConditions(priceCategory)" class="basis-2/5">
+        <!-- Internal category -->
+        <template v-else>
+          <div v-if="hasPriceConditions(priceCategory)" class="basis-2/5">
+            <div
+              v-if="priceCategory.interval.end || priceCategory.interval.start"
+              class="content-center text-right"
+            >
+              {{
+                getInterval(
+                  priceCategory.interval.start,
+                  priceCategory.interval.end,
+                  item.priceType,
+                )
+              }}
+            </div>
+            <div
+              v-else-if="priceCategory.weekdays.length > 0"
+              class="text-right"
+            >
+              <p v-for="(day, idx) in priceCategory.weekdays" :key="idx">
+                {{ getWeekdayName(day) }}
+              </p>
+            </div>
+            <div
+              v-else-if="isFlatRate(item, priceCategory)"
+              class="flex justify-end"
+            >
+              <UTooltip :text="fixedPriceHint">
+                <UBadge
+                  class="ml-2"
+                  color="secondary"
+                  variant="outline"
+                  :ui="FLAT_RATE_UI"
+                >
+                  {{ $t("price.flatRate") }}
+                </UBadge>
+              </UTooltip>
+            </div>
+          </div>
+
+          <div v-if="hasPriceConditions(priceCategory)" class="basis-1/5" />
+
           <div
-            v-if="priceCategory.interval.end || priceCategory.interval.start"
-            class="content-center text-right"
+            class="content-center"
+            :class="
+              hasPriceConditions(priceCategory)
+                ? 'basis-2/5 '
+                : 'text-center w-full'
+            "
           >
-            {{
-              getInterval(
-                priceCategory.interval.start,
-                priceCategory.interval.end,
-                item.priceType,
-              )
-            }}
+            <span class="font-bold">
+              {{ getGrossPrice(priceCategory.priceEur) }}
+            </span>
+            <span v-if="!isFlatRate(item, priceCategory)">
+              / {{ getUnit() }}
+            </span>
           </div>
-          <div v-else-if="priceCategory.weekdays.length > 0" class="text-right">
-            <p v-for="(day, idx) in priceCategory.weekdays" :key="idx">
-              {{ getWeekdayName(day) }}
-            </p>
-          </div>
-          <div
-            v-else-if="isFlatRate(item, priceCategory)"
-            class="flex justify-end"
-          >
-            <UTooltip :text="fixedPriceHint">
-              <UBadge
-                class="ml-2"
-                color="secondary"
-                variant="outline"
-                :ui="FLAT_RATE_UI"
-              >
-                {{ $t("price.flatRate") }}
-              </UBadge>
-            </UTooltip>
-          </div>
-        </div>
-
-        <div v-if="hasPriceConditions(priceCategory)" class="basis-1/5" />
-
-        <div
-          class="content-center"
-          :class="
-            hasPriceConditions(priceCategory)
-              ? 'basis-2/5 '
-              : 'text-center w-full'
-          "
-        >
-          <span class="font-bold">
-            {{ getGrossPrice(priceCategory.priceEur) }}
-          </span>
-          <span v-if="!isFlatRate(item, priceCategory)">
-            / {{ getUnit() }}
-          </span>
-        </div>
-      </template>
+        </template>
+      </div>
     </div>
 
     <UAlert
@@ -95,11 +109,18 @@
 
 <script setup>
 import { useFormatting } from "~/composables/utils/useFormatting.js";
+import { FOCUS_OUTLINE } from "~/utils/focusClasses.js";
 import {
   countsStartedDays,
   countsStartedHours,
   isFlatRate,
 } from "~/utils/startedHours.js";
+
+// From this many entries the compact list is limited in height and scrolls.
+const SCROLL_THRESHOLD = 8;
+// Room for seven and a half compact entries: the cut-off entry at the
+// bottom shows that there is more, also where the scrollbar is hidden.
+const SCROLL_AREA_CLASSES = `price-scroll-area max-h-60 overflow-y-auto rounded-sm ${FOCUS_OUTLINE}`;
 
 // Filled with the accent, or with secondary without one, its text in that
 // colour's contrast.
@@ -120,6 +141,12 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // Tighter entries, and a scrolling list from `SCROLL_THRESHOLD` entries on.
+  // Set for bookables only; events keep the roomy list.
+  compact: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 function isExternalCategory(category) {
@@ -135,6 +162,11 @@ const relevantPriceCategories = computed(() => {
       isExternalCategory(category) || category.holidays.length === 0,
   );
 });
+
+const isScrollable = computed(
+  () =>
+    props.compact && relevantPriceCategories.value.length >= SCROLL_THRESHOLD,
+);
 
 const forFreeHint = computed(() => {
   if (!props.item.priceCategories) return "";
@@ -245,4 +277,28 @@ function getWeekdayName(dayNumber) {
 }
 </script>
 
-<style scoped></style>
+<style scoped>
+/* A scrollbar that stays visible in Chromium and WebKit, where it would
+   otherwise only show while scrolling, with its thumb at 3:1 or more against
+   the grey box (WCAG 1.4.11). Chromium ignores these pseudo-elements once
+   `scrollbar-color` is set, so that is only given to Firefox. */
+.price-scroll-area::-webkit-scrollbar {
+  width: 8px;
+}
+.price-scroll-area::-webkit-scrollbar-thumb {
+  background-color: var(--color-gray-500, #6b7280);
+  border-radius: 4px;
+}
+.dark .price-scroll-area::-webkit-scrollbar-thumb {
+  background-color: var(--color-gray-400, #9ca3af);
+}
+@supports not selector(::-webkit-scrollbar) {
+  .price-scroll-area {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-gray-500, #6b7280) transparent;
+  }
+  .dark .price-scroll-area {
+    scrollbar-color: var(--color-gray-400, #9ca3af) transparent;
+  }
+}
+</style>
