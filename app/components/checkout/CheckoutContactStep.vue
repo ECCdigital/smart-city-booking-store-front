@@ -55,6 +55,9 @@ const addressLookupQuery = ref("");
 const cityLookupQuery = ref("");
 const addressSuggestions = ref([]);
 const isAddressLookupLoading = ref(false);
+const addressMissingStreet = ref(false);
+const addressInputKey = ref(0);
+const addressMenu = useTemplateRef("addressMenu");
 let addressLookupDebounce = null;
 let cityLookupDebounce = null;
 
@@ -214,23 +217,79 @@ function resolveAddressSuggestion(suggestion) {
   return typeof suggestion === "object" ? suggestion : null;
 }
 
-function onAddressSuggestionSelect(suggestion) {
+/**
+ * Takes street, postcode and city of a suggestion into the contact as text.
+ * Picked in the street field, a suggestion without a road (a district, a
+ * town) leaves the street empty and says so: the invoice needs a street.
+ */
+function onAddressSuggestionSelect(suggestion, field) {
   const resolved = resolveAddressSuggestion(suggestion);
 
   if (!resolved) return;
 
   selectedAddressSuggestion.value = resolved;
 
-  if (resolved.street) {
+  if (field === "address") {
     contact.value.address = resolved.street || "";
+    addressMissingStreet.value = !resolved.street;
+  } else if (resolved.street) {
+    contact.value.address = resolved.street;
   }
   if (resolved.zipCode) {
-    contact.value.zipCode = resolved.zipCode || "";
+    contact.value.zipCode = resolved.zipCode;
   }
   if (resolved.city) {
-    contact.value.city = resolved.city || "";
+    contact.value.city = resolved.city;
   }
 }
+
+/** Text typed and left without a pick counts as the pick it names exactly. */
+function onAddressFocusOut() {
+  isAddressMenuOpen.value = false;
+  const typed = addressLookupQuery.value?.trim();
+  if (selectedAddressSuggestion.value && !typed) return;
+
+  const match = typed
+    ? addressSuggestions.value.find((item) => item.label === typed)
+    : null;
+  if (match) {
+    onAddressSuggestionSelect(match, "address");
+    return;
+  }
+  contact.value.address = addressLookupQuery.value;
+}
+
+/**
+ * What the street field shows: a picked suggestion without a road stays in
+ * view by its label, while the street itself stays empty.
+ */
+const addressMenuValue = computed(() =>
+  addressMissingStreet.value && selectedAddressSuggestion.value
+    ? selectedAddressSuggestion.value
+    : contact.value.address,
+);
+
+function clearAddress() {
+  contact.value.address = "";
+  addressLookupQuery.value = "";
+  selectedAddressSuggestion.value = null;
+  addressSuggestions.value = [];
+  isAddressMenuOpen.value = false;
+  addressMissingStreet.value = false;
+  // The menu keeps its typed text; renewed, it shows the empty field. Focus
+  // goes back into it, as the clear button goes with the old one.
+  addressInputKey.value += 1;
+  nextTick(() => addressMenu.value?.inputRef?.focus());
+}
+
+watch(
+  () => contact.value.address,
+  (value) => {
+    if (typeof value === "string" && value.trim()) {
+      addressMissingStreet.value = false;
+    }
+  },
+);
 </script>
 
 <template>
@@ -307,11 +366,22 @@ function onAddressSuggestionSelect(suggestion) {
           class="sm:col-span-2"
           :label="$t('common.address')"
           :required="isRequired('address')"
+          :error="
+            addressMissingStreet
+              ? $t('checkout.data.addressMissingStreetHint')
+              : undefined
+          "
+          :ui="{ error: 'text-red-700 dark:text-red-400' }"
         >
+          <!-- Not v-model: the menu would put the picked suggestion object
+               into the street; the handler takes only its text, the
+               object stays in selectedAddressSuggestion. -->
           <UInputMenu
-            v-model="contact.address"
+            ref="addressMenu"
+            :key="addressInputKey"
             v-model:open="isAddressMenuOpen"
             v-model:search-term="addressLookupQuery"
+            :model-value="addressMenuValue"
             :items="addressSuggestions"
             icon="i-lucide-map-pin"
             label-key="label"
@@ -321,37 +391,42 @@ function onAddressSuggestionSelect(suggestion) {
             :ui="{
               trailing: 'pe-1',
             }"
-            @update:model-value="onAddressSuggestionSelect"
-            @focusout="
-              () => {
-                isAddressMenuOpen = false;
-                if (!selectedAddressSuggestion || addressLookupQuery) {
-                  contact.address = addressLookupQuery;
-                }
-              }
-            "
+            @update:model-value="onAddressSuggestionSelect($event, 'address')"
+            @focusout="onAddressFocusOut"
           >
             <template #trailing>
               <UButton
-                v-if="contact.address"
+                v-if="contact.address || addressMissingStreet"
                 color="neutral"
                 variant="ghost"
                 icon="i-lucide-x"
                 size="xs"
                 :aria-label="$t('common.clear')"
-                @click.stop="
-                  () => {
-                    contact.address = '';
-                    addressLookupQuery = '';
-                    selectedAddressSuggestion = null;
-                    addressSuggestions = [];
-                    isAddressMenuOpen = false;
-                  }
-                "
+                @click.stop="clearAddress"
               />
             </template>
           </UInputMenu>
+          <!-- Only with the hint: a slot alone makes the field render its
+               error line. -->
+          <template v-if="addressMissingStreet" #error="{ error }">
+            <span class="inline-flex items-start gap-1">
+              <UIcon
+                name="i-lucide-circle-alert"
+                class="mt-0.5 h-4 w-4 shrink-0"
+                aria-hidden="true"
+              />
+              {{ error }}
+            </span>
+          </template>
         </UFormField>
+        <!-- Announces the hint while focus stays in the street field. -->
+        <p class="sr-only" aria-live="polite">
+          {{
+            addressMissingStreet
+              ? $t("checkout.data.addressMissingStreetHint")
+              : ""
+          }}
+        </p>
 
         <UFormField
           :label="$t('common.zipCode')"
@@ -382,9 +457,9 @@ function onAddressSuggestionSelect(suggestion) {
         </UFormField>
         <UFormField :label="$t('common.city')" :required="isRequired('city')">
           <UInputMenu
-            v-model="contact.city"
             v-model:open="isCityMenuOpen"
             v-model:search-term="cityLookupQuery"
+            :model-value="contact.city"
             :items="addressSuggestions"
             icon="i-lucide-building"
             label-key="label"
@@ -394,7 +469,7 @@ function onAddressSuggestionSelect(suggestion) {
             :ui="{
               trailing: 'pe-1',
             }"
-            @update:model-value="onAddressSuggestionSelect"
+            @update:model-value="onAddressSuggestionSelect($event, 'city')"
             @blur="
               () => {
                 isCityMenuOpen = false;
@@ -430,8 +505,15 @@ function onAddressSuggestionSelect(suggestion) {
             <span class="inline-flex items-center gap-1">
               {{ $t("checkout.data.businessBookingLabel") }}
               <!-- The explanation sits in the tooltip; a click on the icon
-                   does not toggle the checkbox. -->
-              <UTooltip :text="$t('checkout.data.businessBookingHint')">
+                   does not toggle the checkbox. Three sentences long, it
+                   wraps instead of being cut off on small screens. -->
+              <UTooltip
+                :text="$t('checkout.data.businessBookingHint')"
+                :ui="{
+                  content: 'h-auto max-w-xs items-start py-1.5',
+                  text: 'whitespace-normal',
+                }"
+              >
                 <span
                   tabindex="0"
                   role="img"

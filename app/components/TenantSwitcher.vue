@@ -25,6 +25,7 @@ const props = defineProps({
 
 const route = useRoute();
 const { tenantID } = useTenant();
+const { pathWithoutTenant, leaveTenant } = useTenantRoute();
 
 const tenantStore = useTenantStore();
 const tenants = computed(() => tenantStore.getTenants);
@@ -63,7 +64,7 @@ const tenantOptions = computed(() => {
       {
         label: t("tenants.clearSelection"),
         icon: "i-lucide-x",
-        onSelect: onClear,
+        onSelect: () => leaveTenant(),
       },
     ]);
   }
@@ -82,10 +83,6 @@ const label = computed(
   () => selectedTenant.value?.name ?? t("tenants.selectTenant"),
 );
 
-function pathWithoutTenant() {
-  return route.path.replace(/^\/t\/[^/]+/, "") || "/";
-}
-
 // Like the user menu, an entry does what it says: choosing the tenant already in
 // use only closes the menu. Leaving the tenant is the clear entry's job.
 function onSelect(tenant) {
@@ -97,16 +94,6 @@ function onSelect(tenant) {
   tenantStore.setCurrentTenantID(tenant.id);
   return navigateTo({
     path: rest === "/" ? `/t/${tenant.id}` : `/t/${tenant.id}${rest}`,
-    query,
-    hash,
-  });
-}
-
-function onClear() {
-  const { query, hash } = route;
-
-  return navigateTo({
-    path: pathWithoutTenant(),
     query,
     hash,
   });

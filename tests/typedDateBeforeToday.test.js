@@ -61,11 +61,13 @@ describe("the texts of a date before today", () => {
   });
 
   it("names the backend's reason checkout.time_in_past in German and English", () => {
-    expect(de.checkout.time_in_past).toBe(
-      "Der gewählte Beginn liegt in der Vergangenheit. Bitte wählen Sie einen Zeitpunkt ab jetzt.",
-    );
-    expect(en.checkout.time_in_past).toBe(
-      "The chosen start lies in the past. Please choose a time from now on.",
-    );
+    expect(de.checkout.time_in_past).toEqual({
+      cause: "Der gewählte Beginn liegt in der Vergangenheit.",
+      action: "Bitte wählen Sie einen Zeitpunkt ab jetzt.",
+    });
+    expect(en.checkout.time_in_past).toEqual({
+      cause: "The chosen start lies in the past.",
+      action: "Please choose a time from now on.",
+    });
   });
 });

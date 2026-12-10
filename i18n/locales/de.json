@@ -129,6 +129,7 @@
       "checkoutStatus": "Buchungsstatus",
       "accountBookings": "Meine Buchungen",
       "accountBookingDetail": "Buchungsdetails",
+      "withdrawal": "Buchung widerrufen",
       "accountProofs": "Nachweise einreichen",
       "accountKeys": "Schlüssel",
       "accountKeyDetail": "Schlüsseldetails",
@@ -657,7 +658,8 @@
     "fittingResults": "{count} passendes Ergebnis | {count} passende Ergebnisse",
     "uncheckedResults": "{count} nicht geprüft | {count} nicht geprüft",
     "availabilityUnchecked": "Verfügbarkeit im Zeitraum nicht geprüft",
-    "provider": "Anbieter"
+    "provider": "Anbieter",
+    "leaveTenantHint": "Abwählen zeigt sofort die Angebote aller Anbieter."
   },
 
   "cardLogin": {
@@ -745,55 +747,224 @@
     "noBookable": "Keine passenden Ressourcen gefunden",
     "additionalObjects": "Zusatzobjekte",
     "mandatoryObjects": "Pflichtobjekte",
-    "missing_parameters": "Es fehlen erforderliche Parameter für die Buchung.",
-    "unauthorized": "Sie sind nicht berechtigt, dieses Objekt zu buchen.",
-    "permission_denied": "Sie haben keine Berechtigung, dieses Objekt zu buchen.",
-    "login_required": "Für diese Buchung ist eine Anmeldung erforderlich.",
-    "bad_request": "Ungültige Anfrage. Bitte überprüfen Sie Ihre Eingaben.",
-    "unknown": "Ein unbekannter Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
-    "bookable_not_found": "Dieses Angebot ist nicht mehr verfügbar und kann nicht gebucht werden.",
-    "bookable_not_bookable": "Dieses Objekt kann nicht gebucht werden.",
-    "bookable_unavailable": "Dieses Objekt ist im gewählten Zeitraum nicht verfügbar.",
-    "parent_unavailable": "Das übergeordnete Objekt ist im gewählten Zeitraum nicht verfügbar.",
-    "child_unavailable": "Eines der untergeordneten Objekte ist im gewählten Zeitraum nicht verfügbar.",
-    "outside_opening_hours": "Das Objekt kann außerhalb der Öffnungszeiten nicht gebucht werden.",
-    "duration_too_short": "Die Buchungsdauer ist zu kurz.",
-    "duration_too_long": "Die Buchungsdauer ist zu lang.",
-    "duration_invalid": "Die angegebene Buchungsdauer ist ungültig.",
-    "max_booking_date_exceeded": "Das maximale Buchungsdatum wurde überschritten.",
-    "time_required": "Für dieses Objekt muss eine Uhrzeit angegeben werden.",
-    "event_in_past": "Die Veranstaltung liegt in der Vergangenheit und kann nicht gebucht werden.",
-    "event_full": "Die Veranstaltung ist ausgebucht und kann nicht gebucht werden.",
-    "event_not_found": "Die Veranstaltung wurde nicht gefunden.",
-    "no_price_category": "Es wurde keine gültige Preiskategorie für dieses Objekt gefunden.",
-    "max_amount_exceeded": "Die maximale Anzahl für dieses Objekt wurde überschritten.",
-    "max_amount_per_booking_exceeded": "Von diesem Objekt können höchstens {maxAmountPerBooking} Stück je Buchung gebucht werden.",
+    "missing_parameters": {
+      "cause": "Der Buchung fehlen Angaben.",
+      "action": "Bitte prüfen Sie Ihre Auswahl und Eingaben und versuchen Sie es erneut."
+    },
+    "unauthorized": {
+      "cause": "Sie sind nicht berechtigt, dieses Angebot zu buchen.",
+      "action": "Bitte melden Sie sich mit einem berechtigten Konto an oder wenden Sie sich an den Anbieter."
+    },
+    "permission_denied": {
+      "cause": "Sie haben keine Berechtigung, dieses Angebot zu buchen.",
+      "action": "Wenn Sie eine Freigabe brauchen, wenden Sie sich bitte an den Anbieter."
+    },
+    "login_required": {
+      "cause": "Für diese Buchung ist eine Anmeldung erforderlich.",
+      "action": "Bitte melden Sie sich an und buchen Sie danach erneut."
+    },
+    "bad_request": {
+      "cause": "Die Anfrage enthält ungültige Angaben.",
+      "action": "Bitte prüfen Sie Ihre Eingaben und versuchen Sie es erneut."
+    },
+    "custom_fields_invalid": {
+      "cause": "Einige Angaben in den Zusatzfeldern fehlen oder sind ungültig.",
+      "action": "Bitte prüfen und korrigieren Sie Ihre Angaben in den Zusatzfeldern."
+    },
+    "unknown": {
+      "cause": "Die Buchung konnte nicht geprüft werden.",
+      "action": "Bitte versuchen Sie es erneut. Besteht das Problem weiter, wenden Sie sich an {provider}."
+    },
+    "bookable_not_found": {
+      "cause": "Dieses Angebot ist nicht mehr verfügbar und kann nicht gebucht werden.",
+      "action": "Bitte wählen Sie ein anderes Angebot."
+    },
+    "bookable_not_bookable": {
+      "cause": "Dieses Angebot kann derzeit nicht gebucht werden.",
+      "action": "Bitte wählen Sie ein anderes Angebot oder wenden Sie sich an den Anbieter."
+    },
+    "bookable_unavailable": {
+      "cause": "Dieses Angebot ist im gewählten Zeitraum nicht verfügbar.",
+      "action": "Bitte wählen Sie einen anderen Zeitraum."
+    },
+    "parent_unavailable": {
+      "cause": "Ein übergeordnetes Angebot ist im gewählten Zeitraum schon belegt.",
+      "action": "Bitte wählen Sie einen anderen Zeitraum."
+    },
+    "child_unavailable": {
+      "cause": "Ein untergeordnetes Angebot ist im gewählten Zeitraum schon belegt.",
+      "action": "Bitte wählen Sie einen anderen Zeitraum."
+    },
+    "outside_opening_hours": {
+      "cause": "Der gewählte Zeitraum liegt außerhalb der Öffnungszeiten.",
+      "action": "Bitte wählen Sie einen Zeitraum innerhalb der Öffnungszeiten."
+    },
+    "end_before_start_title": "Zeitraum ungültig",
+    "end_before_start": {
+      "cause": "Die gewählte Endzeit liegt nicht nach der Startzeit.",
+      "action": "Bitte wählen Sie eine Endzeit nach der Startzeit."
+    },
+    "duration": {
+      "hours": "{n} Stunde | {n} Stunden",
+      "minutes": "{n} Minute | {n} Minuten"
+    },
+    "duration_too_short": {
+      "cause": "Die gewählte Dauer ist kürzer als die Mindestdauer.",
+      "causeWithLimit": "Die gewählte Dauer ist kürzer als die Mindestdauer von {duration}.",
+      "action": "Bitte wählen Sie einen längeren Zeitraum."
+    },
+    "duration_too_long": {
+      "cause": "Die gewählte Dauer ist länger als die Höchstdauer.",
+      "causeWithLimit": "Die gewählte Dauer ist länger als die Höchstdauer von {duration}.",
+      "action": "Bitte wählen Sie einen kürzeren Zeitraum."
+    },
+    "duration_invalid": {
+      "cause": "Die gewählte Dauer ist für dieses Angebot nicht zulässig.",
+      "action": "Bitte wählen Sie eine andere Dauer."
+    },
+    "max_booking_date_exceeded": {
+      "cause": "Der gewählte Termin liegt weiter in der Zukunft, als gebucht werden kann.",
+      "action": "Bitte wählen Sie einen früheren Termin."
+    },
+    "time_required": {
+      "cause": "Für dieses Angebot fehlt die Uhrzeit.",
+      "action": "Bitte wählen Sie Beginn und Ende mit Uhrzeit."
+    },
+    "event_in_past": {
+      "cause": "Die Veranstaltung hat schon stattgefunden.",
+      "action": "Bitte wählen Sie eine andere Veranstaltung."
+    },
+    "event_full": {
+      "cause": "Die Veranstaltung ist ausgebucht.",
+      "action": "Bitte wählen Sie eine andere Veranstaltung oder wenden Sie sich an den Anbieter."
+    },
+    "event_not_found": {
+      "cause": "Die Veranstaltung ist nicht mehr vorhanden.",
+      "action": "Bitte wählen Sie eine andere Veranstaltung."
+    },
+    "no_price_category": {
+      "cause": "Für dieses Angebot ist kein passender Preis hinterlegt.",
+      "action": "Bitte wenden Sie sich an den Anbieter."
+    },
+    "max_amount_exceeded": {
+      "cause": "Die gewünschte Anzahl ist im gewählten Zeitraum nicht mehr verfügbar.",
+      "action": "Bitte wählen Sie eine kleinere Anzahl oder einen anderen Zeitraum."
+    },
+    "max_amount_per_booking_exceeded": {
+      "cause": "Von diesem Angebot können höchstens {maxAmountPerBooking} Stück je Buchung gebucht werden.",
+      "action": "Bitte verringern Sie die Anzahl."
+    },
     "maxAmountHint": "Maximal {max} verfügbar",
     "maxAmountPerBookingHint": "Höchstens {max} je Buchung",
     "quantityDecrease": "Anzahl verringern: {item}",
     "quantityIncrease": "Anzahl erhöhen: {item}",
     "quantityInput": "Anzahl für {item}",
     "quantityFixed": "Anzahl für {item}: {amount}",
-    "booking_attempts_missing": "Es fehlen erforderliche Informationen zu den Buchungsversuchen.",
-    "invalid_bookable_items": "Ungültige oder fehlende Informationen zu den buchbaren Objekten.",
-    "group_booking_disabled": "Serienbuchungen sind für dieses Objekt nicht erlaubt.",
-    "group_booking_role_required": "Für Serienbuchungen ist eine bestimmte Rolle erforderlich.",
-    "group_booking_partial_failure": "Mindestens ein Termin der Serie ist nicht verfügbar. Bitte passen Sie Zeitraum oder Intervall an.",
-    "unknown_error": "Bei der Validierung ist ein unbekannter Fehler aufgetreten.",
-    "payment_failed": "Die Zahlung konnte nicht gestartet werden. Bitte versuchen Sie es erneut oder wählen Sie eine andere Zahlungsart.",
-    "payment_provider_unavailable": "Die gewählte Zahlungsart ist derzeit nicht verfügbar.",
-    "locker_unavailable": "Die Buchung konnte nicht abgeschlossen werden (Schließfach-Reservierung). Bitte Zeitraum oder Auswahl prüfen.",
-    "compartments_unavailable": "Zeitraum gerade ausgebucht. Bitte wählen Sie einen anderen Zeitraum.",
-    "invoice_payment_not_permitted": "Zahlung auf Rechnung ist für Ihr Konto nicht freigeschaltet.",
+    "booking_attempts_missing": {
+      "cause": "Der Serienbuchung fehlen die Termine.",
+      "action": "Bitte wählen Sie die Termine erneut."
+    },
+    "invalid_bookable_items": {
+      "cause": "Die Auswahl der Angebote ist unvollständig oder ungültig.",
+      "action": "Bitte laden Sie die Seite neu und wählen Sie die Angebote erneut."
+    },
+    "group_booking_disabled": {
+      "cause": "Serienbuchungen sind für dieses Angebot nicht erlaubt.",
+      "action": "Bitte buchen Sie die Termine einzeln."
+    },
+    "group_booking_role_required": {
+      "cause": "Serienbuchungen sind nur mit einer bestimmten Berechtigung möglich.",
+      "action": "Bitte buchen Sie die Termine einzeln oder wenden Sie sich an den Anbieter."
+    },
+    "group_booking_partial_failure": {
+      "cause": "Nicht buchbar sind {invalidCount} von {totalCount} Terminen der Serie, aus unterschiedlichen Gründen.",
+      "action": "Die Gründe stehen bei den einzelnen Terminen. Bitte passen Sie Zeitraum oder Intervall an."
+    },
+    "unknown_error": {
+      "cause": "Bei der Validierung ist ein unbekannter Fehler aufgetreten.",
+      "action": "Bitte versuchen Sie es erneut. Besteht das Problem weiter, wenden Sie sich an {provider}."
+    },
+    "payment_failed": {
+      "cause": "Die Zahlung konnte nicht gestartet werden.",
+      "action": "Bitte versuchen Sie es erneut oder wählen Sie eine andere Zahlungsart. Besteht das Problem weiter, wenden Sie sich an {provider}."
+    },
+    "booked_payment_open": {
+      "cause": "Ihre Buchung {bookings} ist angelegt, die Zahlung ist aber nicht abgeschlossen. | Ihre Buchungen {bookings} sind angelegt, die Zahlung ist aber nicht abgeschlossen.",
+      "action": "Bitte buchen Sie nicht erneut, sondern wenden Sie sich an {provider}, um die Zahlung zu klären."
+    },
+    "provider_contact": {
+      "plain": "den Anbieter",
+      "named": "den Anbieter {name}",
+      "contact_person": "Ansprechperson: {name}"
+    },
+    "completion_alert": {
+      "title": "Buchung nicht abgeschlossen",
+      "title_booked": "Buchung angelegt, Zahlung offen",
+      "booking_number": "Buchungsnummer | Buchungsnummern",
+      "submit_locked": "Die Buchung ist bereits angelegt und kann nicht noch einmal gesendet werden."
+    },
+    "payment_provider_unavailable": {
+      "cause": "Die gewählte Zahlungsart ist derzeit nicht verfügbar.",
+      "action": "Bitte wählen Sie eine andere Zahlungsart oder versuchen Sie es später erneut. Besteht das Problem weiter, wenden Sie sich an {provider}."
+    },
+    "locker_unavailable": {
+      "cause": "Das Schließfach konnte nicht reserviert werden.",
+      "action": "Bitte prüfen Sie Zeitraum und Auswahl und versuchen Sie es erneut."
+    },
+    "compartments_unavailable": {
+      "cause": "Zeitraum gerade ausgebucht.",
+      "action": "Bitte wählen Sie einen anderen Zeitraum."
+    },
+    "invoice_payment_not_permitted": {
+      "cause": "Zahlung auf Rechnung ist für Ihr Konto nicht freigeschaltet.",
+      "action": "Bitte wählen Sie eine andere Zahlungsart oder wenden Sie sich an den Anbieter."
+    },
     "capacity_exceeded": "Die maximale Kapazität für dieses Objekt wurde erreicht.",
     "time_conflict": "Für dieses Objekt besteht ein Zeitkonflikt mit einer anderen Buchung.",
-    "block_period_mismatch": "Für dieses Objekt muss ein vollständiges Buchungszeitfenster gebucht werden.",
-    "time_period_mismatch": "Für dieses Objekt muss ein vollständiger Zeitslot gebucht werden.",
-    "insufficient_lead_time": "Die Buchung liegt zu kurzfristig. Zwischen Buchung und Beginn muss ausreichend Vorbereitungszeit in den Servicezeiten liegen.",
-    "time_in_past": "Der gewählte Beginn liegt in der Vergangenheit. Bitte wählen Sie einen Zeitpunkt ab jetzt.",
-    "address_blacklisted": "Mit dieser Adresse ist keine Buchung möglich. Bei Fragen wenden Sie sich per Mail an {contact}.",
-    "customer_upload_required": "Bitte fügen Sie die verlangten Nachweise hinzu: {fields}.",
-    "customer_upload_refused": "Ein Nachweis konnte nicht angenommen werden. Es wurde nichts gebucht.",
+    "block_period_mismatch": {
+      "cause": "Dieses Angebot kann nur in ganzen Buchungszeitfenstern gebucht werden.",
+      "action": "Bitte wählen Sie ein vollständiges Zeitfenster."
+    },
+    "time_period_mismatch": {
+      "cause": "Dieses Angebot kann nur in ganzen Zeitslots gebucht werden.",
+      "action": "Bitte wählen Sie einen vollständigen Zeitslot."
+    },
+    "insufficient_lead_time": {
+      "cause": "Die Buchung ist zu kurzfristig: Zwischen Buchung und deren Beginn muss genug Vorbereitungszeit innerhalb der Servicezeiten liegen.",
+      "action": "Bitte wählen Sie einen späteren Termin."
+    },
+    "time_in_past": {
+      "cause": "Der gewählte Beginn liegt in der Vergangenheit.",
+      "action": "Bitte wählen Sie einen Zeitpunkt ab jetzt."
+    },
+    "address_blacklisted": {
+      "cause": "Mit dieser Adresse ist keine Buchung möglich.",
+      "action": "Bei Fragen wenden Sie sich per Mail an {contact}."
+    },
+    "customer_upload_required": {
+      "cause": "Für diese Buchung fehlen verlangte Nachweise.",
+      "action": "Bitte fügen Sie die Nachweise hinzu und senden Sie die Buchung erneut."
+    },
+    "customer_upload_refused": {
+      "cause": "Ein Nachweis wurde nicht angenommen. Es wurde nichts gebucht.",
+      "action": "Bitte ersetzen Sie die Datei und senden Sie die Buchung erneut."
+    },
+    "invalid_manual_price": {
+      "cause": "Der eingegebene Preis ist ungültig.",
+      "action": "Bitte geben Sie eine Zahl von 0 oder mehr ein."
+    },
+    "invalid_status": {
+      "cause": "Die Buchung kann in diesem Status nicht angelegt werden.",
+      "action": "Bitte wenden Sie sich an den Anbieter."
+    },
+    "missing_payment_details": {
+      "cause": "Für die Buchung fehlt die Zahlungsart.",
+      "action": "Bitte wählen Sie eine Zahlungsart."
+    },
+    "completion_failed": {
+      "cause": "Die Buchung konnte wegen eines unerwarteten Fehlers nicht abgeschlossen werden.",
+      "action": "Bitte versuchen Sie es erneut. Besteht das Problem weiter, wenden Sie sich an {provider}."
+    },
     "address_blacklisted_operator": "den Betreiber dieses Angebots",
     "address_blacklisted_title": "Buchung nicht möglich",
     "address_blacklisted_copy": "Mailadresse kopieren",
@@ -807,7 +978,7 @@
     "data": {
       "contactSectionTitle": "Kontaktdaten",
       "businessBookingLabel": "Geschäftliche Buchung",
-      "businessBookingHint": "Für ein Unternehmen, einen Verein oder eine Behörde. Ohne Haken gilt die Buchung als privat.",
+      "businessBookingHint": "Buchungen für Unternehmen, Vereine oder Behörden gelten als geschäftlich. Ist das Feld nicht markiert, gilt die Buchung als privat. Nur für private Buchungen gilt das gesetzliche Widerrufsrecht, nach dem die Buchung innerhalb von 14 Tagen kostenfrei widerrufen werden kann.",
       "addressLookupLabel": "Adresse suchen",
       "addressLookupPlaceholder": "Adresse eingeben (z. B. Musterstraße 1, Berlin)",
       "addressLookupHint": "Wählen Sie einen Treffer aus, um Straße, PLZ und Stadt automatisch zu übernehmen.",
@@ -830,7 +1001,8 @@
       "logoutGuestAction": "Ausloggen und als Gast fortfahren",
       "customFieldsSectionTitle": "Zusätzliche Angaben",
       "customFieldSelectPlaceholder": "Bitte auswählen",
-      "invalidEmailHint": "Die eingegebene E-Mail-Adresse ist ungültig."
+      "invalidEmailHint": "Die eingegebene E-Mail-Adresse ist ungültig.",
+      "addressMissingStreetHint": "Der gewählte Vorschlag enthält keine Straße. Bitte geben Sie Straße und Hausnummer ein."
     },
     "permissionGuard": {
       "loggedOutTitle": "Anmeldung erforderlich",
@@ -848,9 +1020,7 @@
       "product-information": "Produktinformationen"
     },
     "errors": {
-      "capacityInfo": "Verfügbar: {remaining} von {total}",
-      "unavailableHint": "Bitte wählen Sie einen anderen Zeitraum oder entfernen Sie das Objekt.",
-      "leadTimeHint": "Bitte wählen Sie einen späteren Termin."
+      "capacityInfo": "Verfügbar: {remaining} von {total}"
     },
     "payment": {
       "description": "Bitte wählen Sie aus, wie Sie bezahlen möchten.",
@@ -933,6 +1103,13 @@
       "sectionPayment": "Zahlung",
       "showCancellationTerms": "Anzeigen",
       "hideCancellationTerms": "Ausblenden",
+      "cancellationTermsLabel": "Stornierungs\u00adbedingungen",
+      "withdrawalLabel": "Widerrufs\u00adbedingungen",
+      "showWithdrawalTerms": "Anzeigen",
+      "hideWithdrawalTerms": "Ausblenden",
+      "withdrawalTerms": "Bei privaten Buchungen können Sie innerhalb von 14 Tagen nach der Buchung widerrufen. Ob ein Widerruf zulässig ist, prüft der Anbieter. Bei geschäftlichen Buchungen gilt kein gesetzliches Widerrufsrecht.",
+      "withdrawalDocument": "Widerrufsbelehrung",
+      "opensInNewTab": "(öffnet in neuem Tab)",
       "dateLabel": "Datum",
       "bookingLabel": "Buchung",
       "addonsLabel": "Zusatzobjekte",
@@ -1182,7 +1359,86 @@
     },
     "withdrawal": {
       "action": "Buchung widerrufen",
-      "hint": "Öffnet eine vorbereitete E-Mail an den Anbieter. Der Anbieter prüft Ihren Widerruf und meldet sich bei Ihnen."
+      "hint": "Öffnet eine vorbereitete E-Mail an den Anbieter. Der Anbieter prüft Ihren Widerruf und meldet sich bei Ihnen.",
+      "hintForm": "Öffnet das Formular für den Widerruf. Der Anbieter prüft Ihren Widerruf, bis dahin bleibt Ihre Buchung gültig.",
+      "openRequestShort": "Widerruf wird geprüft",
+      "openRequestOn": "Widerruf eingegangen am {date}, wird geprüft",
+      "form": {
+        "title": "Buchung widerrufen",
+        "bookingTitle": "Buchung #{id}",
+        "toDetails": "Buchungsdetails",
+        "amount": "Betrag",
+        "summary": "Ihr Widerruf",
+        "refundShare": "Erstattung",
+        "refundAmount": "Rückzahlung",
+        "introReview": "Der Anbieter {tenant} prüft, ob Ihr Widerruf zulässig ist. Sie erhalten anschließend eine Benachrichtigung per E-Mail.",
+        "introReviewNoTenant": "Der Anbieter prüft, ob Ihr Widerruf zulässig ist. Sie erhalten anschließend eine Benachrichtigung per E-Mail.",
+        "series": "Serie",
+        "paidTitle": "Bezahlt: {amount}",
+        "paidTitleNoAmount": "Bezahlt",
+        "paidForSeries": "für {count} Buchung der Serie | für {count} Buchungen der Serie",
+        "paidText": "Sie erhalten 100 % des gezahlten Betrags zurück. Wählen Sie unten, wie die Rückzahlung erfolgen soll.",
+        "unpaidTitle": "Noch nicht bezahlt",
+        "message": "Nachricht an den Anbieter (optional)",
+        "messageHelp": "Höchstens {max} Zeichen.",
+        "intro": "Private Buchungen können innerhalb von 14 Tagen nach Abschluss der Buchung ohne Angabe von Gründen widerrufen werden.",
+        "loading": "Buchung wird geladen …",
+        "number": "Buchungsnummer",
+        "offer": "Angebot",
+        "period": "Zeitraum",
+        "tenant": "Anbieter",
+        "tenantFallback": "Der Anbieter",
+        "group": "Teil einer Serie mit {count} Terminen",
+        "nothingPaid": "Für diese Buchung wurde nichts bezahlt. Eine Rückzahlung entfällt.",
+        "scopeHeading": "Umfang des Widerrufs",
+        "scopeLegend": "Was möchten Sie widerrufen?",
+        "scopeBooking": "Nur diesen Termin",
+        "scopeBookingDescription": "Buchung #{id}",
+        "scopeSeries": "Alle {count} offenen Termine der Serie",
+        "scopeSeriesDescription": "Termine, die schon widerrufen wurden oder nicht mehr widerrufen werden können, sind nicht dabei.",
+        "refundHeading": "Rückzahlung",
+        "requiredNote": "Pflichtangaben sind mit * gekennzeichnet.",
+        "refundLegend": "Wie möchten Sie die Rückzahlung erhalten?",
+        "refundOriginal": "Ursprüngliche Zahlung verwenden",
+        "refundOriginalDescription": "{tenant} erstattet den Betrag auf dem Weg, auf dem Sie bezahlt haben.",
+        "refundBank": "Bankverbindung jetzt angeben",
+        "refundBankDescription": "{tenant} überweist den Betrag auf das Konto, das Sie angeben.",
+        "bankLegend": "Bankverbindung",
+        "accountHolder": "Kontoinhaber",
+        "iban": "IBAN",
+        "ibanExample": "z. B. DE89 3704 0044 0532 0130 00",
+        "bic": "BIC",
+        "consent": "Ich bin einverstanden, dass die Rückzahlung per Überweisung auf das angegebene Konto erfolgt.",
+        "submit": "Widerruf absenden",
+        "submitHint": "Der Anbieter prüft Ihren Widerruf und benachrichtigt Sie anschließend per E-Mail. Bis dahin bleibt die Buchung gültig.",
+        "errorSummary": "Bitte prüfen Sie die markierten Angaben.",
+        "refundMethodRequired": "Bitte wählen Sie, wie Sie die Rückzahlung erhalten möchten.",
+        "accountHolderRequired": "Bitte geben Sie den Kontoinhaber an.",
+        "ibanRequired": "Bitte geben Sie Ihre IBAN an.",
+        "ibanInvalid": "Diese IBAN ist ungültig. Bitte prüfen Sie Ländercode, Prüfziffer und Kontonummer.",
+        "bicInvalid": "Dieser BIC ist ungültig. Ein BIC hat 8 oder 11 Zeichen, z. B. COBADEFFXXX.",
+        "consentRequired": "Bitte bestätigen Sie, dass die Rückzahlung per Überweisung erfolgen darf.",
+        "failedTitle": "Der Widerruf konnte nicht gesendet werden.",
+        "failedText": "Bitte versuchen Sie es erneut. Ihre Angaben bleiben erhalten.",
+        "invalidLinkTitle": "Dieser Link ist ungültig",
+        "invalidLinkText": "Bitte öffnen Sie den Link aus Ihrer Buchungsbestätigung erneut oder melden Sie sich an, um Ihre Buchungen zu sehen.",
+        "login": "Anmelden",
+        "notOfferedTitle": "Kein Widerruf möglich",
+        "notOfferedText": "Für diese Buchung ist ein Widerruf nicht oder nicht mehr möglich, etwa weil seit der Buchung mehr als 14 Tage vergangen sind. Bei Fragen wenden Sie sich bitte an den Anbieter.",
+        "loadFailedTitle": "Die Buchung konnte nicht geladen werden.",
+        "loadFailedText": "Bitte versuchen Sie es in einem Moment erneut.",
+        "retry": "Erneut versuchen"
+      },
+      "status": {
+        "title": "Widerruf eingegangen am {date}",
+        "titleNoDate": "Widerruf eingegangen",
+        "text": "{tenant} prüft Ihren Widerruf. Bis zur Entscheidung bleibt Ihre Buchung gültig.",
+        "confirmationMail": "Sie erhalten eine Eingangsbestätigung per E-Mail.",
+        "refundOriginal": "Rückzahlung: auf dem ursprünglichen Zahlungsweg",
+        "refundBank": "Rückzahlung: per Überweisung auf das Konto mit der IBAN-Endung {ending}",
+        "refundBankNoIban": "Rückzahlung: per Überweisung",
+        "toBookings": "Zu meinen Buchungen"
+      }
     },
     "cancellation": {
       "action": "Buchung stornieren",
@@ -1194,22 +1450,30 @@
       "openRequestOn": "Stornoanfrage per E-Mail offen seit {date}",
       "openRequestStillCancellable": "Trotz der offenen Stornoanfrage per E-Mail können Sie die Buchung hier direkt stornieren.",
       "freeBooking": "Diese Buchung ist kostenfrei. Es wird nichts erstattet.",
-      "unpaidBooking": "Für diese Buchung wurde noch nichts bezahlt, und es fällt keine Stornogebühr an. Die Stornierung ist für Sie kostenfrei.",
-      "unpaidFeeDue": "Für diese Buchung wurde noch nichts bezahlt. Die Stornogebühr von {fee} bleibt trotzdem fällig und ist nach der Stornierung noch zu bezahlen.",
-      "dueNow": "Noch zu zahlen",
+      "unpaidBooking": "Diese Buchung wurde noch nicht bezahlt. Da Sie {time} vor Buchungsbeginn stornieren, entfällt der gesamte Betrag. Es fallen für Sie somit keine Kosten an.",
+      "unpaidBookingNoTime": "Diese Buchung wurde noch nicht bezahlt. Der gesamte Betrag entfällt. Es fallen für Sie somit keine Kosten an.",
+      "unpaidFeeDue": "Diese Buchung wurde noch nicht bezahlt. Da Sie {time} vor Buchungsbeginn stornieren, entfallen {percent} % des Betrags. Ein Betrag von {fee} bleibt zu zahlen.",
+      "unpaidFeeDueNoTime": "Diese Buchung wurde noch nicht bezahlt. Es entfallen {percent} % des Betrags. Ein Betrag von {fee} bleibt zu zahlen.",
+      "timeDaysAndHours": "{days} und {hours}",
+      "timeDays": "{n} Tage | {n} Tag | {n} Tage",
+      "timeHours": "{n} Stunden | {n} Stunde | {n} Stunden",
+      "dueNow": "Noch ausstehend",
       "originalAmount": "Buchungsbetrag",
-      "fee": "Stornogebühr",
+      "fee": "Einbehaltener Betrag",
+      "dropped": "Entfallener Betrag",
       "feePercent": "{percent} %",
       "refund": "Erstattung",
       "tierAtStart": "bis zum Beginn",
       "tierDays": "bis {n} Tage vor Beginn | bis {n} Tag vor Beginn | bis {n} Tage vor Beginn",
       "tierHours": "bis {n} Stunden vor Beginn | bis {n} Stunde vor Beginn | bis {n} Stunden vor Beginn",
-      "refundHint": "{tenant} erstattet {percent} % des Betrags. Es fallen somit {feePercent} % Stornogebühr an. Der endgültige Betrag steht im Stornobeleg.",
-      "tierHint": "Es gilt die Erstattungsstufe „{tier}“: {tenant} erstattet {percent} % des Betrags. Es fallen somit {feePercent} % Stornogebühr an. Der endgültige Betrag steht im Stornobeleg.",
+      "refundHint": "{tenant} erstattet {percent} % des Betrags. Es werden somit {feePercent} % des Betrages einbehalten. Der endgültige Betrag steht im Stornobeleg.",
+      "tierHint": "Es gilt die Erstattungsstufe „{tier}“: {tenant} erstattet {percent} % des Betrags. Es werden somit {feePercent} % des Betrages einbehalten. Der endgültige Betrag steht im Stornobeleg.",
+      "refundHintUnpaid": "Der endgültige Betrag steht im Stornobeleg.",
+      "tierHintUnpaid": "Es gilt die Erstattungsstufe „{tier}“. Der endgültige Betrag steht im Stornobeleg.",
       "previewFailedTitle": "Die Erstattung lässt sich gerade nicht berechnen.",
-      "previewFailedText": "Buchungsbetrag {amount}. Die Gebühr richtet sich nach den Stornobedingungen von {tenant}; den Betrag erfahren Sie mit dem Stornobeleg.",
-      "previewFailedTitleUnpaid": "Die Stornogebühr lässt sich gerade nicht berechnen.",
-      "previewFailedTextUnpaid": "Buchungsbetrag {amount}, noch nicht bezahlt. Ob eine Stornogebühr anfällt, richtet sich nach den Stornobedingungen von {tenant}; den Betrag erfahren Sie mit dem Stornobeleg.",
+      "previewFailedText": "Buchungsbetrag {amount}. Wie viel davon einbehalten wird, richtet sich nach den Stornobedingungen von {tenant}; den Betrag erfahren Sie mit dem Stornobeleg.",
+      "previewFailedTitleUnpaid": "Der noch ausstehende Betrag lässt sich gerade nicht berechnen.",
+      "previewFailedTextUnpaid": "Buchungsbetrag {amount}, noch nicht bezahlt. Welcher Betrag noch zu zahlen bleibt, richtet sich nach den Stornobedingungen von {tenant}; den Betrag erfahren Sie mit dem Stornobeleg.",
       "recalculate": "Erneut berechnen",
       "expectedRefund": "Voraussichtliche Erstattung",
       "reason": "Grund",
@@ -1229,6 +1493,7 @@
       "bicInvalid": "Dieser BIC ist ungültig.",
       "immediateNote": "Die Buchung wird sofort storniert. Der Vorgang lässt sich nicht rückgängig machen. Sie erhalten eine Bestätigung an {mail}.",
       "openRequestResolved": "Für diese Buchung ist aktuell noch eine Stornoanfrage per E-Mail offen. Diese wird durch das direkte Stornieren ersetzt. Den Link zur Bestätigung der Stornierung benötigen Sie nicht mehr.",
+      "openWithdrawalResolved": "Ihr offener Widerruf entfällt mit der Stornierung.",
       "next": "Weiter",
       "nextAnyway": "Trotzdem weiter",
       "back": "Zurück",
@@ -1239,7 +1504,7 @@
       "doneText": "Die Buchung ist storniert. Wir haben eine Bestätigung an {mail} geschickt.",
       "doneTextPriced": "Die Buchung ist storniert. Wir haben eine Bestätigung mit dem Stornobeleg an {mail} geschickt; den Beleg finden Sie auch in den Buchungsdetails.",
       "doneTextRefund": "Die Buchung ist storniert. Die voraussichtliche Erstattung beträgt {refund}. Wir haben eine Bestätigung mit dem Stornobeleg an {mail} geschickt. Den Beleg finden Sie auch in den Buchungsdetails.",
-      "doneTextFeeDue": "Die Buchung ist storniert. Die Stornogebühr von {fee} ist noch zu bezahlen. Wir haben eine Bestätigung mit dem Stornobeleg an {mail} geschickt. Den Beleg finden Sie auch in den Buchungsdetails.",
+      "doneTextFeeDue": "Die Buchung ist storniert. Ein Betrag von {fee} ist noch zu bezahlen. Wir haben eine Bestätigung mit dem Stornobeleg an {mail} geschickt. Den Beleg finden Sie auch in den Buchungsdetails.",
       "blockedTitle": "Stornierung hier nicht möglich",
       "blockedSubtitle": "Stornierung nicht möglich",
       "blockedText": "{tenant} erlaubt für diese Buchung keine Stornierung über das Portal.",
@@ -1467,7 +1732,6 @@
       "timeExplanation": "Legen Sie die Start- und Endzeit Ihrer ersten Buchung fest. Diese Uhrzeiten bilden die Grundlage für die Berechnung der weiteren Termine in der Serie.",
       "firstStart": "Erster Startzeitpunkt",
       "firstEnd": "Erster Endzeitpunkt",
-      "invalidTimeslot": "Die Endzeit muss nach der Startzeit liegen.",
       "rhythmExplanation": "Wählen Sie das Intervall, in dem die Termine wiederholt werden sollen.",
       "rhythmExample": "Zum Beispiel „Alle 2 Wochen“ oder „Alle 3 Monate“.",
       "each": "Alle",
@@ -1526,9 +1790,7 @@
     },
     "permission": {
       "loginRequired": "Für Serienbuchungen ist eine Anmeldung erforderlich.",
-      "loginCta": "Jetzt anmelden",
-      "missingRole": "Ihr Konto ist nicht berechtigt, Serienbuchungen für dieses Objekt zu erstellen.",
-      "checking": "Berechtigung wird geprüft …"
+      "loginCta": "Jetzt anmelden"
     }
   },
   "mobileKey": {
@@ -1752,6 +2014,21 @@
       "process_number": "Vorgangsnummer",
       "booking_hint": "bitte bereithalten"
     },
+    "contactsDialog": {
+      "open": "Support-Kontakte anzeigen",
+      "title": "Support-Kontakte",
+      "description": "Mandanten mit digitalen Schlüsseln und die Anbieter ihrer Schließsysteme. Klappen Sie einen Mandanten auf, um seine Kontakte zu sehen.",
+      "searchLabel": "Mandanten oder Anbieter suchen",
+      "searchPlaceholder": "Mandant oder Anbieter",
+      "loading": "Kontakte werden geladen …",
+      "loadFailed": "Die Kontakte konnten nicht geladen werden.",
+      "noMatches": "Kein Mandant und kein Anbieter passt zu Ihrer Suche.",
+      "noTenants": "Derzeit nutzt kein Mandant digitale Schlüssel.",
+      "resultCount": "Kein Mandant gefunden | 1 Mandant gefunden | {count} Mandanten gefunden",
+      "generalContact": "Allgemeiner Kontakt",
+      "provider": "Anbieter des Schließsystems",
+      "noContact": "Kein Kontakt hinterlegt."
+    },
     "evidence": {
       "step_verify": "Vor Ort nachweisen",
       "step_open": "Tür öffnen",
@@ -1823,6 +2100,8 @@
     "quantity": "Menge",
     "independentOf": "Dieser Preis gilt unabhängig von der gebuchten {unit}.",
     "holidayHint": "(An Feiertagen können abweichende Preise gelten.)",
+    "startedHoursHint": "Jede angefangene Stunde wird voll berechnet.",
+    "startedDaysHint": "Jeder angefangene Tag wird voll berechnet, gezählt in 24 Stunden ab Buchungsbeginn.",
     "unitHour": "Std.",
     "unitDay": "Tag(e)",
     "unitItem": "Stück",

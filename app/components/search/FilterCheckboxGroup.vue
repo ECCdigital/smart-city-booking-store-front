@@ -1,10 +1,12 @@
 <template>
   <div>
     <UCheckboxGroup
+      :id="groupId"
       v-model="model"
       color="secondary"
       :items="visibleItems"
-      :ui="{ label: 'text-base' }"
+      :legend="legend"
+      :ui="{ label: 'text-base', legend: 'mb-3 text-base font-normal' }"
       @change="onChange"
     >
       <template #label="{ item }">
@@ -18,28 +20,18 @@
         </div>
       </template>
     </UCheckboxGroup>
-    <div v-if="props.useMoreButton" class="flex justify-center w-full mt-2">
+    <div v-if="hasMoreButton" class="flex justify-center w-full mt-2">
+      <!--
+        One toggle instead of two swapping buttons, so keyboard focus stays
+        on it when the list opens or closes.
+      -->
       <UButton
-        v-if="numberOfVisibleItems < items.length"
-        :label="$t('common.showAll')"
+        :label="expanded ? $t('common.showLess') : $t('common.showAll')"
         color="primary"
         variant="ghost"
-        @click="
-          () => {
-            numberOfVisibleItems = items.length;
-          }
-        "
-      />
-      <UButton
-        v-if="numberOfVisibleItems === items.length"
-        :label="$t('common.showLess')"
-        color="primary"
-        variant="ghost"
-        @click="
-          () => {
-            numberOfVisibleItems = 5;
-          }
-        "
+        :aria-expanded="expanded"
+        :aria-controls="groupId"
+        @click="toggleExpanded"
       />
     </div>
   </div>
@@ -55,6 +47,11 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  // Name of the group, rendered as the legend of its fieldset.
+  legend: {
+    type: String,
+    default: undefined,
+  },
   useMoreButton: {
     type: Boolean,
     default: false,
@@ -62,25 +59,67 @@ const props = defineProps({
 });
 const emit = defineEmits(["change"]);
 
-const numberOfVisibleItems = ref(5);
+const COLLAPSED_COUNT = 5;
+const expanded = ref(false);
+const groupId = useId();
 
-function isSelected(value) {
-  return Array.isArray(model.value)
-    ? model.value.includes(value)
-    : model.value === value;
+const hasMoreButton = computed(
+  () => props.useMoreButton && props.items.length > COLLAPSED_COUNT,
+);
+
+function selectedValues() {
+  if (Array.isArray(model.value)) return model.value;
+  return model.value ? [model.value] : [];
 }
 
-// Items keep the order they arrive in, so the list does not jump. An option
-// without hits is greyed out unless it is selected, so it can still
-// be deselected.
+function isSelected(value) {
+  return selectedValues().includes(value);
+}
+
+// Values shown beyond the first few while collapsed: every selected one, and
+// one the person just deselected here stays until the list is toggled, so the
+// checkbox that has focus does not vanish. A change from outside, such as
+// resetting the filter, keeps only the selected ones.
+const pinned = ref(new Set(selectedValues()));
+let changedHere = false;
+watch(
+  model,
+  () => {
+    const selected = selectedValues();
+    pinned.value = changedHere
+      ? new Set([...pinned.value, ...selected])
+      : new Set(selected);
+    changedHere = false;
+  },
+  { deep: true },
+);
+
+function toggleExpanded() {
+  expanded.value = !expanded.value;
+  pinned.value = new Set(selectedValues());
+}
+
+// Items keep the order they arrive in. Collapsed, the list shows the first
+// few plus the pinned ones, so a selection is never hidden behind
+// "Show all". An option without hits is greyed out unless it is selected,
+// so it can still be deselected.
 const visibleItems = computed(() =>
-  props.items.slice(0, numberOfVisibleItems.value).map((item) => ({
-    ...item,
-    disabled: item.count === 0 && !isSelected(item.value),
-  })),
+  props.items
+    .filter(
+      (item, index) =>
+        !hasMoreButton.value ||
+        expanded.value ||
+        index < COLLAPSED_COUNT ||
+        pinned.value.has(item.value),
+    )
+    .map((item) => ({
+      ...item,
+      disabled: item.count === 0 && !isSelected(item.value),
+    })),
 );
 
 function onChange() {
+  changedHere = true;
   emit("change", model.value);
 }
 </script>

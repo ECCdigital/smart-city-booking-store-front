@@ -58,9 +58,9 @@
 
       <!-- Typ -->
       <div class="my-7">
-        <p class="mb-3">{{ $t("filter.category") }}</p>
         <FilterCheckboxGroup
           v-model="_categories"
+          :legend="$t('filter.category')"
           :items="possibleCategories"
           @change="instantFilter"
         />
@@ -83,11 +83,38 @@
         />
       </div>
 
-      <!-- Anbieter -->
-      <div v-if="possibleTenants.length > 1" class="my-7">
+      <!--
+        Anbieter. Inside a tenant the search only holds that tenant's offers;
+        the tenant shows as the one checked provider, and unchecking it leaves
+        the tenant for the search over every provider. The hint says so before
+        it happens, as a change of context must be announced (WCAG 3.2.2).
+      -->
+      <div v-if="contextTenant" class="my-7">
         <p class="mb-3">{{ $t("filter.provider") }}</p>
+        <UCheckbox
+          v-model="_inTenant"
+          color="secondary"
+          :aria-describedby="leaveTenantHintId"
+          :ui="{ label: 'text-base' }"
+          @update:model-value="onContextTenantChange"
+        >
+          <template #label>
+            <span class="flex">
+              {{ contextTenant.label }}
+              <span class="text-gray-500 ml-2 text-sm content-center"
+                >({{ contextTenant.count }})</span
+              >
+            </span>
+          </template>
+        </UCheckbox>
+        <p :id="leaveTenantHintId" class="mt-1 ms-6 text-sm text-muted">
+          {{ $t("filter.leaveTenantHint") }}
+        </p>
+      </div>
+      <div v-else-if="possibleTenants.length > 1" class="my-7">
         <FilterCheckboxGroup
           v-model="_tenants"
+          :legend="$t('filter.provider')"
           :items="possibleTenants"
           use-more-button
           @change="instantFilter"
@@ -96,9 +123,9 @@
 
       <!-- Orte -->
       <div v-if="possibleCities && possibleCities.length" class="my-7">
-        <p class="mb-3">{{ $t("filter.cities") }}</p>
         <FilterCheckboxGroup
           v-model="_cities"
+          :legend="$t('filter.cities')"
           :items="possibleCities"
           use-more-button
           @change="instantFilter"
@@ -299,8 +326,10 @@ const possibleCategories = computed(() => {
 
 // Anbieter: the tenants the results come from, named from the tenant store.
 // A tenant the store has not loaded falls back to its id rather than dropping
-// out of the list. Like the cities, the list and its order come from every
-// result the search kept; the count comes from the other filters' results.
+// out of the list. The list comes from every result the search kept; the
+// count comes from the other filters' results, and the order follows that
+// count, so providers with hits are not hidden behind "Show all". Ties go
+// to the total count, then to the name.
 const tenantStore = useTenantStore();
 
 function countTenants(wrappers) {
@@ -325,16 +354,42 @@ const possibleTenants = computed(() => {
   const tenantName = (id) => tenantStore.getTenantById(id)?.name ?? id;
 
   return Object.entries(allCounts)
-    .sort(
-      ([a, ac], [b, bc]) =>
-        bc - ac || tenantName(a).localeCompare(tenantName(b)),
-    )
-    .map(([value]) => ({
+    .map(([value, total]) => ({
       label: tenantName(value),
       value,
       count: facetCounts[value] || 0,
-    }));
+      total,
+    }))
+    .sort(
+      (a, b) =>
+        b.count - a.count ||
+        b.total - a.total ||
+        a.label.localeCompare(b.label),
+    )
+    .map(({ total: _total, ...item }) => item);
 });
+
+// The tenant the search runs in, if any.
+const { tenantID, leaveTenant } = useTenantRoute();
+// The sidebar and the dialog can both be in the page: one id each.
+const leaveTenantHintId = useId();
+const _inTenant = ref(true);
+
+const contextTenant = computed(() => {
+  if (!tenantID.value) return null;
+  return {
+    label: tenantStore.getTenantById(tenantID.value)?.name ?? tenantID.value,
+    count: countTenants(facetMatches("tenants"))[tenantID.value] || 0,
+  };
+});
+
+// Leaving the tenant is a new search, not a pending filter: it happens at
+// once, in the dialog as well, and keeps the applied query.
+function onContextTenantChange(checked) {
+  if (checked) return;
+  emit("close");
+  return leaveTenant();
+}
 
 //Distanz
 const _distance = ref(props.distance ?? 100);

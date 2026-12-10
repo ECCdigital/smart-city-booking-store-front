@@ -7,7 +7,11 @@ import {
   type DetailFetchResult,
   type DetailKind,
 } from "./detailResolution";
-import { ListResolutionError, mergeTenantLists } from "./listResolution";
+import {
+  ListResolutionError,
+  catalogListPath,
+  mergeTenantLists,
+} from "./listResolution";
 import { proxyErrorOf } from "~~/server/utils/proxyError";
 
 type Tenant = { id: string };
@@ -115,6 +119,13 @@ async function fetchListAcrossTenants<T>(
   }
 }
 
+/** The lists the bundle asks for (`include=bookables,events`). */
+function listKinds(includes: string[]) {
+  return (["bookables", "events"] as const).filter((kind) =>
+    includes.includes(kind)
+  );
+}
+
 export async function loadBundleData(
   event: H3Event,
   params: LoadParams
@@ -134,30 +145,15 @@ export async function loadBundleData(
       return result;
     }
 
-    const tasks: Promise<void>[] = [];
-    if (includes.includes("bookables")) {
-      tasks.push(
-        fetchListAcrossTenants<unknown>(
-          event,
-          tenants,
-          (id) => `/json/${id}/bookables/`
+    await Promise.all(
+      listKinds(includes).map((kind) =>
+        fetchListAcrossTenants<unknown>(event, tenants, (id) =>
+          catalogListPath(id, kind)
         ).then((data) => {
-          result.bookables = data;
+          result[kind] = data;
         })
-      );
-    }
-    if (includes.includes("events")) {
-      tasks.push(
-        fetchListAcrossTenants<unknown>(
-          event,
-          tenants,
-          (id) => `/json/${id}/events/`
-        ).then((data) => {
-          result.events = data;
-        })
-      );
-    }
-    await Promise.all(tasks);
+      )
+    );
     return result;
   }
 
@@ -180,32 +176,18 @@ export async function loadBundleData(
       return result;
     }
 
-    const tasks: Promise<void>[] = [];
-    if (includes.includes("bookables")) {
-      tasks.push(
+    await Promise.all(
+      listKinds(includes).map((kind) =>
         (
-          serverFetch<unknown[]>(event, `/json/${tenantId}/bookables/`, {
+          serverFetch<unknown[]>(event, catalogListPath(tenantId, kind), {
             method: "GET",
           }) as Promise<FetchResult<unknown[]>>
         ).then(({ data, error }) => {
-          failOnBackendFailure(error, "Failed to fetch bookables");
-          if (!error) result.bookables = Array.isArray(data) ? data : [];
+          failOnBackendFailure(error, `Failed to fetch ${kind}`);
+          if (!error) result[kind] = Array.isArray(data) ? data : [];
         })
-      );
-    }
-    if (includes.includes("events")) {
-      tasks.push(
-        (
-          serverFetch<unknown[]>(event, `/json/${tenantId}/events/`, {
-            method: "GET",
-          }) as Promise<FetchResult<unknown[]>>
-        ).then(({ data, error }) => {
-          failOnBackendFailure(error, "Failed to fetch events");
-          if (!error) result.events = Array.isArray(data) ? data : [];
-        })
-      );
-    }
-    await Promise.all(tasks);
+      )
+    );
   }
 
   return result;
