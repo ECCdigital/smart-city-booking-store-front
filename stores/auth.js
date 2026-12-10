@@ -166,8 +166,7 @@ export const useAuthStore = defineStore("auth", {
         await updateUser({ ...user, syncSelfBookingNames: false });
         this.user = user;
         return { success: true };
-      } catch (error) {
-        console.error("Error updating user in store:", error);
+      } catch {
         return { success: false };
       }
     },
@@ -182,7 +181,6 @@ export const useAuthStore = defineStore("auth", {
         await changePassword(currentPassword, newPassword);
         return { success: true };
       } catch (error) {
-        console.error("Error changing password:", error);
         // A 401 is a session the BFF could not renew, whose cookies it has
         // cleared: sign the store out too (tickets#108). A wrong current
         // password is 403 and leaves the session alone.

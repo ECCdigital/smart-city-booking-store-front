@@ -46,8 +46,8 @@ const bookable = ref(null);
 if (bookableId.value && tenantId.value) {
   try {
     bookable.value = await fetchBookable(bookableId.value, tenantId.value);
-  } catch (error) {
-    console.warn("Could not load bookable for checkout status:", error);
+  } catch {
+    // The status shows without the bookable.
   }
 }
 

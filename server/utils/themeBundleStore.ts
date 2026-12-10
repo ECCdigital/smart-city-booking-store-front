@@ -14,11 +14,11 @@
  *   after the interval expires costs the backend one conditional GET, not one
  *   per request.
  * - **A failing backend never blanks the site.** The stored copy is served
- *   for as long as the backend stays unreachable, and the failure is logged
- *   once per series rather than once per request.
+ *   for as long as the backend stays unreachable. That fallback writes no
+ *   line; the wrapper of the call writes the one of an API nobody reached.
  *
- * The module owns no I/O of its own: the fetcher, the view builder, the clock
- * and the logger are injected, which is also what makes it unit-testable
+ * The module owns no I/O of its own: the fetcher, the view builder and the
+ * clock are injected, which is also what makes it unit-testable
  * without booting Nitro.
  */
 
@@ -56,7 +56,6 @@ export interface ThemeBundleStoreOptions {
   /** How long one conditional GET may take before the stored copy wins. */
   timeoutMs: number;
   now?: () => number;
-  logger?: { warn: (message: string) => void };
 }
 
 /** One slug's slot in the store. */
@@ -65,15 +64,7 @@ interface Slot {
   checkedAt: number;
   /** Shared by every reader that arrives while a revalidation is running. */
   inflight: Promise<ThemeBundleEntry | null> | null;
-  /**
-   * Identifies the current run of failures, so a backend that has been down
-   * for an hour is one log line rather than thousands. `null` while healthy.
-   */
-  errorSeries: string | null;
 }
-
-/** The catalog named in a log line when the request carried no slug. */
-const INSTANCE_CATALOG = "instance catalog";
 
 /**
  * Strips the transport syntax from an `ETag` header — the quotes every strong
@@ -97,7 +88,6 @@ export function createThemeBundleStore(options: ThemeBundleStoreOptions) {
     revalidateSeconds,
     timeoutMs,
     now = Date.now,
-    logger,
   } = options;
 
   const slots = new Map<string, Slot>();
@@ -106,7 +96,7 @@ export function createThemeBundleStore(options: ThemeBundleStoreOptions) {
     const key = slug ?? "";
     let slot = slots.get(key);
     if (!slot) {
-      slot = { entry: null, checkedAt: 0, inflight: null, errorSeries: null };
+      slot = { entry: null, checkedAt: 0, inflight: null };
       slots.set(key, slot);
     }
     return slot;
@@ -116,22 +106,6 @@ export function createThemeBundleStore(options: ThemeBundleStoreOptions) {
     if (!slot.entry && slot.checkedAt === 0) return true;
     if (revalidateSeconds <= 0) return true;
     return now() - slot.checkedAt >= revalidateSeconds * 1000;
-  }
-
-  function reportFailure(slug: string | null, error: unknown) {
-    const status =
-      (error as { status?: number; statusCode?: number })?.status ??
-      (error as { statusCode?: number })?.statusCode ??
-      "no response";
-    const series = String(status);
-    const slot = slotFor(slug);
-    if (slot.errorSeries === series) return;
-
-    slot.errorSeries = series;
-    logger?.warn(
-      `Theme Bundle for ${slug ?? INSTANCE_CATALOG} could not be revalidated ` +
-        `(${series}); serving the stored copy`,
-    );
   }
 
   /**
@@ -166,9 +140,8 @@ export function createThemeBundleStore(options: ThemeBundleStoreOptions) {
           view: buildView(result.bundle, etag),
         };
       }
-      slot.errorSeries = null;
-    } catch (error) {
-      reportFailure(slug, error);
+    } catch {
+      // The stored copy stands in, without a line of its own.
     } finally {
       clearTimeout(timer);
       controller.abort();

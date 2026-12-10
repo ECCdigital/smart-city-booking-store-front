@@ -126,8 +126,8 @@ export async function searchAddress(address: string) {
       return points;
     }
     resolvedAddresses.set(key, null);
-  } catch (error) {
-    console.error("Adress-Lookup fehlgeschlagen:", error);
+  } catch {
+    // No position: the search runs without the distance.
   }
 }
 

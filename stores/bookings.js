@@ -29,8 +29,7 @@ export const useBookingStore = defineStore("booking", {
         this.bookings = await fetchBookings();
         this.initialized = true;
         return this.bookings;
-      } catch (error) {
-        console.error("Error fetching bookings:", error);
+      } catch {
         this.bookings = [];
       }
     },

@@ -1,6 +1,8 @@
 <script setup>
 import { useMediaImage } from "~/composables/utils/useMediaImage";
 import { useFormatting } from "~/composables/utils/useFormatting.js";
+import { useCheckoutErrorMessage } from "~/composables/checkout/useCheckoutErrorMessage.js";
+import { BOOKABLE_UNAVAILABLE } from "~/utils/checkoutErrors.js";
 
 const props = defineProps({
   items: {
@@ -20,6 +22,7 @@ const props = defineProps({
 const emit = defineEmits(["update:modelValue"]);
 
 const { t } = useI18n();
+const checkoutError = useCheckoutErrorMessage();
 const { formatPrice } = useFormatting();
 
 const { imageSource } = useMediaImage();
@@ -83,6 +86,13 @@ function getBookableIcon(bookable) {
   if (bookable.type === "ticket") return "i-lucide-ticket";
   if (bookable.type === "event-location") return "i-lucide-map-pin";
   return "i-lucide-box";
+}
+
+/** The message of a refused add-on; it is unavailable without a code. */
+function errorTextForItem(itemId) {
+  return checkoutError(getErrorForItem(itemId), {
+    fallback: BOOKABLE_UNAVAILABLE,
+  }).text;
 }
 
 function getErrorForItem(itemId) {
@@ -211,13 +221,7 @@ function getErrorForItem(itemId) {
             size="14"
           />
           <span class="text-sm text-red-700 dark:text-red-300 break-words">
-            {{
-              $t(
-                getErrorForItem(entry.item.id).reason ||
-                  "checkout.bookable_unavailable",
-                getErrorForItem(entry.item.id).params || {},
-              )
-            }}
+            {{ errorTextForItem(entry.item.id) }}
           </span>
         </div>
       </div>

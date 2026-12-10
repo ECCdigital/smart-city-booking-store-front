@@ -77,7 +77,7 @@ const { data, error } = await useApiClient().get("/api/bookables");
 const response = await $fetch("/api/auth/login", { method: "POST", body });
 ```
 
-Server routes use `serverFetch()` or direct `$fetch` to `apiBaseUrl`:
+Server routes use `serverFetch()`, or `apiFetch()` from the same module, never `$fetch` to `apiBaseUrl` (see [server.md](server.md#handler-pattern)):
 
 ```typescript
 const { data, error } = await serverFetch(event, "/bookables");
@@ -108,12 +108,14 @@ throw createError({
 
 ## Logging
 
-Server-side only — use Pino via `server/api/utils/logger.js`:
+Server-side only — use Pino via `server/api/utils/logger.js`. Every line is one JSON line after the log standard (ECCdigital/tickets#1419): fields in snake_case, a `log_event` (`<area>.<action>`), a short `msg` without personal data. `version` and the `request_id` of the request being served are added by the logger; an error goes in as `{ err }`:
 
 ```javascript
-import { logger } from "../utils/logger.js";
-logger.info({ tenantId }, "Catalog bundle loaded");
+import { logger } from "~~/server/api/utils/logger.js";
+logger.info({ log_event: "auth.sso", step: "callback", result: "rejected", reason }, "SSO step rejected");
 ```
+
+`currentRequest()?.requestId` is the id to hand on as `x-request-id`; the API wrapper in `server/api/utils/serverFetch.ts` does it for every call. Requests write their line `http.request` themselves (`server/plugins/log.js`), only from status 400 on or above 2 s. In tests, `useDestination()` takes the lines instead of stdout; `tests/support/logLines.js` holds them against the field schema.
 
 Do not use `console.log` in server code. Client-side logging should be minimal.
 

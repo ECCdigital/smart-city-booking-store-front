@@ -32,18 +32,12 @@ export function useCheckoutRedirect() {
       if (newWindow) {
         try {
           newWindow.opener = null; // enforce noopener
-        } catch (e) {
-          console.error(e);
+        } catch {
           // ignore in case browser forbids
         }
       } else {
         window.location.href = checkoutUrl;
       }
-    } else {
-      console.warn(
-        "Attempted to open checkout URL on server-side: ",
-        `/checkout?${params.toString()}`,
-      );
     }
   }
 
