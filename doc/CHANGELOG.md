@@ -79,6 +79,7 @@ Every release `v<major>.<minor>.<patch>` is tagged on its branch `version/<major
 - Results page below `lg`: the list/map switch and „Filtern“ have 8 px between them in the list view too, not only in the map view ([ECCdigital/tickets#1345](https://github.com/ECCdigital/tickets/issues/1345)). The switch is a named group „Ansicht wählen“ (`results.viewSwitch`, WCAG 1.3.1)
 - Result and favourite lists below `sm`: the pagination shows „Pro Seite“ on the left and „1–20 von 253“ on the right in one row, the page numbers centred below them, instead of everything stacked and centred ([ECCdigital/tickets#1368](https://github.com/ECCdigital/tickets/issues/1368))
 - Booking details, „Zahlungsmethode“ of a booking paid by invoice ([ECCdigital/tickets#1608](https://github.com/ECCdigital/tickets/issues/1608)): marked as paid by the administration without a payment method, it reads „Rechnung“ like the receipt, not „Nicht angegeben“. A payment method the administration gives stays as it is
+- Header on narrow screens: „Meine Buchungen“ and the account menu keep their name for screen readers below `md`, where only their icon shows; „Anmelden“ is named likewise below `sm` ([ECCdigital/tickets#1620](https://github.com/ECCdigital/tickets/issues/1620))
 
 ## [1.4.0] — 2026-12-07
 

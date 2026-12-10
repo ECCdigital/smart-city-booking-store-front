@@ -13,7 +13,10 @@ const instanceStore = useInstanceStore();
 const notification = useNotification();
 
 // The name sits on the header bar, so it takes the bar's text colour.
-const nameColor = "text-[color:var(--ui-header-contrast)] hidden md:inline";
+// Below md only the icon shows; the name stays for screen readers as the
+// button's name.
+const nameColor =
+  "text-[color:var(--ui-header-contrast)] sr-only md:not-sr-only md:inline";
 
 const userName = computed(() => authStore.displayName);
 
