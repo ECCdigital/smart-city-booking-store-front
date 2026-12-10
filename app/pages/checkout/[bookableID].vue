@@ -31,8 +31,8 @@ import CheckoutCompletionAlert from "~/components/checkout/CheckoutCompletionAle
 import { useAuthStore } from "~~/stores/auth.js";
 import { useNotification } from "~/composables/useNotification.js";
 import { useCheckoutErrorMessage } from "~/composables/checkout/useCheckoutErrorMessage.js";
-import { useScheduledValidation } from "~/composables/checkout/useScheduledValidation.js";
-import { isFreeCheckout } from "~/utils/checkoutSubmit.js";
+import { useScheduledValidation } from "~/composables/checkout/useScheduledValidation";
+import { isFreeCheckout } from "~/utils/checkoutSubmit";
 import {
   backendErrorBodyOf,
   ADDRESS_BLACKLISTED,

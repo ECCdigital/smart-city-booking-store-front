@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { effectScope } from "vue";
 
-import { useScheduledValidation } from "~/composables/checkout/useScheduledValidation.js";
-import { isFreeCheckout } from "~/utils/checkoutSubmit.js";
+import { useScheduledValidation } from "~/composables/checkout/useScheduledValidation";
+import { isFreeCheckout } from "~/utils/checkoutSubmit";
 
 // The review step completes with „Verbindlich buchen“ only when nothing is
 // to pay for certain; anything less certain reads „Zahlungspflichtig

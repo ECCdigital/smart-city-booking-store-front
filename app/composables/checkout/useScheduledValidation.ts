@@ -6,17 +6,17 @@ import { getCurrentScope, onScopeDispose, ref } from "vue";
  * counts a scheduled check as an open one, as it does a running one
  * (ECCdigital/tickets#1617): the summary still holds the last result then.
  * Leaving the page before the check starts drops it.
- *
- * @param {() => unknown} validate
- * @param {number} delayMs
  */
-export function useScheduledValidation(validate, delayMs) {
+export function useScheduledValidation(
+  validate: () => unknown,
+  delayMs: number,
+) {
   const scheduled = ref(false);
-  let timer = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
 
   function cancel() {
     clearTimeout(timer);
-    timer = null;
+    timer = undefined;
     scheduled.value = false;
   }
 
@@ -26,7 +26,7 @@ export function useScheduledValidation(validate, delayMs) {
     clearTimeout(timer);
     scheduled.value = true;
     timer = setTimeout(() => {
-      timer = null;
+      timer = undefined;
       scheduled.value = false;
       validate();
     }, delayMs);

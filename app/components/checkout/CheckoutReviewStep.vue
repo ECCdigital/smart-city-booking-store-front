@@ -2,7 +2,7 @@
 import { useCheckout } from "~/composables/api/useCheckout.js";
 import { useFormatting } from "~/composables/utils/useFormatting.js";
 import { isBusinessContact } from "~/utils/businessBooking.js";
-import { isFreeCheckout } from "~/utils/checkoutSubmit.js";
+import { isFreeCheckout } from "~/utils/checkoutSubmit";
 import { useBreakpointCheck } from "~/composables/utils/useBreakpointCheck.js";
 import CancellationRefundTierList from "~/components/CancellationRefundTierList.vue";
 import CancellationRefundTierDisclosure from "~/components/CancellationRefundTierDisclosure.vue";
