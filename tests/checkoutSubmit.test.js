@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { effectScope } from "vue";
 
 import { useScheduledValidation } from "~/composables/checkout/useScheduledValidation.js";
 import { isFreeCheckout } from "~/utils/checkoutSubmit.js";
@@ -88,5 +89,21 @@ describe("a price check scheduled after removing a 100 % coupon", () => {
 
     expect(scheduled.value).toBe(false);
     expect(validate).not.toHaveBeenCalled();
+  });
+
+  it("does not check the price once the checkout is left before the check starts", () => {
+    const validate = vi.fn();
+    const scope = effectScope();
+    const { scheduled, schedule } = scope.run(() =>
+      useScheduledValidation(validate, 200),
+    );
+
+    schedule();
+    vi.advanceTimersByTime(150);
+    scope.stop();
+    vi.advanceTimersByTime(50);
+
+    expect(validate).not.toHaveBeenCalled();
+    expect(scheduled.value).toBe(false);
   });
 });

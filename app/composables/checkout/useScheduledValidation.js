@@ -1,10 +1,11 @@
-import { ref } from "vue";
+import { getCurrentScope, onScopeDispose, ref } from "vue";
 
 /**
  * Runs the checkout's price check after a pause in the changes (debounce).
  * `scheduled` is true from the change until the check starts, so the page
  * counts a scheduled check as an open one, as it does a running one
  * (ECCdigital/tickets#1617): the summary still holds the last result then.
+ * Leaving the page before the check starts drops it.
  *
  * @param {() => unknown} validate
  * @param {number} delayMs
@@ -18,6 +19,8 @@ export function useScheduledValidation(validate, delayMs) {
     timer = null;
     scheduled.value = false;
   }
+
+  if (getCurrentScope()) onScopeDispose(cancel);
 
   function schedule() {
     clearTimeout(timer);
