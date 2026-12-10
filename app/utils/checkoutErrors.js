@@ -51,6 +51,12 @@ export const BOOKABLE_NOT_FOUND = "checkout.bookable_not_found";
 export const DURATION_TOO_SHORT = "checkout.duration_too_short";
 export const DURATION_TOO_LONG = "checkout.duration_too_long";
 
+/**
+ * The reason of a period whose end is not after its start: the storefront
+ * finds it before the backend could.
+ */
+export const END_BEFORE_START = "checkout.end_before_start";
+
 /** The reason of an offer the check refused without naming a code. */
 export const BOOKABLE_UNAVAILABLE = "checkout.bookable_unavailable";
 

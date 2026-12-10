@@ -865,3 +865,16 @@ describe("durationLimitsOf", () => {
     ).toEqual({});
   });
 });
+
+describe("a period whose end is not after its start", () => {
+  it("says so and what to do, in German and English", () => {
+    const refusal = { reason: "checkout.end_before_start" };
+
+    expect(message(refusal).text).toBe(
+      "Die gewählte Endzeit liegt nicht nach der Startzeit. Bitte wählen Sie eine Endzeit nach der Startzeit.",
+    );
+    expect(message(refusal, "en").text).toBe(
+      "The selected end time is not after the start time. Please choose an end time after the start time.",
+    );
+  });
+});

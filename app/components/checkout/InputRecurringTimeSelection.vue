@@ -8,6 +8,7 @@ import {
 } from "~/utils/recurrence.js";
 import { jsDateWithTime } from "~/utils/localDate.js";
 import { useCheckoutErrorMessage } from "~/composables/checkout/useCheckoutErrorMessage.js";
+import CheckoutEndBeforeStartAlert from "~/components/checkout/CheckoutEndBeforeStartAlert.vue";
 
 const props = defineProps({
   tenantId: { type: String, default: null },
@@ -504,15 +505,7 @@ function getWeekDayCardClass(wd) {
       </div>
     </div>
 
-    <div
-      v-if="isInvalidTimeslot"
-      class="flex items-center gap-1.5 text-error -mt-2"
-    >
-      <UIcon name="i-lucide-alert-circle" class="shrink-0" size="14" />
-      <span class="text-sm wrap-break-word">
-        {{ $t("groupBooking.fields.invalidTimeslot") }}
-      </span>
-    </div>
+    <CheckoutEndBeforeStartAlert v-if="isInvalidTimeslot" />
 
     <!-- Rhythm / interval -->
     <p class="font-semibold text-gray-500 dark:text-gray-400 mt-10">

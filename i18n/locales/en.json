@@ -537,6 +537,11 @@
       "cause": "The selected period lies outside the opening hours.",
       "action": "Please choose a period within the opening hours."
     },
+    "end_before_start_title": "Invalid period",
+    "end_before_start": {
+      "cause": "The selected end time is not after the start time.",
+      "action": "Please choose an end time after the start time."
+    },
     "duration": {
       "hours": "{n} hour | {n} hours",
       "minutes": "{n} minute | {n} minutes"
@@ -1319,7 +1324,6 @@
       "ordinal": "Position in month",
       "each": "Every",
       "every": "Every",
-      "invalidTimeslot": "The end time must be after the start time.",
       "ofMonth": "of the month",
       "repeat": "repeat",
       "rhythmExample": "For example „every 2 weeks“ or „every 3 months“.",

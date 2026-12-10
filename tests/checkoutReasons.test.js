@@ -11,12 +11,13 @@ import checkoutReasons from "~~/shared/checkoutReasons.json";
 // backend.
 
 // The storefront adds codes of its own: the general messages of the check
-// and of the completion, and the series whose dates were refused for
-// different reasons.
+// and of the completion, the series whose dates were refused for different
+// reasons, and a period whose end is not after its start.
 const ownCodes = [
   "checkout.unknown_error",
   "checkout.completion_failed",
   "checkout.group_booking_partial_failure",
+  "checkout.end_before_start",
 ];
 
 const codes = Object.values(checkoutReasons.reasons);
