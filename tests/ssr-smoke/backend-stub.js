@@ -27,6 +27,9 @@ const routes = {
   "/api/instances/public": fixture("instances-public.json"),
   "/api/catalog/themes": THEMES,
   "/api/catalog/bundle": fixture("catalog-bundle.json"),
+  // The instance catalog, read by `catalog-auth` on every page outside a slug
+  // catalog for its visibility (ECCdigital/tickets#1353).
+  "/api/catalog/public": fixture("catalog-bundle.json").catalog,
   [`/api/catalog/${CATALOG}`]: {
     ...fixture("catalog-bundle.json").catalog,
     slug: CATALOG,
