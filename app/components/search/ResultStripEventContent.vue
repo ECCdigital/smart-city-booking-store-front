@@ -115,6 +115,7 @@ import BookableFlagDisplay from "~/components/bookables/BookableFlagDisplay.vue"
 import AddressInformation from "~/components/AddressInformation.vue";
 import { useSanitizeHtml } from "~/composables/utils/useSanitizeHtml.js";
 import EventBookingButton from "~/components/events/EventBookingButton.vue";
+import { organizerNameOf } from "~/utils/eventPeople.js";
 
 const props = defineProps({
   event: {
@@ -170,7 +171,7 @@ const hasTeaserText = computed(
       .trim().length > 0,
 );
 
-const organizerName = computed(() => props.event?.eventOrganizer?.name || "");
+const organizerName = computed(() => organizerNameOf(props.event));
 
 const hasFlags = computed(
   () => (props.event?.information?.flags?.length ?? 0) > 0,

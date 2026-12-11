@@ -1,12 +1,22 @@
 /**
- * The contact person, the speakers and the program of an event, as the
- * detail page shows them. The admin UI keeps all three on the whole event
- * (`eventOrganizer`, `schedules`); each part is shown only when it holds
- * something.
+ * The organiser, the contact person, the speakers and the program of an
+ * event, as the detail page shows them. The admin UI keeps all four on the
+ * whole event (`eventOrganizer`, `schedules`); each part is shown only when
+ * it holds something.
  */
 
 function text(value) {
   return typeof value === "string" ? value.trim() : "";
+}
+
+/**
+ * The name of the organiser of an event, or "" when the event names none.
+ *
+ * @param {Object} event
+ * @returns {string}
+ */
+export function organizerNameOf(event) {
+  return text(event?.eventOrganizer?.name);
 }
 
 /**

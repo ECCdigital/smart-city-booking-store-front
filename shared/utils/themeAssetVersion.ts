@@ -5,7 +5,7 @@
  * `?v=<version>` (storefront ADR 0001), so without a new version a browser
  * keeps the old rendering for as long as the instance colours stay the same.
  */
-export const THEME_RENDER_REVISION = 2;
+export const THEME_RENDER_REVISION = 3;
 
 /**
  * @param etag - The Theme Bundle's etag.

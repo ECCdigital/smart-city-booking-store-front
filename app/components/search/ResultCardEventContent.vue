@@ -44,8 +44,8 @@
       />
       <!-- Veranstalter & Eigenschaften -->
 
-      <div class="w-full my-2">
-        <p>{{ $t("bookableDetail.organiser") }} {{ event.eventOrganizer.name }}</p>
+      <div v-if="organizerName" class="w-full my-2">
+        <p>{{ $t("bookableDetail.organiser") }} {{ organizerName }}</p>
       </div>
       <div class="w-full my-2 sm:my-5">
         <BookableFlagDisplay :flags="event.information.flags" />
@@ -88,6 +88,7 @@ import AddressInformation from "~/components/AddressInformation.vue";
 import BookableFlagDisplay from "~/components/bookables/BookableFlagDisplay.vue";
 import EventPriceDisplay from "~/components/events/EventPriceDisplay.vue";
 import EventTicketOptionsDialog from "~/components/events/EventTicketOptionsDialog.vue";
+import { organizerNameOf } from "~/utils/eventPeople.js";
 
 
 const openTicketOptions = defineModel("openTicketOptions", { type: Boolean });
@@ -128,6 +129,8 @@ const htmlTeaserText = computed(() => {
 const hasLongTitle = computed(() => {
   return (props.event?.information.name?.length ?? 0) > 60;
 });
+
+const organizerName = computed(() => organizerNameOf(props.event));
 </script>
 
 <style scoped></style>

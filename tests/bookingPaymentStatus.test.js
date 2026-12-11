@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
 
+import de from "~~/i18n/locales/de.json";
 import { BOOKING_STATUS } from "~/utils/bookingStatus.js";
 import {
   isPaidBooking,
   isUnpaidBooking,
   resolveBookingPaymentChip,
+  resolveBookingPaymentMethodLabel,
   resolvePaymentDisplayStatus,
 } from "~/utils/bookingPaymentStatus.js";
 
 const t = (key) => key;
+const tDe = (key) => key.split(".").reduce((node, part) => node?.[part], de);
 
 describe("resolvePaymentDisplayStatus", () => {
   it("shows a free booking as free in every state", () => {
@@ -208,5 +211,49 @@ describe("resolveBookingPaymentChip", () => {
       status: "waived",
       label: "booking.payment.waived",
     });
+  });
+});
+
+describe("resolveBookingPaymentMethodLabel", () => {
+  const settled = (fields) => ({
+    status: "confirmed",
+    priceEur: 10,
+    ...fields,
+  });
+
+  it("names the payment method of a settled booking", () => {
+    expect(
+      resolveBookingPaymentMethodLabel(
+        settled({ paymentMethod: "TRANSFER", paymentProvider: "invoice" }),
+        tDe,
+      ),
+    ).toBe("Überweisung");
+  });
+
+  it("names Rechnung for a settled booking paid by invoice without a payment method", () => {
+    expect(
+      resolveBookingPaymentMethodLabel(
+        settled({ paymentMethod: "", paymentProvider: "invoice" }),
+        tDe,
+      ),
+    ).toBe("Rechnung");
+  });
+
+  it("keeps Nicht angegeben for a settled online payment without a payment method", () => {
+    expect(
+      resolveBookingPaymentMethodLabel(
+        settled({ paymentMethod: "", paymentProvider: "pmPayment" }),
+        tDe,
+      ),
+    ).toBe("Nicht angegeben");
+  });
+
+  it("names Rechnung for an open booking paid by invoice", () => {
+    expect(
+      resolveBookingPaymentMethodLabel(
+        { status: "payment_due", priceEur: 10, paymentProvider: "invoice" },
+        tDe,
+      ),
+    ).toBe("Rechnung");
   });
 });

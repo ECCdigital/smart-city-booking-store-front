@@ -31,6 +31,8 @@ import CheckoutCompletionAlert from "~/components/checkout/CheckoutCompletionAle
 import { useAuthStore } from "~~/stores/auth.js";
 import { useNotification } from "~/composables/useNotification.js";
 import { useCheckoutErrorMessage } from "~/composables/checkout/useCheckoutErrorMessage.js";
+import { useScheduledValidation } from "~/composables/checkout/useScheduledValidation";
+import { isFreeCheckout } from "~/utils/checkoutSubmit";
 import {
   backendErrorBodyOf,
   ADDRESS_BLACKLISTED,
@@ -394,7 +396,16 @@ const summary = ref({ items: [], taxAmount: 0, total: 0, errors: [] });
 const isValidating = ref(false);
 const validationErrors = ref({});
 let validationToken = 0;
-let debounceTimer = null;
+const {
+  scheduled: isValidationScheduled,
+  schedule: scheduleValidation,
+  cancel: cancelScheduledValidation,
+} = useScheduledValidation(() => validateAll(), 200);
+// A scheduled check counts as open like a running one: until it is done, the
+// summary holds the last result (ECCdigital/tickets#1617).
+const isPriceCheckOpen = computed(
+  () => isValidating.value || isValidationScheduled.value,
+);
 
 const selectedTimePeriod = ref({ start: null, end: null });
 const selectedAdditionalBookables = ref([]);
@@ -421,8 +432,7 @@ function resetAuthSensitiveCheckoutState() {
   // Invalidate in-flight validate/pricing so authenticated responses cannot
   // repopulate summary/checkoutID after switching to guest.
   validationToken += 1;
-  clearTimeout(debounceTimer);
-  debounceTimer = null;
+  cancelScheduledValidation();
   isValidating.value = false;
 
   checkoutID.value = null;
@@ -788,15 +798,11 @@ const {
   reset: resetBookingDiscountWaiver,
 } = useBookingDiscountWaiver();
 
-const hasResolvedFreeCheckout = computed(() => {
-  const total = Number(summary.value?.total ?? 0);
-  return (
-    summary.value?.items?.length > 0 &&
+const hasResolvedFreeCheckout = computed(
+  () =>
     Object.keys(validationErrors.value).length === 0 &&
-    !isValidating.value &&
-    total <= 0.005
-  );
-});
+    isFreeCheckout(summary.value, { validating: isPriceCheckOpen.value }),
+);
 
 // Refunds only matter where the booking costs something.
 const cancellationRefundTiers = computed(() =>
@@ -1951,11 +1957,6 @@ async function validateGroupBookingAttempts() {
   }
 }
 
-function scheduleValidation() {
-  clearTimeout(debounceTimer);
-  debounceTimer = setTimeout(validateAll, 200);
-}
-
 watch(
   [
     selectedTimePeriod,
@@ -2315,13 +2316,13 @@ const hasConfirmableSummary = computed(() => {
     return (
       hasValidGroupBookingSelection.value &&
       !hasValidationErrors.value &&
-      !isValidating.value
+      !isPriceCheckOpen.value
     );
   }
   return (
     summary.value?.items?.length > 0 &&
     !hasValidationErrors.value &&
-    !isValidating.value
+    !isPriceCheckOpen.value
   );
 });
 
@@ -3285,7 +3286,7 @@ function onReviewEdit(section) {
               :booking-discount-percent="maxBookingDiscountPercent"
               :tenant-id="tenantID"
               :custom-field-rows="reviewCustomFieldRows"
-              :is-validating="isValidating"
+              :is-validating="isPriceCheckOpen"
               :show-period-summary="requiresTimeSelection"
               :selection-section-title="
                 requiresTimeSelection
