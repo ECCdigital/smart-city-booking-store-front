@@ -7,6 +7,10 @@ Every release `v<major>.<minor>.<patch>` is tagged on its branch `version/<major
 
 ## [Unreleased]
 
+## [1.5.0] — rc.0, 2026-12-11
+
+Needs backend 4.6.0 and Admin UI 4.6.0, rolled out together; see the backend's upgrade notes `docs/migrations/v4.6-upgrade.md`.
+
 ### Added
 
 - Proofs on „Buchungsstatus“ ([ECCdigital/tickets#1535](https://github.com/ECCdigital/tickets/issues/1535)): while a booking of the page waits for approval, a hint under the thank-you banner names the upload fields „Vor Freigabe der Buchung“ (required first, optional ones marked; „benötigt“ only where one is required). Where the booking is the signed-in person's own, the fields are those its upload state still wants, add-ons included, none once handed in or while the provider has customer uploads off, and „Jetzt einreichen“ opens „Nachweise einreichen“ at the booking. Otherwise (guests, someone else's booking) the hint names the fields of the page's bookable and points to the link in the mail. A booking the backend did not find counts as not waiting. Shown once per page, also for series and groups
