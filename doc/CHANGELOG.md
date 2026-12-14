@@ -7,11 +7,7 @@ Every release `v<major>.<minor>.<patch>` is tagged on its branch `version/<major
 
 ## [Unreleased]
 
-### Fixed
-
-- Withdrawal form: „Widerruf absenden“ sends again after opening the link from the booking mail ([ECCdigital/tickets#1674](https://github.com/ECCdigital/tickets/issues/1674)). After a full page load the button pointed to a form id that no longer existed, so nothing happened. The ids now come from the booking, and the focus on the first field to fix works there too
-
-## [1.5.0] — rc.0, 2026-12-11
+## [1.5.0] — rc.1, 2026-12-14
 
 Needs backend 4.6.0 and Admin UI 4.6.0, rolled out together; see the backend's upgrade notes `docs/migrations/v4.6-upgrade.md`.
 
@@ -68,6 +64,7 @@ Needs backend 4.6.0 and Admin UI 4.6.0, rolled out together; see the backend's u
 
 ### Fixed
 
+- Withdrawal form: „Widerruf absenden“ sends again after opening the link from the booking mail ([ECCdigital/tickets#1674](https://github.com/ECCdigital/tickets/issues/1674)). After a full page load the button pointed to a form id that no longer existed, so nothing happened. The ids now come from the booking, and the focus on the first field to fix works there too
 - Booking details: a booking by invoice that the administration marked as paid without a payment method shows „Rechnung“ as „Zahlungsmethode“, not „Nicht angegeben“ ([ECCdigital/tickets#1608](https://github.com/ECCdigital/tickets/issues/1608))
 - Checkout „Prüfen“: the button reads „Verbindlich buchen“ only when the total is 0 € for certain, with no price check open or scheduled and no refused item; otherwise it reads „Zahlungspflichtig buchen“ ([ECCdigital/tickets#1617](https://github.com/ECCdigital/tickets/issues/1617))
 - Text on a theme colour takes black or white, whichever has the higher WCAG contrast ([ECCdigital/tickets#1618](https://github.com/ECCdigital/tickets/issues/1618)). Instances without colours of their own change their look: on the default colours, buttons, tabs and the header turn black. The theme render revision goes to 3, so browsers fetch the new stylesheet
