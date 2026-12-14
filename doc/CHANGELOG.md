@@ -7,7 +7,7 @@ Every release `v<major>.<minor>.<patch>` is tagged on its branch `version/<major
 
 ## [Unreleased]
 
-## [1.5.0] — rc.1, 2026-12-14
+## [1.5.0] — 2026-12-14
 
 Needs backend 4.6.0 and Admin UI 4.6.0, rolled out together; see the backend's upgrade notes `docs/migrations/v4.6-upgrade.md`.
 
