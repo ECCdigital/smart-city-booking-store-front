@@ -413,16 +413,22 @@ const { formatDateRange, formatPrice } = useFormatting();
 const { requestWithdrawal } = useBookings();
 const authStore = useAuthStore();
 const isLoggedIn = computed(() => authStore.isLoggedIn);
-/** The submit button sits in the side card, outside the form it sends. */
-const formId = useId();
+/**
+ * The submit button sits in the side card, outside the form it sends. The id
+ * comes from the booking, not from `useId()`: that may differ between server
+ * and client, and hydration then updates the form's id but not the button's
+ * `form`, which leaves the button without a form.
+ */
+const formId = `withdrawal-form-${props.details.booking.id}`;
 const submitHintId = `${formId}-submit-hint`;
 
+/** The fields by id, for the focus on the first one to fix. */
 const ids = {
-  refundMethod: useId(),
-  accountHolder: useId(),
-  iban: useId(),
-  bic: useId(),
-  consent: useId(),
+  refundMethod: `${formId}-refund-method`,
+  accountHolder: `${formId}-account-holder`,
+  iban: `${formId}-iban`,
+  bic: `${formId}-bic`,
+  consent: `${formId}-consent`,
 };
 /**
  * Darker reds than the theme's for error text, so it keeps 4.5:1 against

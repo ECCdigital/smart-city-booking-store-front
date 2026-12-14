@@ -7,6 +7,10 @@ Every release `v<major>.<minor>.<patch>` is tagged on its branch `version/<major
 
 ## [Unreleased]
 
+### Fixed
+
+- Withdrawal form: „Widerruf absenden“ sends again after opening the link from the booking mail ([ECCdigital/tickets#1674](https://github.com/ECCdigital/tickets/issues/1674)). After a full page load the button pointed to a form id that no longer existed, so nothing happened. The ids now come from the booking, and the focus on the first field to fix works there too
+
 ## [1.5.0] — rc.0, 2026-12-11
 
 Needs backend 4.6.0 and Admin UI 4.6.0, rolled out together; see the backend's upgrade notes `docs/migrations/v4.6-upgrade.md`.
