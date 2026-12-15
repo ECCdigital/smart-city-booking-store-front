@@ -17,6 +17,7 @@ const PAID = {
   cancellationFeeEur: 30,
   suggestedRefundPercentage: 25,
   appliedRefundPercentage: 25,
+  hoursBeforeStart: 60,
   appliedTierHours: 48,
   timeBeforeStart: { days: 2, hours: 12 },
 };
@@ -124,6 +125,30 @@ describe("refundHintsOf", () => {
     expect(hintsOf({ ...PAID, appliedTierHours: 36 }, true).tier).toContain(
       "„bis 36 Stunden vor Beginn“",
     );
+  });
+
+  it("says where the time is below the lowest deadline, or the booking has begun", () => {
+    const tierOf = (hoursBeforeStart, appliedTierHours, paid, locale) =>
+      hintsOf({ ...PAID, hoursBeforeStart, appliedTierHours }, paid, locale)
+        .tier;
+
+    expect(tierOf(5, 48, true)).toContain("„unter 2 Tagen vor Beginn“");
+    expect(tierOf(5, 24, true)).toContain("„unter 1 Tag vor Beginn“");
+    expect(tierOf(5, 36, false)).toBe(
+      "Es gilt die Erstattungsstufe „unter 36 Stunden vor Beginn“.",
+    );
+    expect(tierOf(-3, 48, true)).toContain("„unter 2 Tagen vor Beginn“");
+    expect(tierOf(-3, 0, true)).toContain("„nach Beginn“");
+    expect(tierOf(48, 48, true)).toContain("„bis 2 Tage vor Beginn“");
+    expect(tierOf(0, 0, true)).toContain("„bis zum Beginn“");
+
+    expect(tierOf(5, 48, true, "en")).toContain(
+      "“less than 2 days before the start”",
+    );
+    expect(tierOf(0, 1, true, "en")).toContain(
+      "“less than 1 hour before the start”",
+    );
+    expect(tierOf(-3, 0, true, "en")).toContain("“after the start”");
   });
 
   it("names the share alone where no tier applies", () => {

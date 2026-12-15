@@ -9,7 +9,7 @@ import {
  * paid booking what comes back, for an unpaid one the fee that stays to pay.
  * The dialog of the account and the cancellation page say it alike.
  *
- * @typedef {{ originalAmountEur: number, refundAmountEur: number, cancellationFeeEur: number, appliedRefundPercentage?: number | null, suggestedRefundPercentage?: number | null, appliedTierHours?: number | null, timeBeforeStart?: { days: number, hours: number } | null }} RefundPreview
+ * @typedef {{ originalAmountEur: number, refundAmountEur: number, cancellationFeeEur: number, appliedRefundPercentage?: number | null, suggestedRefundPercentage?: number | null, hoursBeforeStart?: number | null, appliedTierHours?: number | null, timeBeforeStart?: { days: number, hours: number } | null }} RefundPreview
  */
 
 /**
@@ -61,16 +61,21 @@ export function refundFiguresOf(preview, { paid }) {
 
 /**
  * The tier the refund applied as it is named everywhere, such as „bis 36
- * Stunden vor Beginn“ or „bis 2 Tage vor Beginn“; `null` without a scale,
- * where no tier applies.
+ * Stunden vor Beginn“ or „bis 2 Tage vor Beginn“; below the lowest deadline,
+ * where that tier still applies, „unter 2 Tagen vor Beginn“ or „nach Beginn“,
+ * as the backend words it in mail and receipt. `null` without a scale, where
+ * no tier applies.
  */
-function appliedTierOf(hours, t) {
-  if (!Number.isFinite(hours)) return null;
-  if (hours === 0) return t("booking.cancellation.tierAtStart");
-  const { amount, unit } = tierDeadline(hours);
-  return unit === "days"
-    ? t("booking.cancellation.tierDays", { n: amount }, amount)
-    : t("booking.cancellation.tierHours", { n: amount }, amount);
+function appliedTierOf({ appliedTierHours, hoursBeforeStart }, t) {
+  if (!Number.isFinite(appliedTierHours)) return null;
+  const below =
+    Number.isFinite(hoursBeforeStart) && hoursBeforeStart < appliedTierHours;
+  if (appliedTierHours === 0) {
+    return t(`booking.cancellation.${below ? "tierAfterStart" : "tierAtStart"}`);
+  }
+  const { amount, unit } = tierDeadline(appliedTierHours);
+  const key = `tier${below ? "Below" : ""}${unit === "days" ? "Days" : "Hours"}`;
+  return t(`booking.cancellation.${key}`, { n: amount }, amount);
 }
 
 /** The sentences for several dates: the amounts, as the share may differ. */
@@ -117,7 +122,7 @@ export function refundHintsOf(preview, options, texts) {
     return { tier: "", unpaid: "" };
   }
   const percent = refundPercentOf(preview);
-  const tier = appliedTierOf(preview.appliedTierHours, t);
+  const tier = appliedTierOf(preview, t);
 
   if (paid) {
     const key = tier ? "tierHint" : "refundHint";
