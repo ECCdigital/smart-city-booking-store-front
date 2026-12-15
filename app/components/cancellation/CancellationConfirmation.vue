@@ -42,7 +42,11 @@
               :paid="refund.paid"
               :several="refund.several"
               :tenant-name="tenantName"
-              :note="$t('booking.cancellation.finalAmountReceipt')"
+              :note="
+                view.receiptExpected
+                  ? $t('booking.cancellation.finalAmountReceipt')
+                  : ''
+              "
             />
           </div>
         </div>

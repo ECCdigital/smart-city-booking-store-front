@@ -1159,7 +1159,7 @@
       "series": {
         "toCancel": "These dates will be cancelled ({count})",
         "all": "Dates of the cancellation request ({count})",
-        "leftOut": "Not included ({count})",
+        "leftOut": "These dates will not be cancelled ({count})",
         "cancelled": "Cancelled ({count})",
         "notCancelled": "Not cancelled ({count})",
         "reason": {
@@ -1181,8 +1181,8 @@
         "changedTitle": "The dates have changed in the meantime",
         "changedText": "The cancellation was not carried out. The details have been loaded again. Please check them and confirm again.",
         "failedTitle": "The dates could not be cancelled.",
-        "doneText": "The dates are cancelled. A confirmation is on its way to the booking's email address.",
-        "doneTextPriced": "The dates are cancelled. The confirmation with the cancellation receipt is on its way to the booking's email address. The receipt also states the final amount."
+        "doneText": "{count} date is cancelled. A confirmation is on its way to the booking's email address. | {count} dates are cancelled. A confirmation is on its way to the booking's email address.",
+        "doneTextPriced": "{count} date is cancelled. The confirmation with the cancellation receipt is on its way to the booking's email address. The receipt also states the final amount. | {count} dates are cancelled. The confirmation with the cancellation receipt is on its way to the booking's email address. The receipt also states the final amount."
       }
     },
     "withdrawal": {

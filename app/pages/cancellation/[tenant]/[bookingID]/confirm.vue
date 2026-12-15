@@ -37,7 +37,7 @@
       :title="$t('booking.cancellationConfirmation.doneTitle')"
       :booking-id="several ? '' : bookingID"
     >
-      <p>{{ $t(doneTextKey) }}</p>
+      <p>{{ doneText }}</p>
       <template v-if="several" #dates>
         <CancellationDateList
           v-for="group in outcomeGroups"
@@ -288,13 +288,17 @@ const tenantLabel = computed(
   () =>
     view.value?.tenantName || t("booking.cancellationRequest.tenantFallback"),
 );
-const doneTextKey = computed(() => {
-  const key = several.value
-    ? "booking.cancellationConfirmation.series"
-    : "booking.cancellationConfirmation";
-  return atClick.value.receiptExpected
-    ? `${key}.doneTextPriced`
-    : `${key}.doneText`;
+const doneText = computed(() => {
+  const name = atClick.value.receiptExpected ? "doneTextPriced" : "doneText";
+  if (!several.value) {
+    return t(`booking.cancellationConfirmation.${name}`);
+  }
+  const count = outcome.value.cancelled.length;
+  return t(
+    `booking.cancellationConfirmation.series.${name}`,
+    { count },
+    count,
+  );
 });
 const partialText = computed(() => {
   const text = t("booking.cancellationConfirmation.series.partialText", {

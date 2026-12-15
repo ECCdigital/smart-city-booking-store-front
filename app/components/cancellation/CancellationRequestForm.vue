@@ -38,11 +38,10 @@
           </span>
         </template>
 
-        <CancellationExpectedRefund
-          v-if="!view.series?.offered"
-          :choice="choice"
-          :tenant-name="tenant"
-        />
+        <!-- With a choice it stands below that. -->
+        <template v-if="!view.series?.offered" #default>
+          <CancellationExpectedRefund :choice="choice" :tenant-name="tenant" />
+        </template>
       </CancellationBookingCard>
 
       <CancellationScopeSection

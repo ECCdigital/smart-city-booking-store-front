@@ -1479,7 +1479,7 @@
       "series": {
         "toCancel": "Diese Termine werden storniert ({count})",
         "all": "Termine der Stornoanfrage ({count})",
-        "leftOut": "Nicht dabei ({count})",
+        "leftOut": "Diese Termine werden nicht storniert ({count})",
         "cancelled": "Storniert ({count})",
         "notCancelled": "Nicht storniert ({count})",
         "reason": {
@@ -1501,8 +1501,8 @@
         "changedTitle": "Die Termine haben sich inzwischen geändert",
         "changedText": "Die Stornierung wurde nicht ausgeführt. Die Angaben sind neu geladen. Bitte prüfen Sie sie und bestätigen Sie noch einmal.",
         "failedTitle": "Die Termine konnten nicht storniert werden.",
-        "doneText": "Die Termine sind storniert. Eine Bestätigung ist an die E-Mail-Adresse der Buchung unterwegs.",
-        "doneTextPriced": "Die Termine sind storniert. Die Bestätigung mit dem Stornobeleg ist an die E-Mail-Adresse der Buchung unterwegs. Im Stornobeleg steht auch der endgültige Betrag."
+        "doneText": "{count} Termin ist storniert. Eine Bestätigung ist an die E-Mail-Adresse der Buchung unterwegs. | {count} Termine sind storniert. Eine Bestätigung ist an die E-Mail-Adresse der Buchung unterwegs.",
+        "doneTextPriced": "{count} Termin ist storniert. Die Bestätigung mit dem Stornobeleg ist an die E-Mail-Adresse der Buchung unterwegs. Im Stornobeleg steht auch der endgültige Betrag. | {count} Termine sind storniert. Die Bestätigung mit dem Stornobeleg ist an die E-Mail-Adresse der Buchung unterwegs. Im Stornobeleg steht auch der endgültige Betrag."
       }
     },
     "withdrawal": {
