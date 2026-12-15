@@ -53,7 +53,11 @@ import {
   isLoginRefusal,
   isLoginRequiredPermissionError,
 } from "~/utils/checkoutLogin.js";
-import { resolveCheckoutCart } from "~/utils/checkoutCart";
+import {
+  amountsAfterRemoval,
+  cartLine,
+  resolveCheckoutCart,
+} from "~/utils/checkoutCart";
 import {
   BOOKING_STATUS,
   resolveBookingStatus,
@@ -603,12 +607,13 @@ watch(
 
 watch(maxAmounts, () => applyClampedAmounts(chosenAmounts.value));
 
-// An add-on taken out starts at 1 again, also where another brings it along.
 watch(selectedAdditionalBookables, (ids, before) => {
   const removed = before.filter((id) => !ids.includes(id));
   if (removed.length === 0) return;
-  chosenAmounts.value = Object.fromEntries(
-    Object.entries(chosenAmounts.value).filter(([id]) => !removed.includes(id)),
+  chosenAmounts.value = amountsAfterRemoval(
+    chosenAmounts.value,
+    removed,
+    cart.value,
   );
 });
 
@@ -1680,11 +1685,12 @@ async function validateGroupBookingAttempts() {
   }
 
   try {
-    const targets = cart.value.map(({ id }) => {
+    const targets = cart.value.map(({ id, amount }) => {
       const isLead = id === bookableID;
       return {
         id,
         isLead,
+        amount,
         title:
           bookableOf(id)?.title ||
           t(
@@ -1873,17 +1879,10 @@ async function validateGroupBookingAttempts() {
     const totalNet = total - taxAmount;
 
     if (errors.length === 0) {
-      const addonTitles = targets
-        .filter((target) => !target.isLead)
-        .map((target) => target.title);
-      const seriesTitle =
-        addonTitles.length > 0
-          ? `${leadTarget.title} + ${addonTitles.join(", ")}`
-          : leadTarget.title;
       items.push({
         id: bookableID,
         label: t("groupBooking.summary.line", {
-          title: seriesTitle,
+          title: cartLine(targets),
           count: attemptCount,
         }),
         amountEur: totalNet,

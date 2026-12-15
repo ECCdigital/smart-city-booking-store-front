@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveCheckoutCart } from "~/utils/checkoutCart";
+import {
+  amountsAfterRemoval,
+  cartLine,
+  resolveCheckoutCart,
+} from "~/utils/checkoutCart";
 
 // The worked examples of ECCdigital/tickets#250; the backend books a cart by
 // the same rule (`resolveCheckoutItems`).
@@ -310,5 +314,51 @@ describe("the positions of a cart", () => {
         ["old", 1],
       ]).map(({ id }) => id),
     ).toEqual(["room"]);
+  });
+});
+
+describe("the amounts chosen", () => {
+  it("start anew for an add-on taken out and what only came along", () => {
+    const offers = {
+      room: { checkoutBookableIds: [optional("drinks"), optional("video")] },
+      drinks: { checkoutBookableIds: [free("glasses")] },
+      glasses: {},
+      video: {},
+    };
+    const amounts = { room: 2, drinks: 3, glasses: 4, video: 5 };
+    const cart = cartOf(offers, [["room"], ["video"]], amounts);
+
+    expect(amountsAfterRemoval(amounts, ["drinks"], cart)).toEqual({
+      room: 2,
+      video: 5,
+    });
+  });
+
+  it("start anew for an add-on that another brings along", () => {
+    const offers = {
+      room: { checkoutBookableIds: [free("chair")] },
+      chair: {},
+    };
+    const amounts = { room: 2, chair: 4 };
+
+    expect(
+      amountsAfterRemoval(amounts, ["chair"], cartOf(offers, [["room", 2]])),
+    ).toEqual({ room: 2 });
+  });
+});
+
+describe("the one line of a series", () => {
+  it("names the amount of every position booked more than once", () => {
+    expect(
+      cartLine([
+        { title: "Raum", amount: 10 },
+        { title: "Getränke", amount: 10 },
+        { title: "Video", amount: 1 },
+      ]),
+    ).toBe("10 × Raum + 10 × Getränke, Video");
+  });
+
+  it("is the title alone for one position booked once", () => {
+    expect(cartLine([{ title: "Raum", amount: 1 }])).toBe("Raum");
   });
 });

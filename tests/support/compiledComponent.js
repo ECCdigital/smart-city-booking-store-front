@@ -17,12 +17,12 @@ export function compiledComponent(path, { modules, autoImports }) {
   });
   const code = content
     .replace(
-      /^import\s+\{([^}]*)\}\s+from\s+"([^"]+)";?$/gm,
+      /^import\s+\{([^}]*)\}\s+from\s+["']([^"']+)["'];?$/gm,
       (_, names, from) =>
         `const {${names.replace(/\s+as\s+/g, ": ")}} = modules[${JSON.stringify(from)}];`,
     )
     .replace(
-      /^import\s+(\w+)\s+from\s+"([^"]+)";?$/gm,
+      /^import\s+(\w+)\s+from\s+["']([^"']+)["'];?$/gm,
       (_, name, from) =>
         `const ${name} = modules[${JSON.stringify(from)}].default;`,
     )

@@ -138,3 +138,30 @@ export function resolveCheckoutCart(
     };
   });
 }
+
+/**
+ * The chosen `amounts` once `removedIds` are taken out, with `cart` as it is
+ * then: an add-on taken out starts at 1 again, also where another brings it
+ * along, and so does one that only came along with it.
+ */
+export function amountsAfterRemoval(
+  amounts: Record<string, number>,
+  removedIds: string[],
+  cart: CheckoutPosition[],
+): Record<string, number> {
+  return Object.fromEntries(
+    cart
+      .filter(({ id }) => id in amounts && !removedIds.includes(id))
+      .map(({ id }) => [id, amounts[id]!]),
+  );
+}
+
+/** The positions of a date in one line, the lead first. */
+export function cartLine(
+  positions: { title: string; amount: number }[],
+): string {
+  const [lead, ...addons] = positions.map(({ title, amount }) =>
+    amount > 1 ? `${amount} × ${title}` : title,
+  );
+  return addons.length > 0 ? `${lead} + ${addons.join(", ")}` : (lead ?? "");
+}
