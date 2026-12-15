@@ -1,4 +1,5 @@
 import { storefrontUrl } from "~~/shared/utils/storefrontUrl";
+import { clientIpHeaders } from "~~/server/utils/rateLimit";
 import { apiFetch } from "~~/server/api/utils/serverFetch.ts";
 
 export default defineEventHandler(async (event) => {
@@ -18,6 +19,7 @@ export default defineEventHandler(async (event) => {
   try {
     const response = await apiFetch("/auth/forgot-password", {
       method: "POST",
+      headers: clientIpHeaders(event),
       body: {
         id: sanitizedEmail,
         resetUrl: resetUrl || storefrontUrl(USER_BASE_URL, "/password/reset"),

@@ -1,4 +1,4 @@
-import { throwIfRateLimited } from "~~/server/utils/rateLimit";
+import { clientIpHeaders, throwIfRateLimited } from "~~/server/utils/rateLimit";
 import { apiFetch } from "~~/server/api/utils/serverFetch.ts";
 
 export default defineEventHandler(async (event) => {
@@ -9,6 +9,7 @@ export default defineEventHandler(async (event) => {
 
     const response = await apiFetch("/auth/signin", {
       method: "POST",
+      headers: clientIpHeaders(event),
       body: { id, password },
     });
 
