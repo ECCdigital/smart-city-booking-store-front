@@ -1,107 +1,75 @@
 <template>
-  <!-- Laid out like the withdrawal form (`pages/withdrawal/…`). -->
-  <main
-    id="main-content"
-    class="min-h-screen bg-white dark:bg-gray-950"
-    :aria-busy="pending ? 'true' : 'false'"
+  <CancellationPage
+    :title="$t('booking.cancellation.title')"
+    :intro="
+      state === STATE.FORM ? $t('booking.cancellationRequest.intro') : ''
+    "
+    :loading="state === STATE.LOADING"
+    :loading-text="$t('booking.cancellationRequest.loading')"
+    :busy="pending"
   >
-    <div class="container py-8 lg:py-10">
-      <header class="max-w-3xl">
-        <h1
-          class="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white"
-        >
-          {{ $t("booking.cancellation.title") }}
-        </h1>
-        <p
-          v-if="state === STATE.FORM"
-          class="mt-3 text-sm leading-6 text-gray-600 dark:text-gray-300"
-        >
-          {{ $t("booking.cancellationRequest.intro") }}
-        </p>
-      </header>
+    <CancellationInvalidLink
+      v-if="state === STATE.INVALID_LINK"
+      ref="result"
+      :tenant-id="tenantID"
+      :booking-id="bookingID"
+    />
 
-      <div class="mt-6 md:mt-8 border-t border-gray-100 dark:border-gray-800" />
+    <CancellationNotice
+      v-else-if="state === STATE.LOAD_FAILED"
+      ref="result"
+      :title="$t('booking.cancellationRequest.loadFailedTitle')"
+      :text="$t('booking.cancellationRequest.loadFailedText')"
+    >
+      <UButton
+        color="primary"
+        variant="soft"
+        icon="i-lucide-refresh-cw"
+        :loading="pending"
+        @click="reload"
+      >
+        {{ $t("booking.cancellationRequest.retry") }}
+      </UButton>
+    </CancellationNotice>
 
-      <div class="mt-6 md:mt-8">
-        <!-- Loading: announced once. -->
-        <div
-          v-if="state === STATE.LOADING"
-          role="status"
-          class="flex min-h-[18rem] flex-col items-center justify-center rounded-2xl bg-gray-50 p-6 text-center dark:bg-gray-900/60"
-        >
-          <UIcon
-            name="i-lucide-loader-2"
-            class="h-10 w-10 animate-spin text-primary-500"
-          />
-          <p class="mt-4 text-sm text-gray-600 dark:text-gray-300">
-            {{ $t("booking.cancellationRequest.loading") }}
-          </p>
-        </div>
-
-        <CancellationInvalidLink
-          v-else-if="state === STATE.INVALID_LINK"
-          ref="result"
-          :tenant-id="tenantID"
-          :booking-id="bookingID"
-        />
-
-        <CancellationNotice
-          v-else-if="state === STATE.LOAD_FAILED"
-          ref="result"
-          :title="$t('booking.cancellationRequest.loadFailedTitle')"
-          :text="$t('booking.cancellationRequest.loadFailedText')"
-        >
-          <UButton
-            color="primary"
-            variant="soft"
-            icon="i-lucide-refresh-cw"
-            :loading="pending"
-            @click="reload"
-          >
-            {{ $t("booking.cancellationRequest.retry") }}
-          </UButton>
-        </CancellationNotice>
-
-        <div v-else-if="state === STATE.BLOCKED" class="flex flex-col gap-6">
-          <CancellationNotice
-            ref="result"
-            tone="warning"
-            :title="$t(blockedTexts.titleKey)"
-            :text="$t(blockedTexts.textKey, { tenant: tenantLabel })"
-            :hint="blockedHint"
-          />
-          <CancellationBookingCard
-            v-if="view"
-            class="max-w-3xl"
-            :booking="view.booking"
-            :tenant-name="view.tenantName"
-          />
-        </div>
-
-        <CancellationOutcome
-          v-else-if="state === STATE.SENT"
-          ref="result"
-          :badge="$t('booking.cancellationRequest.sentBadge')"
-          :title="$t('booking.cancellationRequest.sentTitle')"
-          :booking-id="bookingID"
-        >
-          <p>{{ $t("booking.cancellationRequest.sentText") }}</p>
-          <p v-if="view?.openRequest">
-            {{ $t("booking.cancellationRequest.sentReplaced") }}
-          </p>
-        </CancellationOutcome>
-
-        <CancellationRequestForm
-          v-else
-          :view="view"
-          :token="token"
-          :tenant-id="tenantID"
-          @sent="onSent"
-          @failed="onFailed"
-        />
-      </div>
+    <div v-else-if="state === STATE.BLOCKED" class="flex flex-col gap-6">
+      <CancellationNotice
+        ref="result"
+        tone="warning"
+        :title="$t(blockedTexts.titleKey)"
+        :text="$t(blockedTexts.textKey, { tenant: tenantLabel })"
+        :hint="blockedHint"
+      />
+      <CancellationBookingCard
+        v-if="view"
+        class="max-w-3xl"
+        :booking="view.booking"
+        :tenant-name="view.tenantName"
+      />
     </div>
-  </main>
+
+    <CancellationOutcome
+      v-else-if="state === STATE.SENT"
+      ref="result"
+      :badge="$t('booking.cancellationRequest.sentBadge')"
+      :title="$t('booking.cancellationRequest.sentTitle')"
+      :booking-id="bookingID"
+    >
+      <p>{{ $t("booking.cancellationRequest.sentText") }}</p>
+      <p v-if="view?.openRequest">
+        {{ $t("booking.cancellationRequest.sentReplaced") }}
+      </p>
+    </CancellationOutcome>
+
+    <CancellationRequestForm
+      v-else
+      :view="view"
+      :token="token"
+      :tenant-id="tenantID"
+      @sent="onSent"
+      @failed="onFailed"
+    />
+  </CancellationPage>
 </template>
 
 <script setup>
@@ -109,6 +77,7 @@ import CancellationBookingCard from "~/components/cancellation/CancellationBooki
 import CancellationInvalidLink from "~/components/cancellation/CancellationInvalidLink.vue";
 import CancellationNotice from "~/components/cancellation/CancellationNotice.vue";
 import CancellationOutcome from "~/components/cancellation/CancellationOutcome.vue";
+import CancellationPage from "~/components/cancellation/CancellationPage.vue";
 import CancellationRequestForm from "~/components/cancellation/CancellationRequestForm.vue";
 import { useBookings } from "~/composables/api/useBookings.js";
 import {
