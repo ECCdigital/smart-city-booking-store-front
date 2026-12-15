@@ -1,4 +1,5 @@
 import type { UpstreamError } from "~~/server/utils/upstreamError";
+import { clientIpHeaders, throwIfRateLimited } from "~~/server/utils/rateLimit";
 import { storefrontUrl } from "~~/shared/utils/storefrontUrl";
 import { apiFetch } from "~~/server/api/utils/serverFetch.ts";
 
@@ -30,6 +31,7 @@ export default defineEventHandler(async (event) => {
     try {
         const response = await apiFetch<{ status?: string }>("/auth/card/signup", {
             method: "POST",
+            headers: clientIpHeaders(event),
             body: {
                 appId,
                 publicId,
@@ -49,6 +51,7 @@ export default defineEventHandler(async (event) => {
             data: response,
         };
     } catch (err) {
+        throwIfRateLimited(event, err);
         const error = err as UpstreamError;
         throw createError({
             statusCode: error.status || 500,
