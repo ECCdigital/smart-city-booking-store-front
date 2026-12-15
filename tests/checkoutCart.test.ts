@@ -58,8 +58,16 @@ describe("a freely set mandatory add-on", () => {
 
   it("keeps the amount chosen", () => {
     for (const chosen of [
-      [["room", 1], ["drinks", 10], ["video", 1]],
-      [["room", 1], ["video", 1], ["drinks", 10]],
+      [
+        ["room", 1],
+        ["drinks", 10],
+        ["video", 1],
+      ],
+      [
+        ["room", 1],
+        ["video", 1],
+        ["drinks", 10],
+      ],
     ] as [string, number][][]) {
       expect(amountsOf(cartOf(offers, chosen))).toEqual({
         room: 1,
@@ -227,6 +235,20 @@ describe("a synchronous mandatory add-on", () => {
       amountsOf(cartOf(offers, [["room", 2], ["drinks"], ["video", 5]])),
     ).toEqual({ room: 5, drinks: 5, video: 5 });
   });
+
+  it("holds up the amount of the one it keeps choosable", () => {
+    const cart = cartOf(
+      {
+        room: { checkoutBookableIds: [synchronous("drinks")] },
+        drinks: { checkoutBookableIds: [synchronous("room")] },
+        video: { checkoutBookableIds: [synchronous("room")] },
+      },
+      [["room", 2], ["drinks"], ["video", 5]],
+    );
+
+    expect(positionOf(cart, "room")?.minAmount).toBe(5);
+    expect(positionOf(cart, "video")?.minAmount).toBe(1);
+  });
 });
 
 describe("the positions of a cart", () => {
@@ -260,6 +282,25 @@ describe("the positions of a cart", () => {
       cleaning: 1,
       glasses: 4,
     });
+  });
+
+  it("can lose a chosen add-on that only its own add-ons require", () => {
+    const offers = {
+      room: { checkoutBookableIds: [optional("drinks"), optional("video")] },
+      drinks: { checkoutBookableIds: [free("glasses")] },
+      glasses: { checkoutBookableIds: [free("drinks")] },
+      video: { checkoutBookableIds: [free("drinks")] },
+    };
+    const requiredIn = (chosen: [string, number?][]) =>
+      cartOf(offers, chosen)
+        .filter(({ isRequired }) => isRequired)
+        .map(({ id }) => id);
+
+    expect(requiredIn([["room"], ["drinks"]])).toEqual(["glasses"]);
+    expect(requiredIn([["room"], ["drinks"], ["video"]])).toEqual([
+      "drinks",
+      "glasses",
+    ]);
   });
 
   it("leave out an offer that is not loaded", () => {

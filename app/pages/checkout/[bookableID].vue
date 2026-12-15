@@ -422,6 +422,10 @@ const amounts = computed(() =>
   Object.fromEntries(cart.value.map(({ id, amount }) => [id, amount])),
 );
 
+const minAmounts = computed(() =>
+  Object.fromEntries(cart.value.map(({ id, minAmount }) => [id, minAmount])),
+);
+
 const requiredIds = computed(() =>
   cart.value.filter((position) => position.isRequired).map(({ id }) => id),
 );
@@ -2872,6 +2876,7 @@ function onReviewEdit(section) {
             :max-amounts-per-booking="maxAmountsPerBooking"
             :lead-bookable-id="bookableID"
             :mandatory-ids="requiredIds"
+            :min-amounts="minAmounts"
             :followed-titles="followedTitles"
             :cancellation-refund-tiers="cancellationRefundTiers"
             @update:amount="handleAmountUpdate"

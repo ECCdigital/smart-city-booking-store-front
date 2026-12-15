@@ -48,6 +48,11 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  /** The least quantity by id, where another position holds it up. */
+  minAmounts: {
+    type: Object,
+    default: () => ({}),
+  },
   /**
    * By the id of a position whose amount follows others the titles of those;
    * its amount is shown, not chosen.
@@ -108,9 +113,15 @@ const formattedTimePeriod = computed(() => {
   return `${formatDate(start)}, ${formatTime(start)} – ${formatDate(end)}, ${formatTime(end)}`;
 });
 
+/** The least quantity of a position that stays in. */
+function lowestAmount(id) {
+  return props.minAmounts[id] ?? 1;
+}
+
+/** 0 takes a position out. */
 function minAmount(id) {
-  if (id === props.leadBookableId) return 1;
-  if (props.mandatoryIds.includes(id)) return 1;
+  if (id === props.leadBookableId) return lowestAmount(id);
+  if (props.mandatoryIds.includes(id)) return lowestAmount(id);
   return 0;
 }
 
@@ -126,6 +137,7 @@ function clampAmount(id, amount) {
   const min = minAmount(id);
   let next = Number(amount);
   if (!Number.isFinite(next)) next = min;
+  if (next > min) next = Math.max(next, lowestAmount(id));
   next = Math.max(next, min);
   const max = maxAmount(id);
   if (max != null) next = Math.min(next, max);
@@ -169,7 +181,8 @@ function decrement(id) {
   const min = minAmount(id);
   const current = currentAmount(id);
   if (current > min) {
-    emit("update:amount", { id, amount: clampAmount(id, current - 1) });
+    const next = current > lowestAmount(id) ? current - 1 : min;
+    emit("update:amount", { id, amount: clampAmount(id, next) });
   }
 }
 

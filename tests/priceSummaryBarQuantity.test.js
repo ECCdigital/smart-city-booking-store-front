@@ -99,4 +99,30 @@ describe("quantity of a mandatory add-on in the summary", () => {
     expect(updates).toEqual([{ id: "room", amount: 2 }]);
     expect(root.textContent).not.toContain("richtet sich nach");
   });
+
+  it("stops where another position holds the quantity up", () => {
+    const { root, updates } = mountSummary({
+      amounts: { drinks: 3, room: 3 },
+      minAmounts: { drinks: 1, room: 3 },
+    });
+
+    const button = (label) => root.querySelector(`[aria-label="${label}"]`);
+    expect(button("Anzahl verringern: Raum").disabled).toBe(true);
+    const input = root.querySelector('input[aria-label="Anzahl für Raum"]');
+    input.value = "2";
+    input.dispatchEvent(new Event("change"));
+    expect(input.value).toBe("3");
+    expect(updates).toEqual([{ id: "room", amount: 3 }]);
+  });
+
+  it("takes out a chosen add-on at its lowest quantity", () => {
+    const { root, updates } = mountSummary({
+      amounts: { drinks: 3, room: 3 },
+      minAmounts: { drinks: 1, room: 3 },
+      mandatoryIds: [],
+    });
+
+    root.querySelector('[aria-label="Anzahl verringern: Raum"]').click();
+    expect(updates).toEqual([{ id: "room", amount: 0 }]);
+  });
 });

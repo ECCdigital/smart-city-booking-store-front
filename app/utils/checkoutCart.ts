@@ -21,7 +21,9 @@ export interface CheckoutPosition {
   id: string;
   /** The amount the backend books. */
   amount: number;
-  /** A position of the cart requires it, so it cannot be taken out. */
+  /** The least it can be lowered to: another position may hold it up. */
+  minAmount: number;
+  /** Another chosen position requires it, so it cannot be taken out. */
   isRequired: boolean;
   /** The positions whose amount it has; empty where its amount is chosen. */
   follows: string[];
@@ -64,7 +66,6 @@ export function resolveCheckoutCart(
 ): CheckoutPosition[] {
   // A Set keeps the ids added while it is walked: the add-ons of add-ons.
   const ids = new Set(chosenIds.filter((id) => bookableOf(id)));
-  const requiredIds = new Set<string>();
   const leaders = new Map<string, string[]>();
   for (const id of ids) {
     for (const { bookableId, freeAmount } of mandatoryAddonsOf(
@@ -72,7 +73,6 @@ export function resolveCheckoutCart(
     )) {
       if (bookableId === id || !bookableOf(bookableId)) continue;
       ids.add(bookableId);
-      requiredIds.add(bookableId);
       if (freeAmount !== true) {
         leaders.set(bookableId, [...(leaders.get(bookableId) ?? []), id]);
       }
@@ -103,19 +103,33 @@ export function resolveCheckoutCart(
     return own.size === 0 || mutual[0] === id;
   };
 
+  // Not where only its own add-ons do: those go with it.
+  const isRequired = (id: string) => {
+    const others = new Set(chosenIds.filter((other) => other !== id));
+    for (const other of others) {
+      for (const { bookableId } of mandatoryAddonsOf(bookableOf(other))) {
+        others.add(bookableId);
+      }
+    }
+    return others.has(id);
+  };
+  const chosenAmount = (id: string) => {
+    const amount = Number(amounts[id]);
+    return amount > 0 ? amount : 1;
+  };
+
   return order.map((id) => {
     const choosable = isChoosable(id);
     const sources = [id, ...allLeaders.get(id)!].filter(isChoosable);
-    const chosenAmounts = sources
-      .map((source) => Number(amounts[source]))
-      .map((amount) => (amount > 0 ? amount : 1));
+    const others = sources.filter((source) => source !== id);
     const bound = choosable
       ? order.filter((other) => other === id || allLeaders.get(other)!.has(id))
       : [id];
     return {
       id,
-      amount: Math.max(...chosenAmounts),
-      isRequired: requiredIds.has(id),
+      amount: Math.max(...sources.map(chosenAmount)),
+      minAmount: Math.max(1, ...others.map(chosenAmount)),
+      isRequired: isRequired(id),
       follows: choosable ? [] : (leaders.get(id) ?? []),
       max: strictest(bound.map((other) => resolveMaxAmount(bookableOf(other)))),
       maxPerBooking: strictest(
