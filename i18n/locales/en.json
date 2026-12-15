@@ -129,6 +129,7 @@
       "checkoutStatus": "Booking status",
       "accountBookings": "My bookings",
       "accountBookingDetail": "Booking details",
+      "cancellation": "Cancel booking",
       "withdrawal": "Withdraw from booking",
       "accountProofs": "Submit proofs",
       "accountKeys": "Keys",
@@ -1048,6 +1049,64 @@
       "label": "Recurring booking",
       "tooltip": "Part of a recurring booking with {count} bookings",
       "details": "Part of a series of {count} bookings in total"
+    },
+    "cancellationRequest": {
+      "intro": "Here you request the cancellation of your booking. It is only cancelled once you confirm the cancellation through the link in another email.",
+      "loading": "Loading booking …",
+      "bookingTitle": "Booking #{id}",
+      "number": "Booking number",
+      "offer": "Offer",
+      "period": "Period",
+      "tenant": "Provider",
+      "tenantFallback": "The provider",
+      "paid": "Paid",
+      "unpaid": "Not paid yet",
+      "free": "Free of charge",
+      "finalAmount": "The final amount is only calculated when the cancellation is confirmed.",
+      "previewMissing": "The amount cannot be calculated right now.",
+      "openTitle": "A cancellation request is already open",
+      "openText": "It is still waiting for your confirmation by email. If you send a new one, it replaces the open cancellation request. The link in the earlier email is then no longer valid.",
+      "detailsHeading": "Cancellation details",
+      "requiredNote": "Required fields are marked with *.",
+      "summary": "Your cancellation request",
+      "submit": "Send cancellation request",
+      "submitHint": "You will receive an email at the booking's email address. The booking is only cancelled once you confirm it there.",
+      "errorSummary": "Please check the marked fields.",
+      "failedTitle": "The cancellation request could not be sent.",
+      "failedText": "Please try again. Your entries are kept.",
+      "sentBadge": "Confirmation pending",
+      "sentTitle": "Please confirm the cancellation by email",
+      "sentText": "An email with the confirmation link is on its way to the booking's email address. Your booking is only cancelled once you confirm the cancellation through this link. Until then it stays valid.",
+      "sentReplaced": "Your earlier cancellation request has been replaced. The link in the earlier email is no longer valid.",
+      "toBookings": "To my bookings",
+      "login": "Sign in",
+      "invalidLinkTitle": "This link is not valid",
+      "invalidLinkText": "Please use the link in the latest email about your booking and make sure it is complete. With an account you can also cancel the booking under “My bookings”. Otherwise, please contact the provider.",
+      "loadFailedTitle": "The booking could not be loaded.",
+      "loadFailedText": "Please try again in a moment.",
+      "retry": "Try again",
+      "blocked": {
+        "cancelled": {
+          "title": "This booking is already cancelled",
+          "text": "There is nothing left to cancel. You do not need to do anything else."
+        },
+        "rejected": {
+          "title": "This booking request was rejected",
+          "text": "The booking did not come about. There is nothing to cancel."
+        },
+        "withdrawn": {
+          "title": "This booking was withdrawn",
+          "text": "Your withdrawal was accepted. There is nothing left to cancel."
+        },
+        "ended": {
+          "title": "This booking is over",
+          "text": "A booking can no longer be cancelled after its end. If you have questions, please contact the provider."
+        },
+        "unknown": {
+          "title": "Cancellation not possible",
+          "text": "This booking cannot be cancelled online. Please contact the provider."
+        }
+      }
     },
     "withdrawal": {
       "action": "Withdraw from booking",

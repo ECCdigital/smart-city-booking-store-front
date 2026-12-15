@@ -129,6 +129,7 @@
       "checkoutStatus": "Buchungsstatus",
       "accountBookings": "Meine Buchungen",
       "accountBookingDetail": "Buchungsdetails",
+      "cancellation": "Buchung stornieren",
       "withdrawal": "Buchung widerrufen",
       "accountProofs": "Nachweise einreichen",
       "accountKeys": "Schlüssel",
@@ -1368,6 +1369,64 @@
       "label": "Serienbuchung",
       "tooltip": "Teil einer Serienbuchung mit {count} Buchungen",
       "details": "Teil einer Serie mit insgesamt {count} Buchungen"
+    },
+    "cancellationRequest": {
+      "intro": "Hier stellen Sie eine Stornoanfrage für Ihre Buchung. Storniert wird erst, wenn Sie die Stornierung über den Link in einer weiteren E-Mail bestätigen.",
+      "loading": "Buchung wird geladen …",
+      "bookingTitle": "Buchung #{id}",
+      "number": "Buchungsnummer",
+      "offer": "Angebot",
+      "period": "Zeitraum",
+      "tenant": "Anbieter",
+      "tenantFallback": "Der Anbieter",
+      "paid": "Bezahlt",
+      "unpaid": "Noch nicht bezahlt",
+      "free": "Kostenfrei",
+      "finalAmount": "Der endgültige Betrag wird erst bei der Bestätigung der Stornierung berechnet.",
+      "previewMissing": "Der Betrag lässt sich gerade nicht berechnen.",
+      "openTitle": "Es ist schon eine Stornoanfrage offen",
+      "openText": "Sie wartet noch auf Ihre Bestätigung per E-Mail. Wenn Sie eine neue absenden, ersetzt diese die offene Stornoanfrage. Der Link aus der früheren E-Mail gilt dann nicht mehr.",
+      "detailsHeading": "Angaben zur Stornierung",
+      "requiredNote": "Pflichtangaben sind mit * gekennzeichnet.",
+      "summary": "Ihre Stornoanfrage",
+      "submit": "Stornoanfrage absenden",
+      "submitHint": "Sie erhalten eine E-Mail an die E-Mail-Adresse der Buchung. Erst mit der Bestätigung darin ist die Buchung storniert.",
+      "errorSummary": "Bitte prüfen Sie die markierten Angaben.",
+      "failedTitle": "Die Stornoanfrage konnte nicht gesendet werden.",
+      "failedText": "Bitte versuchen Sie es erneut. Ihre Angaben bleiben erhalten.",
+      "sentBadge": "Bestätigung steht aus",
+      "sentTitle": "Bitte bestätigen Sie die Stornierung per E-Mail",
+      "sentText": "Eine E-Mail mit dem Link zur Bestätigung ist an die E-Mail-Adresse der Buchung unterwegs. Ihre Buchung ist erst storniert, wenn Sie die Stornierung über diesen Link bestätigen. Bis dahin bleibt sie gültig.",
+      "sentReplaced": "Ihre frühere Stornoanfrage ist damit ersetzt. Der Link aus der früheren E-Mail gilt nicht mehr.",
+      "toBookings": "Zu meinen Buchungen",
+      "login": "Anmelden",
+      "invalidLinkTitle": "Dieser Link gilt nicht",
+      "invalidLinkText": "Bitte verwenden Sie den Link aus der neuesten E-Mail zu Ihrer Buchung und achten Sie darauf, dass er vollständig ist. Mit einem Konto können Sie die Buchung auch unter „Meine Buchungen“ stornieren. Sonst wenden Sie sich bitte an den Anbieter.",
+      "loadFailedTitle": "Die Buchung konnte nicht geladen werden.",
+      "loadFailedText": "Bitte versuchen Sie es in einem Moment erneut.",
+      "retry": "Erneut versuchen",
+      "blocked": {
+        "cancelled": {
+          "title": "Diese Buchung ist bereits storniert",
+          "text": "Es gibt nichts mehr zu stornieren. Sie müssen nichts weiter tun."
+        },
+        "rejected": {
+          "title": "Diese Buchungsanfrage wurde abgelehnt",
+          "text": "Die Buchung ist nicht zustande gekommen. Es gibt nichts zu stornieren."
+        },
+        "withdrawn": {
+          "title": "Diese Buchung wurde widerrufen",
+          "text": "Ihr Widerruf wurde angenommen. Es gibt nichts mehr zu stornieren."
+        },
+        "ended": {
+          "title": "Diese Buchung ist vorbei",
+          "text": "Nach dem Ende der Buchung ist eine Stornierung nicht mehr möglich. Bei Fragen wenden Sie sich bitte an den Anbieter."
+        },
+        "unknown": {
+          "title": "Stornierung nicht möglich",
+          "text": "Diese Buchung lässt sich nicht online stornieren. Bitte wenden Sie sich an den Anbieter."
+        }
+      }
     },
     "withdrawal": {
       "action": "Buchung widerrufen",
