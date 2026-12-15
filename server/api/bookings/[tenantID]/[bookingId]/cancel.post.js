@@ -1,11 +1,6 @@
 import { serverFetch } from "~~/server/api/utils/serverFetch.ts";
+import { cancellationPayloadOf } from "~~/server/utils/cancellationPayload.js";
 import { proxyErrorOf } from "~~/server/utils/proxyError";
-
-const BANK_DETAIL_FIELDS = ["accountHolder", "iban", "bic", "bankName"];
-
-function trimmedString(value) {
-  return typeof value === "string" ? value.trim() : "";
-}
 
 /**
  * PROTOTYPE (ECCdigital/tickets#69): the signed-in owner cancels a booking
@@ -28,20 +23,7 @@ function trimmedString(value) {
 export default defineEventHandler(async (event) => {
   const tenantID = getRouterParam(event, "tenantID");
   const bookingId = getRouterParam(event, "bookingId");
-  const body = (await readBody(event)) ?? {};
-
-  const payload = { reason: trimmedString(body.reason) };
-
-  const bankDetails = {};
-  for (const field of BANK_DETAIL_FIELDS) {
-    const value = trimmedString(body.bankDetails?.[field]);
-    if (value) {
-      bankDetails[field] = value;
-    }
-  }
-  if (Object.keys(bankDetails).length > 0) {
-    payload.bankDetails = bankDetails;
-  }
+  const payload = cancellationPayloadOf(await readBody(event));
 
   const { data, error } = await serverFetch(
     event,

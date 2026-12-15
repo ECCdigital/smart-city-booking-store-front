@@ -121,105 +121,14 @@
           {{ $t("booking.cancellation.freeBooking") }}
         </p>
 
-        <div v-else-if="preview.loading" aria-busy="true">
-          <dl class="text-sm">
-            <div
-              class="flex justify-between py-2.5 border-b border-gray-100 dark:border-gray-800"
-            >
-              <dt>{{ $t("booking.cancellation.originalAmount") }}</dt>
-              <dd><USkeleton class="h-4 w-14" /></dd>
-            </div>
-            <div
-              class="flex justify-between py-2.5 border-b border-gray-100 dark:border-gray-800"
-            >
-              <dt>{{ amountLineLabel }}</dt>
-              <dd><USkeleton class="h-4 w-16" /></dd>
-            </div>
-            <div
-              class="flex justify-between pt-3 mt-0.5 border-t border-gray-300 dark:border-gray-600 font-semibold"
-            >
-              <dt>{{ receiptTotalLabel }}</dt>
-              <dd><USkeleton class="h-5 w-20" /></dd>
-            </div>
-          </dl>
-          <USkeleton class="h-3.5 w-full mt-4" />
-        </div>
-
-        <!-- Unpaid and no fee by the tiers: nothing to refund, nothing to pay. -->
-        <p
-          v-else-if="preview.data && !isPaid && !feeDue"
-          class="flex gap-2.5 text-sm text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-800 rounded-md px-3.5 py-2.5"
-        >
-          <UIcon
-            name="i-lucide-info"
-            class="w-4.5 h-4.5 shrink-0 mt-0.5 text-gray-500"
-          />
-          <span>{{ unpaidHint }}</span>
-        </p>
-
-        <!-- Paid: the refund. Unpaid with a fee by the tiers: the fee still to pay. -->
-        <div v-else-if="preview.data">
-          <p
-            v-if="feeDue"
-            class="flex gap-2.5 text-sm text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950 rounded-md px-3.5 py-2.5 mb-4"
-          >
-            <UIcon
-              name="i-lucide-triangle-alert"
-              class="w-4.5 h-4.5 shrink-0 mt-0.5"
-            />
-            <span>{{ unpaidHint }}</span>
-          </p>
-          <dl class="text-sm">
-            <div
-              class="flex justify-between gap-3 py-2.5 border-b border-gray-100 dark:border-gray-800"
-            >
-              <dt class="text-gray-700 dark:text-gray-300">
-                {{ $t("booking.cancellation.originalAmount") }}
-              </dt>
-              <dd class="tabular-nums">
-                {{ formatPrice(preview.data.originalAmountEur) }}
-              </dd>
-            </div>
-            <div
-              class="flex justify-between gap-3 py-2.5 border-b border-gray-100 dark:border-gray-800"
-            >
-              <dt class="text-gray-700 dark:text-gray-300">
-                {{ amountLineLabel }}
-                <span
-                  v-if="amountLinePercent !== null"
-                  class="text-gray-400 ml-1.5"
-                >
-                  {{
-                    $t("booking.cancellation.feePercent", {
-                      percent: amountLinePercent,
-                    })
-                  }}
-                </span>
-              </dt>
-              <dd class="tabular-nums">
-                −
-                {{
-                  formatPrice(
-                    isPaid
-                      ? preview.data.cancellationFeeEur
-                      : preview.data.refundAmountEur,
-                  )
-                }}
-              </dd>
-            </div>
-            <div
-              class="flex justify-between gap-3 pt-3 mt-0.5 border-t border-gray-300 dark:border-gray-600 text-base font-semibold"
-            >
-              <dt>{{ receiptTotalLabel }}</dt>
-              <dd class="tabular-nums">
-                {{ formatPrice(receiptTotal) }}
-              </dd>
-            </div>
-          </dl>
-          <p class="text-sm text-gray-500 dark:text-gray-400 mt-3">
-            {{ tierHint }}
-          </p>
-        </div>
+        <CancellationRefundSummary
+          v-else-if="preview.loading || preview.data"
+          :preview="preview.data"
+          :loading="preview.loading"
+          :paid="isPaid"
+          :tenant-name="tenantName"
+          :note="$t('booking.cancellation.finalAmountReceipt')"
+        />
 
         <UAlert
           v-else
@@ -256,10 +165,10 @@
       <!-- Step 2: the reason, bank details for a paid booking, the consequence. -->
       <div v-else class="flex flex-col gap-5">
         <div
-          v-if="preview.data && (isPaid || feeDue)"
+          v-if="preview.data && (isPaid || figures.feeDue)"
           class="flex justify-between items-center text-sm rounded-md px-3.5 py-2.5"
           :class="
-            feeDue
+            figures.feeDue
               ? 'bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-200'
               : 'bg-gray-100 dark:bg-gray-800'
           "
@@ -273,7 +182,7 @@
               )
             }}
           </span>
-          <b class="tabular-nums">{{ formatPrice(receiptTotal) }}</b>
+          <b class="tabular-nums">{{ formatPrice(figures.total.amountEur) }}</b>
         </div>
 
         <UAlert
@@ -285,113 +194,20 @@
           :description="$t('booking.cancellation.failedText')"
         />
 
-        <UFormField
-          :label="$t('booking.cancellation.reason')"
+        <CancellationReasonField
+          v-model="form.reason"
           :error="reasonError"
-          required
-        >
-          <UTextarea
-            v-model="form.reason"
-            :rows="3"
-            autoresize
-            :placeholder="$t('booking.cancellation.reasonPlaceholder')"
-            :disabled="submitting"
-            class="w-full"
-            @update:model-value="reasonTouched = true"
-          />
-        </UFormField>
+          :disabled="submitting"
+          @update:model-value="reasonTouched = true"
+        />
 
-        <div v-if="requiresBankDetails" class="flex flex-col gap-3">
-          <div>
-            <p class="text-sm font-semibold">
-              {{ $t("booking.cancellation.bankTitle") }}
-            </p>
-            <p class="text-sm text-gray-500 dark:text-gray-400">
-              {{ $t("booking.cancellation.bankHint") }}
-            </p>
-          </div>
-
-          <!--
-            The fields sit inside the option that asks for them, so choosing
-            it folds them out in place. The card is a label; clicks and keys
-            in the fields stay with the fields (interactive descendants).
-          -->
-          <URadioGroup
-            v-model="form.bankMode"
-            :items="bankModeItems"
-            variant="card"
-            color="secondary"
-            :disabled="submitting"
-            :ui="{ description: 'w-full' }"
-          >
-            <template #description="{ item }">
-              {{ item.description }}
-              <div
-                v-if="
-                  item.value === BANK_MODE.FORM &&
-                  form.bankMode === BANK_MODE.FORM
-                "
-                class="flex flex-col gap-3 mt-3 pt-3 border-t border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white"
-              >
-                <UFormField :label="$t('booking.cancellation.accountHolder')">
-                  <UInput
-                    v-model="form.accountHolder"
-                    autocomplete="name"
-                    :disabled="submitting"
-                    class="w-full"
-                  />
-                </UFormField>
-                <UFormField
-                  :label="$t('booking.cancellation.iban')"
-                  :error="ibanError"
-                >
-                  <UInput
-                    v-model="iban"
-                    placeholder="DE89 3704 0044 0532 0130 00"
-                    autocomplete="off"
-                    spellcheck="false"
-                    :disabled="submitting"
-                    class="w-full"
-                  />
-                </UFormField>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <UFormField
-                    :label="
-                      $t('booking.cancellation.bic') +
-                      ' (' +
-                      $t('common.optional') +
-                      ')'
-                    "
-                    :error="bicError"
-                  >
-                    <UInput
-                      v-model="bic"
-                      placeholder="COBADEFFXXX"
-                      autocomplete="off"
-                      spellcheck="false"
-                      :disabled="submitting"
-                      class="w-full"
-                    />
-                  </UFormField>
-                  <UFormField
-                    :label="
-                      $t('booking.cancellation.bankName') +
-                      ' (' +
-                      $t('common.optional') +
-                      ')'
-                    "
-                  >
-                    <UInput
-                      v-model="form.bankName"
-                      :disabled="submitting"
-                      class="w-full"
-                    />
-                  </UFormField>
-                </div>
-              </div>
-            </template>
-          </URadioGroup>
-        </div>
+        <CancellationBankFields
+          v-if="isPaid"
+          :form="form"
+          :tenant-name="tenantName"
+          :errors="{ iban: errorOf('iban'), bic: errorOf('bic') }"
+          :disabled="submitting"
+        />
 
         <p class="flex gap-2.5 text-sm text-gray-600 dark:text-gray-300">
           <UIcon
@@ -449,7 +265,7 @@
         <UButton
           color="error"
           :loading="submitting"
-          :disabled="submitting || !!ibanError || !!bicError"
+          :disabled="submitting || !!errors.iban || !!errors.bic"
           @click="send"
         >
           {{ $t("booking.cancellation.confirm") }}
@@ -460,6 +276,9 @@
 </template>
 
 <script setup>
+import CancellationBankFields from "~/components/cancellation/CancellationBankFields.vue";
+import CancellationReasonField from "~/components/cancellation/CancellationReasonField.vue";
+import CancellationRefundSummary from "~/components/cancellation/CancellationRefundSummary.vue";
 import BookingPayedChip from "~/components/user/bookings/BookingPayedChip.vue";
 import { useBookings } from "~/composables/api/useBookings.js";
 import { useBreakpointCheck } from "~/composables/utils/useBreakpointCheck.js";
@@ -476,17 +295,11 @@ import {
 import { isFreeBooking, isSettledBooking } from "~/utils/bookingStatus.js";
 import { openWithdrawalRequestOf } from "~/utils/bookingWithdrawal.js";
 import {
-  refundPercentOf,
-  tierDeadline,
-  wordTimeBeforeStart,
-} from "~/utils/cancellationRefundTiers.js";
-import {
-  formatIban,
-  isValidBic,
-  isValidIban,
-  normalizeBic,
-  normalizeIban,
-} from "~/utils/iban.js";
+  cancellationBodyOf,
+  cancellationFormErrorsOf,
+  emptyCancellationForm,
+} from "~/utils/cancellationForm.js";
+import { refundFiguresOf } from "~/utils/cancellationRefund.js";
 
 /**
  * The direct cancellation in two steps: first the refund the backend would
@@ -499,8 +312,6 @@ const OUTCOME = Object.freeze({
   POLICY: CANCELLATION_FAILURE.POLICY,
   GONE: CANCELLATION_FAILURE.GONE,
 });
-
-const BANK_MODE = Object.freeze({ FORM: "form", EMAIL: "email" });
 
 const props = defineProps({
   booking: {
@@ -530,14 +341,7 @@ const submitting = ref(false);
 const submitFailed = ref(false);
 const reasonTouched = ref(false);
 const preview = reactive({ loading: false, data: null });
-const form = reactive({
-  reason: "",
-  bankMode: BANK_MODE.EMAIL,
-  accountHolder: "",
-  iban: "",
-  bic: "",
-  bankName: "",
-});
+const form = reactive(emptyCancellationForm());
 
 const isFree = computed(() => isFreeBooking(props.booking));
 /**
@@ -547,26 +351,9 @@ const isFree = computed(() => isFreeBooking(props.booking));
  * stays due and has to be paid after the cancellation.
  */
 const isPaid = computed(() => !isFree.value && isSettledBooking(props.booking));
-const requiresBankDetails = isPaid;
-/** Unpaid, and the tiers name a fee: it is still to pay. */
-const feeDue = computed(
-  () =>
-    !isFree.value &&
-    !isPaid.value &&
-    Number(preview.data?.cancellationFeeEur) > 0,
-);
-/** The receipt's last line: the refund, or the fee still to pay. */
-const receiptTotalLabel = computed(() =>
-  t(
-    isPaid.value
-      ? "booking.cancellation.refund"
-      : "booking.cancellation.dueNow",
-  ),
-);
-const receiptTotal = computed(() =>
-  isPaid.value
-    ? preview.data?.refundAmountEur
-    : preview.data?.cancellationFeeEur,
+/** The refund, or unpaid the fee the tiers leave to pay (`feeDue`). */
+const figures = computed(() =>
+  refundFiguresOf(preview.data, { paid: isPaid.value }),
 );
 /**
  * The success text, chosen when the cancellation succeeds: the reload that
@@ -575,7 +362,7 @@ const receiptTotal = computed(() =>
 const doneTextKey = ref("");
 function doneTextKeyNow() {
   if (isFree.value) return "booking.cancellation.doneText";
-  if (feeDue.value) return "booking.cancellation.doneTextFeeDue";
+  if (figures.value.feeDue) return "booking.cancellation.doneTextFeeDue";
   if (isPaid.value && preview.data)
     return "booking.cancellation.doneTextRefund";
   return "booking.cancellation.doneTextPriced";
@@ -610,126 +397,16 @@ const period = computed(() => {
   return begin && end ? `${formatDate(begin)} – ${formatDate(end)}` : "";
 });
 
-/** The refund share, the same for every hint and line of the dialog. */
-const refundPercent = computed(() =>
-  preview.data ? refundPercentOf(preview.data) : null,
+const errors = computed(() =>
+  cancellationFormErrorsOf(form, { paid: isPaid.value }),
 );
-const feePercent = computed(() =>
-  refundPercent.value === null ? null : 100 - refundPercent.value,
-);
-
-/**
- * The tier the refund applied as it is named everywhere, such as „bis 36
- * Stunden vor Beginn“ or „bis 2 Tage vor Beginn“; `null` without a scale,
- * where no tier applies.
- */
-function appliedTierOf(hours) {
-  if (!Number.isFinite(hours)) return null;
-  if (hours === 0) return t("booking.cancellation.tierAtStart");
-  const { amount, unit } = tierDeadline(hours);
-  return unit === "days"
-    ? t("booking.cancellation.tierDays", { n: amount }, amount)
-    : t("booking.cancellation.tierHours", { n: amount }, amount);
+function errorOf(field) {
+  const key = errors.value[field];
+  return key ? t(key) : undefined;
 }
-
-/** The time left until the start, such as „1 Tag und 22 Stunden“; `null` unknown. */
-const timeBeforeStartText = computed(() =>
-  wordTimeBeforeStart(preview.data?.timeBeforeStart, t),
-);
-
-/**
- * The line between the booking amount and the total: paid, what is
- * retained of the refund; unpaid, what drops of the amount due.
- */
-const amountLineLabel = computed(() =>
-  t(isPaid.value ? "booking.cancellation.fee" : "booking.cancellation.dropped"),
-);
-const amountLinePercent = computed(() => {
-  return isPaid.value ? feePercent.value : refundPercent.value;
-});
-
-/** Unpaid: the share that drops by the time left, and what stays to pay. */
-const unpaidHint = computed(() => {
-  const data = preview.data;
-  if (!data) return "";
-  const time = timeBeforeStartText.value;
-  const key = feeDue.value
-    ? "booking.cancellation.unpaidFeeDue"
-    : "booking.cancellation.unpaidBooking";
-  return t(time ? key : `${key}NoTime`, {
-    time,
-    percent: refundPercent.value,
-    fee: formatPrice(data.cancellationFeeEur),
-  });
-});
-
-const tierHint = computed(() => {
-  const data = preview.data;
-  if (!data) return "";
-  const tier = appliedTierOf(data.appliedTierHours);
-  const unpaid = isPaid.value ? "" : "Unpaid";
-  return t(
-    tier
-      ? `booking.cancellation.tierHint${unpaid}`
-      : `booking.cancellation.refundHint${unpaid}`,
-    {
-      tier,
-      tenant: tenantName.value,
-      percent: refundPercent.value,
-      feePercent: feePercent.value,
-    },
-  );
-});
-
-const bankModeItems = computed(() => [
-  {
-    value: BANK_MODE.FORM,
-    label: t("booking.cancellation.bankModeForm"),
-    description: t("booking.cancellation.bankModeFormDescription"),
-  },
-  {
-    value: BANK_MODE.EMAIL,
-    label: t("booking.cancellation.bankModeEmail"),
-    description: t("booking.cancellation.bankModeEmailDescription", {
-      tenant: tenantName.value,
-    }),
-  },
-]);
-
-/** The IBAN as typed, kept in groups of four; the BIC upper case. */
-const iban = computed({
-  get: () => form.iban,
-  set: (value) => {
-    form.iban = formatIban(value);
-  },
-});
-const bic = computed({
-  get: () => form.bic,
-  set: (value) => {
-    form.bic = normalizeBic(value);
-  },
-});
-
-const reasonMissing = computed(() => form.reason.trim() === "");
 /** Shown once the customer has touched the field or tried to send. */
 const reasonError = computed(() =>
-  reasonTouched.value && reasonMissing.value
-    ? t("booking.cancellation.reasonRequired")
-    : undefined,
-);
-
-const bankDetailsWanted = computed(
-  () => requiresBankDetails.value && form.bankMode === BANK_MODE.FORM,
-);
-const ibanError = computed(() =>
-  bankDetailsWanted.value && form.iban && !isValidIban(form.iban)
-    ? t("booking.cancellation.ibanInvalid")
-    : undefined,
-);
-const bicError = computed(() =>
-  bankDetailsWanted.value && form.bic && !isValidBic(form.bic)
-    ? t("booking.cancellation.bicInvalid")
-    : undefined,
+  reasonTouched.value ? errorOf("reason") : undefined,
 );
 
 const stepsDone = computed(() => (outcome.value ? 2 : step.value));
@@ -779,40 +456,22 @@ function reset() {
   reasonTouched.value = false;
   preview.loading = false;
   preview.data = null;
-  Object.assign(form, {
-    reason: "",
-    bankMode: BANK_MODE.EMAIL,
-    accountHolder: "",
-    iban: "",
-    bic: "",
-    bankName: "",
-  });
+  Object.assign(form, emptyCancellationForm());
 }
 
 async function send() {
   reasonTouched.value = true;
-  if (
-    submitting.value ||
-    reasonMissing.value ||
-    ibanError.value ||
-    bicError.value
-  ) {
+  if (submitting.value || Object.keys(errors.value).length > 0) {
     return;
   }
   submitting.value = true;
   submitFailed.value = false;
   try {
-    await cancelBooking(props.booking.tenantId, props.booking.id, {
-      reason: form.reason.trim(),
-      bankDetails: bankDetailsWanted.value
-        ? {
-            accountHolder: form.accountHolder.trim(),
-            iban: normalizeIban(form.iban),
-            bic: normalizeBic(form.bic),
-            bankName: form.bankName.trim(),
-          }
-        : undefined,
-    });
+    await cancelBooking(
+      props.booking.tenantId,
+      props.booking.id,
+      cancellationBodyOf(form, { paid: isPaid.value }),
+    );
     doneTextKey.value = doneTextKeyNow();
     outcome.value = OUTCOME.CANCELLED;
     reloadBookings();

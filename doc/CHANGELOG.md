@@ -7,6 +7,16 @@ Every release `v<major>.<minor>.<patch>` is tagged on its branch `version/<major
 
 ## [Unreleased]
 
+Needs the backend with the signed cancellation link ([ECCdigital/tickets#1707](https://github.com/ECCdigital/tickets/issues/1707)), rolled out together.
+
+### Added
+
+- Cancellation page ([ECCdigital/tickets#1708](https://github.com/ECCdigital/tickets/issues/1708)): `/cancellation/:tenant/:bookingID?token=` opens from the link in the booking mails without a sign-in and without typing a name. It shows the booking and the expected refund or what stays to pay, asks for the reason and, for a paid booking, the bank details, and sends a cancellation request, which a second mail confirms. It names a request already open and why a booking cannot be cancelled. New BFF routes `GET` and `POST /api/bookings/:tenantID/:bookingId/cancellation-request`
+
+### Changed
+
+- The token in the address of the withdrawal form and the cancellation page also stays out of the links „Anmelden“ and „Registrieren“ and out of a tenant chosen there, which leads to the start page ([ECCdigital/tickets#1708](https://github.com/ECCdigital/tickets/issues/1708))
+
 ## [1.5.0] — 2026-12-14
 
 Needs backend 4.6.0 and Admin UI 4.6.0, rolled out together; see the backend's upgrade notes `docs/migrations/v4.6-upgrade.md`.
