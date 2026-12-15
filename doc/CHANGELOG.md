@@ -18,7 +18,7 @@ Needs the backend with the signed cancellation link ([ECCdigital/tickets#1707](h
 
 ### Changed
 
-- Amount of a mandatory add-on in the checkout ([ECCdigital/tickets#250](https://github.com/ECCdigital/tickets/issues/250)): the summary shows and checks the amounts the backend books. A synchronous add-on (the default) has the amount of the position that requires it, the largest of several, also where it is the lead offer; its amount is not a choice and a hint names what it follows („Anzahl richtet sich nach: …“). One set to „frei wählbar“ in the Admin UI is chosen from 1 on. Add-ons that an add-on requires are in the cart too
+- Amount of a mandatory add-on in the checkout ([ECCdigital/tickets#250](https://github.com/ECCdigital/tickets/issues/250)): the summary shows and checks the amounts the backend books. A synchronous add-on (the default) has the amount of the position that requires it, the largest of several, also where it is the lead offer; its amount is not a choice and a hint names what it follows („Anzahl richtet sich nach: …“). One set to „frei wählbar“ in the Admin UI is chosen from 1 on. Add-ons that an add-on requires are in the cart too, and an add-on whose own mandatory one is gone is no longer offered. An add-on taken out and chosen again starts at 1
 - Mandatory add-ons with a limit: their „Höchstmenge je Buchung“ and their capacity now cap the amount that can be chosen, for a synchronous one the amount of the position it follows. An add-on with a small limit allows less than before
 - The token of a withdrawal or cancellation link stays out of every other link; only the sign-in on the withdrawal page returns with it ([ECCdigital/tickets#1708](https://github.com/ECCdigital/tickets/issues/1708))
 

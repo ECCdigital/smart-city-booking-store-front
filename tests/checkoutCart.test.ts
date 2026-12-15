@@ -212,6 +212,21 @@ describe("a synchronous mandatory add-on", () => {
     expect(positionOf(cart, "room")?.follows).toEqual([]);
     expect(positionOf(cart, "drinks")?.follows).toEqual(["room"]);
   });
+
+  it("keeps it choosable where another position requires it too", () => {
+    const offers = {
+      room: { checkoutBookableIds: [synchronous("drinks")] },
+      drinks: { checkoutBookableIds: [synchronous("room")] },
+      video: { checkoutBookableIds: [synchronous("room")] },
+    };
+    const cart = cartOf(offers, [["room", 10], ["drinks"], ["video", 1]]);
+
+    expect(amountsOf(cart)).toEqual({ room: 10, drinks: 10, video: 1 });
+    expect(positionOf(cart, "room")?.follows).toEqual([]);
+    expect(
+      amountsOf(cartOf(offers, [["room", 2], ["drinks"], ["video", 5]])),
+    ).toEqual({ room: 5, drinks: 5, video: 5 });
+  });
 });
 
 describe("the positions of a cart", () => {

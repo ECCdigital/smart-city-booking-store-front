@@ -1,8 +1,4 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import * as Vue from "vue";
-import { compileScript, parse } from "vue/compiler-sfc";
 import { renderToString } from "vue/server-renderer";
 import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
@@ -11,6 +7,7 @@ import { createI18n, useI18n } from "vue-i18n";
 import * as addressKey from "~/utils/addressKey.js";
 import de from "~~/i18n/locales/de.json";
 import en from "~~/i18n/locales/en.json";
+import { compiledComponent } from "./support/compiledComponent.js";
 
 // The buttons at the top right of the header have an accessible name on every
 // screen (ECCdigital/tickets#1620). Below `md` only their icon shows, so the
@@ -58,33 +55,6 @@ const autoImports = {
   navigateTo: () => {},
 };
 
-/** The component as an object, its imports taken from `modules`. */
-function componentOf(path) {
-  const file = join(import.meta.dirname, "../app", path);
-  const { descriptor } = parse(readFileSync(file, "utf8"), { filename: file });
-  const { content } = compileScript(descriptor, {
-    id: path,
-    inlineTemplate: true,
-  });
-  const code = content
-    .replace(
-      /^import\s+\{([^}]*)\}\s+from\s+"([^"]+)";?$/gm,
-      (_, names, from) =>
-        `const {${names.replace(/\s+as\s+/g, ": ")}} = modules[${JSON.stringify(from)}];`,
-    )
-    .replace(
-      /^import\s+(\w+)\s+from\s+"([^"]+)";?$/gm,
-      (_, name, from) =>
-        `const ${name} = modules[${JSON.stringify(from)}].default;`,
-    )
-    .replace(/^export default\s*/m, "return ");
-  const names = Object.keys(autoImports);
-  return new Function("modules", ...names, code)(
-    modules,
-    ...names.map((name) => autoImports[name]),
-  );
-}
-
 // Nuxt UI is not under test. A button renders a plain <button> with its slot
 // or label, a dropdown its trigger. The user renders as Nuxt UI's `User.vue`
 // does: an avatar with only an icon (no text, no alt), then the name in a <p>
@@ -116,7 +86,9 @@ const stubs = {
 
 /** The buttons of a component, rendered in `locale`. */
 async function buttonsOf(path, locale) {
-  const app = Vue.createSSRApp(componentOf(path));
+  const app = Vue.createSSRApp(
+    compiledComponent(path, { modules, autoImports }),
+  );
   app.use(createI18n({ legacy: false, locale, messages: { de, en } }));
   for (const [name, component] of Object.entries(stubs)) {
     app.component(name, component);

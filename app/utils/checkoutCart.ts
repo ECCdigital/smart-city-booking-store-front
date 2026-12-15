@@ -79,33 +79,38 @@ export function resolveCheckoutCart(
     }
   }
 
-  /** Every position the amount of `id` follows, directly or through another. */
-  const followedBy = (id: string, found = new Set<string>()) => {
+  /**
+   * Every position the amount of `id` follows, directly or through another;
+   * `id` too where it and another require each other.
+   */
+  const leadersOf = (id: string, found = new Set<string>()) => {
     for (const leader of leaders.get(id) ?? []) {
       if (!found.has(leader)) {
         found.add(leader);
-        followedBy(leader, found);
+        leadersOf(leader, found);
       }
     }
     return found;
   };
   const order = [...ids];
-  const followed = new Map(order.map((id) => [id, followedBy(id)]));
-  const isChosen = (id: string) =>
-    [...followed.get(id)!].every(
-      (leader) =>
-        followed.get(leader)!.has(id) &&
-        order.indexOf(id) <= order.indexOf(leader),
+  const allLeaders = new Map(order.map((id) => [id, leadersOf(id)]));
+  // It follows none, or is the first of those that require each other.
+  const isChoosable = (id: string) => {
+    const own = allLeaders.get(id)!;
+    const mutual = order.filter(
+      (other) => own.has(other) && allLeaders.get(other)!.has(id),
     );
+    return own.size === 0 || mutual[0] === id;
+  };
 
   return order.map((id) => {
-    const choosable = isChosen(id);
-    const sources = [id, ...followed.get(id)!].filter(isChosen);
+    const choosable = isChoosable(id);
+    const sources = [id, ...allLeaders.get(id)!].filter(isChoosable);
     const chosenAmounts = sources
       .map((source) => Number(amounts[source]))
       .map((amount) => (amount > 0 ? amount : 1));
     const bound = choosable
-      ? order.filter((other) => other === id || followed.get(other)!.has(id))
+      ? order.filter((other) => other === id || allLeaders.get(other)!.has(id))
       : [id];
     return {
       id,
