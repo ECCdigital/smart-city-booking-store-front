@@ -1,9 +1,9 @@
 import * as h3 from "h3";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// The BFF of the cancellation page. The link's token stands in for the
-// sign-in, so no session goes along, and only the fields the backend reads
-// go through. The routes run on real h3 with the real API wrapper; `$fetch`
+// The BFF of the cancellation pages. The key in the mail's link, a token or
+// the id of the cancellation request, stands in for the sign-in, so no session
+// goes along, and only the fields the backend reads go through. The routes run on real h3 with the real API wrapper; `$fetch`
 // stands in for the backend and records what the storefront sends.
 
 vi.mock("~~/server/api/utils/logger.js", () => ({
@@ -39,10 +39,21 @@ const route = (file) =>
   import(`../server/api/bookings/[tenantID]/[bookingId]/${file}.js`);
 const { default: viewRoute } = await route("cancellation-request.get");
 const { default: requestRoute } = await route("cancellation-request.post");
+const { default: previewRoute } = await route("cancellation-confirmation.get");
+const { default: confirmRoute } = await route("cancellation-confirmation.post");
 
 const PATH = "/api/bookings/:tenantID/:bookingId/cancellation-request";
+const CONFIRMATION_PATH =
+  "/api/bookings/:tenantID/:bookingId/cancellation-confirmation";
 const app = h3.createApp();
-app.use(h3.createRouter().get(PATH, viewRoute).post(PATH, requestRoute));
+app.use(
+  h3
+    .createRouter()
+    .get(PATH, viewRoute)
+    .post(PATH, requestRoute)
+    .get(CONFIRMATION_PATH, previewRoute)
+    .post(CONFIRMATION_PATH, confirmRoute),
+);
 const handle = h3.toWebHandler(app);
 
 const BACKEND_URL = "http://backend/api/stadthalle/bookings/B-1/request-reject";
@@ -223,5 +234,129 @@ describe("the cancellation request", () => {
     backend.refusal = new TypeError("fetch failed");
 
     expect((await send({ token: "abc", reason: "Krank" })).status).toBe(502);
+  });
+});
+
+describe("the confirmation of a cancellation request", () => {
+  const HOOK_URL = "http://backend/api/stadthalle/bookings/B-1/hooks";
+  const URL_PATH =
+    "https://shop.example/api/bookings/stadthalle/B-1/cancellation-confirmation";
+
+  const preview = (search = "?hookId=h-1", headers = {}) =>
+    handle(new Request(`${URL_PATH}${search}`, { headers }));
+  const confirm = (body = { hookId: "h-1" }, headers = {}) =>
+    handle(
+      new Request(URL_PATH, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...headers },
+        body: JSON.stringify(body),
+      }),
+    );
+
+  it("hands the preview of the request on, and confirms nothing by it", async () => {
+    backend.answer = { cancellable: true, bookings: [{ id: "B-1" }] };
+
+    const response = await preview();
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      success: true,
+      data: backend.answer,
+    });
+    expect(calls).toEqual([
+      {
+        url: `${HOOK_URL}/h-1/cancellation-refund-preview`,
+        method: "GET",
+        query: undefined,
+        body: undefined,
+        headers: {},
+      },
+    ]);
+  });
+
+  it("confirms with the id of the body", async () => {
+    backend.answer = { bookings: [{ id: "B-1", outcome: "cancelled" }] };
+
+    const response = await confirm({ hookId: " h-1 ", force: true });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      success: true,
+      data: backend.answer,
+    });
+    expect(calls).toEqual([
+      {
+        url: `${HOOK_URL}/h-1/release`,
+        method: "GET",
+        query: undefined,
+        body: undefined,
+        headers: {},
+      },
+    ]);
+  });
+
+  it("asks for the confirmation only once: a GET that cancels is not repeated", async () => {
+    refuse(500);
+
+    await confirm();
+
+    // ofetch repeats a failed GET by itself unless told not to.
+    expect($fetch.mock.lastCall[1].retry).toBe(false);
+  });
+
+  it("sends no session, so an expired one does not stand in the way", async () => {
+    const stale = { cookie: "access-token=stale" };
+    await preview(undefined, stale);
+    await confirm(undefined, stale);
+
+    expect(calls.map(({ headers }) => headers)).toEqual([{}, {}]);
+  });
+
+  it("answers 404 itself where the link names no request", async () => {
+    for (const response of [
+      await preview(""),
+      await preview("?hookId=a&hookId=b"),
+      await confirm({}),
+      await confirm({ hookId: " " }),
+    ]) {
+      expect(response.status).toBe(404);
+      expect((await response.json()).data).toEqual({
+        code: "booking_hook_not_found",
+      });
+    }
+    expect(calls).toEqual([]);
+  });
+
+  it("encodes the id, so it stays one part of the path", async () => {
+    await preview(`?hookId=${encodeURIComponent("a/../b?c")}`);
+
+    expect(calls[0].url).toBe(
+      `${HOOK_URL}/a%2F..%2Fb%3Fc/cancellation-refund-preview`,
+    );
+  });
+
+  it.each([
+    [404, "booking_hook_not_found"],
+    [409, "booking_ended"],
+    [403, "booking_user_cancellation_disabled"],
+    [409, "invalid_transition"],
+    [409, "cancellation_request_changed"],
+  ])("passes %i %s on as it is", async (status, code) => {
+    refuse(status, code);
+
+    const response = await confirm();
+
+    expect(response.status).toBe(status);
+    expect((await response.json()).data).toMatchObject({ code });
+  });
+
+  it("passes a 500 on, and answers 502 where the backend does not", async () => {
+    refuse(500);
+    expect((await preview()).status).toBe(500);
+    expect((await confirm()).status).toBe(500);
+
+    backend.refusal = new TypeError("fetch failed");
+    expect((await preview()).status).toBe(502);
+    expect((await confirm()).status).toBe(502);
   });
 });

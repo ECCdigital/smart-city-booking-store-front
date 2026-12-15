@@ -10,6 +10,7 @@ import {
 // stays out of every link that leads away from them.
 
 const FORMS = ["/withdrawal/tenant1/B-1", "/cancellation/tenant1/B-1"];
+const CONFIRMATION = `${FORMS[1]}/confirm`;
 
 describe("withoutAddressKey", () => {
   it.each(FORMS)("keeps the token of %s out of the links", (path) => {
@@ -20,6 +21,16 @@ describe("withoutAddressKey", () => {
       lang: "en",
     });
     expect(query).toEqual({ token: "abc", lang: "en" });
+  });
+
+  it("keeps the id of the cancellation request out of the links", () => {
+    const query = { hookId: "h-1", lang: "en" };
+
+    for (const path of [CONFIRMATION, `/t/tenant1${CONFIRMATION}`]) {
+      expect(withoutAddressKey(path, query)).toEqual({ lang: "en" });
+      expect(carriesAddressKey(path, query)).toBe(true);
+    }
+    expect(withoutAddressKey("/search", query)).toBe(query);
   });
 
   it("keeps a token named more than once out as well", () => {
@@ -74,6 +85,16 @@ describe("signInTargetOf", () => {
       );
     },
   );
+
+  it("leads from the confirmation of a cancellation to the bookings", () => {
+    expect(
+      signInTargetOf({
+        path: CONFIRMATION,
+        query: { hookId: "h-1" },
+        fullPath: `${CONFIRMATION}?hookId=h-1`,
+      }),
+    ).toBe("/account/bookings");
+  });
 
   it("returns to any other page as it is", () => {
     expect(signInTargetOf(routeOf("/password/reset", { token: "abc" }))).toBe(

@@ -11,7 +11,7 @@
  */
 const KEY_PAGES = Object.freeze({
   withdrawal: { keys: ["token"] },
-  cancellation: { keys: ["token"], afterSignIn: "/account/bookings" },
+  cancellation: { keys: ["token", "hookId"], afterSignIn: "/account/bookings" },
 });
 
 /** The entry of `KEY_PAGES` for a path, also under a tenant's `/t/:tenantID`. */
