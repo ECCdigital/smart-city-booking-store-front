@@ -38,24 +38,12 @@
           </p>
         </div>
 
-        <CancellationNotice
+        <CancellationInvalidLink
           v-else-if="state === STATE.INVALID_LINK"
           ref="result"
-          :title="$t('booking.cancellationRequest.invalidLinkTitle')"
-          :text="$t('booking.cancellationRequest.invalidLinkText')"
-        >
-          <UButton
-            color="primary"
-            variant="soft"
-            :to="isLoggedIn ? BOOKINGS_PATH : loginPath"
-          >
-            {{
-              isLoggedIn
-                ? $t("booking.cancellationRequest.toBookings")
-                : $t("booking.cancellationRequest.login")
-            }}
-          </UButton>
-        </CancellationNotice>
+          :tenant-id="tenantID"
+          :booking-id="bookingID"
+        />
 
         <CancellationNotice
           v-else-if="state === STATE.LOAD_FAILED"
@@ -118,6 +106,7 @@
 
 <script setup>
 import CancellationBookingCard from "~/components/cancellation/CancellationBookingCard.vue";
+import CancellationInvalidLink from "~/components/cancellation/CancellationInvalidLink.vue";
 import CancellationNotice from "~/components/cancellation/CancellationNotice.vue";
 import CancellationOutcome from "~/components/cancellation/CancellationOutcome.vue";
 import CancellationRequestForm from "~/components/cancellation/CancellationRequestForm.vue";
@@ -155,9 +144,6 @@ const STATE = Object.freeze({
   SENT: "sent",
   FORM: "form",
 });
-
-const BOOKINGS_PATH = "/account/bookings";
-const loginPath = `/login?redirect=${encodeURIComponent(BOOKINGS_PATH)}`;
 
 const { t } = useI18n();
 usePageTitle(() => t("meta.pages.cancellation"));

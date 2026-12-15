@@ -200,6 +200,21 @@ export function useBookings() {
   };
 
   /**
+   * Asks for a new cancellation link, mailed to the address of the booking.
+   * Resolves whether there is such a booking or not. Throws the BFF error;
+   * `rateLimitWait` reads a 429.
+   */
+  const requestCancellationLink = async (tenantID, bookingId) => {
+    const api = useApiClient();
+    const { error } = await api.post(
+      `/api/bookings/${encodeURIComponent(tenantID)}/${encodeURIComponent(bookingId)}/cancellation-link`,
+    );
+    if (error) {
+      throw error;
+    }
+  };
+
+  /**
    * The withdrawal form of a booking, for a guest
    * with the token from the mail or for the signed-in owner without one.
    * Throws the BFF error: 401, 403 or 404 for a wrong link.
@@ -248,5 +263,6 @@ export function useBookings() {
     requestCancellation,
     getCancellationConfirmation,
     confirmCancellation,
+    requestCancellationLink,
   };
 }
