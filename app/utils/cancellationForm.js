@@ -87,14 +87,17 @@ export function keptFieldErrorsOf(errors, now, before, { paid }) {
 }
 
 /**
- * What the form sends: the reason, and the bank details where it asks for
- * them.
+ * What the form sends: the reason, the bank details where it asks for them,
+ * and the scope where the customer had a choice (`CANCELLATION_SCOPE`).
  *
  * @param {CancellationForm} form
- * @param {{ paid: boolean }} options
+ * @param {{ paid: boolean, scope?: string }} options
  */
-export function cancellationBodyOf(form, { paid }) {
+export function cancellationBodyOf(form, { paid, scope }) {
   const body = { reason: form.reason.trim() };
+  if (scope) {
+    body.scope = scope;
+  }
   if (asksBankDetails(form, paid)) {
     body.bankDetails = {
       accountHolder: form.accountHolder.trim(),

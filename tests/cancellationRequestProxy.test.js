@@ -207,6 +207,21 @@ describe("the cancellation request", () => {
     expect(calls[0].headers).toEqual({});
   });
 
+  it.each(["booking", "series"])("hands the scope on: %s", async (scope) => {
+    await send({ token: "abc", reason: "Krank", scope });
+
+    expect(calls[0].body).toEqual({ token: "abc", reason: "Krank", scope });
+  });
+
+  it.each(["all", "", "SERIES", null, 1, ["series"], { series: true }])(
+    "hands no other scope on (%o)",
+    async (scope) => {
+      await send({ token: "abc", reason: "Krank", scope });
+
+      expect(calls[0].body).toEqual({ token: "abc", reason: "Krank" });
+    },
+  );
+
   it("leaves empty bank details out: to settle by e-mail", async () => {
     await send({ token: "abc", reason: "Krank", bankDetails: { iban: " " } });
 
@@ -221,6 +236,7 @@ describe("the cancellation request", () => {
     [400, "iban_invalid"],
     [400, "bic_invalid"],
     [409, "invalid_transition"],
+    [409, "series_not_cancellable"],
   ])("passes %i %s on as it is", async (status, code) => {
     refuse(status, code);
 
@@ -341,6 +357,7 @@ describe("the confirmation of a cancellation request", () => {
     [403, "booking_user_cancellation_disabled"],
     [409, "invalid_transition"],
     [409, "cancellation_request_changed"],
+    [409, "no_date_cancellable"],
   ])("passes %i %s on as it is", async (status, code) => {
     refuse(status, code);
 
