@@ -21,7 +21,7 @@
       :title="$t('booking.cancellationRequest.loadFailedTitle')"
       :text="
         $t(
-          seriesChanged
+          changed
             ? 'booking.cancellationRequest.seriesChanged.unread'
             : 'booking.cancellationRequest.loadFailedText',
         )
@@ -70,11 +70,11 @@
 
     <div v-else class="flex flex-col gap-6">
       <CancellationNotice
-        v-if="seriesChanged"
+        v-if="changedTexts"
         ref="changedNotice"
         tone="warning"
-        :title="$t('booking.cancellationRequest.seriesChanged.title')"
-        :text="$t(seriesChangedKey)"
+        :title="$t(changedTexts.titleKey)"
+        :text="$t(changedTexts.textKey)"
       />
       <!-- Also above the form, where the rest of the series is left. -->
       <CancellationNotice
@@ -124,6 +124,7 @@ import {
   offeredScopesOf,
   readCancellationView,
   resolveCancellationRequestFailure,
+  standingRefusalOf,
 } from "~/utils/bookingCancellationRequest.js";
 import { emptyCancellationForm } from "~/utils/cancellationForm.js";
 import { useAuthStore } from "~~/stores/auth.js";
@@ -218,8 +219,11 @@ const scope = ref(CANCELLATION_SCOPE.BOOKING);
 const sent = ref(null);
 /** The refusal of a request for this booking. */
 const refusal = ref(null);
-/** The last request for the series was refused, for it had changed. */
-const seriesChanged = ref(false);
+/**
+ * The scope of the last request where it was refused, though the view names
+ * what can still be cancelled.
+ */
+const changed = ref(null);
 
 /** What an earlier request was replaced at. */
 const REPLACED_KEYS = {
@@ -255,10 +259,21 @@ const blockedHint = computed(() =>
     ? view.value?.contactHint || t("booking.cancellation.blockedDefault")
     : "",
 );
-const seriesChangedKey = computed(() => {
+/** What changed since the page loaded, and what is left to cancel by now. */
+const changedTexts = computed(() => {
+  if (!changed.value) return null;
+  if (changed.value === CANCELLATION_SCOPE.BOOKING) {
+    return {
+      titleKey: "booking.cancellationRequest.changedTitle",
+      textKey: "booking.cancellationRequest.changedText",
+    };
+  }
   const key = "booking.cancellationRequest.seriesChanged";
-  if (view.value?.series?.offered) return `${key}.offered`;
-  return view.value?.cancellable ? `${key}.dateLeft` : `${key}.nothingLeft`;
+  const left = view.value?.cancellable ? "dateLeft" : "nothingLeft";
+  return {
+    titleKey: `${key}.title`,
+    textKey: `${key}.${view.value?.series?.offered ? "offered" : left}`,
+  };
 });
 const tenantLabel = computed(
   () =>
@@ -287,13 +302,16 @@ async function onSent(choice) {
  * names the reason and the tenant's hint, or what is left to cancel.
  */
 async function onFailed(failure) {
-  const changed =
-    failure.kind === CANCELLATION_REQUEST_FAILURE.SERIES_CHANGED;
-  if (changed || failure.kind === CANCELLATION_REQUEST_FAILURE.BLOCKED) {
+  const series = failure.kind === CANCELLATION_REQUEST_FAILURE.SERIES_CHANGED;
+  if (series || failure.kind === CANCELLATION_REQUEST_FAILURE.BLOCKED) {
     await refresh();
   }
-  seriesChanged.value = changed;
-  refusal.value = changed ? null : failure;
+  refusal.value = standingRefusalOf(failure, answer.value?.view);
+  changed.value = refusal.value
+    ? null
+    : series
+      ? CANCELLATION_SCOPE.SERIES
+      : CANCELLATION_SCOPE.BOOKING;
   focusResult();
 }
 

@@ -7,6 +7,7 @@ import {
   offeredScopesOf,
   readCancellationView,
   resolveCancellationRequestFailure,
+  standingRefusalOf,
 } from "~/utils/bookingCancellationRequest.js";
 import de from "~~/i18n/locales/de.json";
 import en from "~~/i18n/locales/en.json";
@@ -354,6 +355,32 @@ describe("resolveCancellationRequestFailure", () => {
     ["nothing", undefined],
   ])("names nothing for %s, so the form stays", (_, error) => {
     expect(resolveCancellationRequestFailure(error)).toBeNull();
+  });
+});
+
+describe("standingRefusalOf", () => {
+  const BLOCKED = { kind: "blocked", reason: null };
+
+  it("drops the refusal where the view read again can be cancelled", () => {
+    expect(standingRefusalOf(BLOCKED, { cancellable: true })).toBeNull();
+  });
+
+  it.each([
+    ["names the booking as blocked", { cancellable: false }],
+    ["did not load", null],
+  ])("keeps it where the view %s", (_, view) => {
+    expect(standingRefusalOf(BLOCKED, view)).toBe(BLOCKED);
+  });
+
+  it("leaves what is left of a changed series to the view", () => {
+    const failure = { kind: "seriesChanged" };
+    expect(standingRefusalOf(failure, { cancellable: false })).toBeNull();
+    expect(standingRefusalOf(failure, null)).toBeNull();
+  });
+
+  it("keeps a link that does not count", () => {
+    const failure = { kind: "invalidLink" };
+    expect(standingRefusalOf(failure, { cancellable: true })).toBe(failure);
   });
 });
 

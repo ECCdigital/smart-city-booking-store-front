@@ -63,11 +63,17 @@
         :text="partialText"
       />
       <CancellationNotice
-        v-else-if="seriesChanged && state === STATE.READY"
+        v-else-if="changed && state === STATE.READY"
         ref="clickNotice"
         tone="warning"
-        :title="$t('booking.cancellationConfirmation.series.changedTitle')"
-        :text="$t('booking.cancellationConfirmation.series.changedText')"
+        :title="
+          $t(
+            several
+              ? 'booking.cancellationConfirmation.series.changedTitle'
+              : 'booking.cancellationConfirmation.changedTitle',
+          )
+        "
+        :text="$t('booking.cancellationConfirmation.changedText')"
       />
 
       <template v-if="state === STATE.LOAD_FAILED">
@@ -139,6 +145,7 @@ import CancellationSeriesCard from "~/components/cancellation/CancellationSeries
 import { useBookings } from "~/composables/api/useBookings.js";
 import {
   isCancellationDone,
+  outcomeGroupsOf,
   readCancellationConfirmation,
   readConfirmationOutcome,
   resolveCancellationConfirmationFailure,
@@ -148,6 +155,7 @@ import {
   BLOCKED_REASON,
   CANCELLATION_REQUEST_FAILURE,
   blockedTextsOf,
+  standingRefusalOf,
 } from "~/utils/bookingCancellationRequest.js";
 import { useAuthStore } from "~~/stores/auth.js";
 import { useBookingStore } from "~~/stores/bookings.js";
@@ -235,8 +243,8 @@ const confirming = ref(false);
 const confirmFailed = ref(false);
 /** What the last click came to, as `readConfirmationOutcome` reads it. */
 const outcome = ref(null);
-/** The dates changed while they were confirmed; what is left still can be. */
-const seriesChanged = ref(false);
+/** Refused, but what the preview names by now can still be confirmed. */
+const changed = ref(false);
 /** What the page knew at the click, for when the preview is gone after it. */
 const atClick = ref({ several: false, receiptExpected: false });
 /** The refusal that ended the confirmation for good. */
@@ -281,7 +289,8 @@ const blockedTexts = computed(() =>
 );
 const blockedHint = computed(() =>
   !several.value && blockedReason.value === BLOCKED_REASON.POLICY
-    ? t("booking.cancellation.blockedDefault")
+    ? view.value?.bookings[0].contactHint ||
+      t("booking.cancellation.blockedDefault")
     : "",
 );
 const tenantLabel = computed(
@@ -294,6 +303,14 @@ const doneText = computed(() => {
     return t(`booking.cancellationConfirmation.${name}`);
   }
   const count = outcome.value.cancelled.length;
+  if (count === 0) {
+    const before = outcome.value.alreadyCancelled.length;
+    return t(
+      "booking.cancellationConfirmation.series.doneTextBefore",
+      { count: before },
+      before,
+    );
+  }
   return t(
     `booking.cancellationConfirmation.series.${name}`,
     { count },
@@ -312,28 +329,7 @@ const partialText = computed(() => {
 const failedIds = computed(() =>
   partial.value ? outcome.value.failed.map(({ id }) => id) : [],
 );
-/** Below a heading that says „Storniert“ there is no reason to name. */
-const outcomeGroups = computed(() =>
-  [
-    {
-      name: "cancelled",
-      dates: outcome.value.cancelled.map((booking) => ({
-        ...booking,
-        blockedReason: null,
-      })),
-    },
-    {
-      name: "notCancelled",
-      dates: [
-        ...outcome.value.failed.map((booking) => ({
-          ...booking,
-          reason: "failed",
-        })),
-        ...outcome.value.leftOut,
-      ],
-    },
-  ].filter(({ dates }) => dates.length > 0),
-);
+const outcomeGroups = computed(() => outcomeGroupsOf(outcome.value));
 
 const result = useTemplateRef("result");
 const clickNotice = useTemplateRef("clickNotice");
@@ -365,16 +361,16 @@ async function confirm() {
     receiptExpected:
       atClick.value.receiptExpected || view.value.receiptExpected,
   };
-  /** The page changed: the focus goes to what it says now. */
-  let changed;
+  /** The page says something new: the focus goes there. */
+  let answered;
   try {
-    changed = await onAnswered(
+    answered = await onAnswered(
       readConfirmationOutcome(
         await confirmCancellation(tenantID.value, bookingID.value, hookId.value),
       ),
     );
   } catch (error) {
-    changed = await onRefused(
+    answered = await onRefused(
       resolveCancellationConfirmationFailure(error, {
         several: several.value,
       }),
@@ -382,16 +378,19 @@ async function confirm() {
   } finally {
     confirming.value = false;
   }
-  if (changed) focusResult();
+  if (answered) focusResult();
 }
 
 /** The backend did something: what, stands at each booking of its answer. */
 async function onAnswered(answeredOutcome) {
-  if (!answeredOutcome?.cancelled.length) {
+  if (
+    !answeredOutcome?.cancelled.length &&
+    !isCancellationDone(answeredOutcome)
+  ) {
     confirmFailed.value = true;
     return false;
   }
-  seriesChanged.value = false;
+  changed.value = false;
   outcome.value = answeredOutcome;
   if (isLoggedIn.value) {
     bookingStore.fetchBookings({ force: true }).catch(() => {});
@@ -406,8 +405,7 @@ async function onAnswered(answeredOutcome) {
  * Nothing was cancelled. Without a failure named it may be tried again, which
  * the button's side card says (`false`). Where the booking stands in the way,
  * its state has changed since the page loaded: the preview, read again, names
- * the reason, or that the request went with it. Of a series it names what is
- * left, which may still be confirmed.
+ * the reason, that the request went with it, or what may still be confirmed.
  */
 async function onRefused(failure) {
   if (!failure) {
@@ -421,14 +419,8 @@ async function onRefused(failure) {
   // What the click before came to is outdated; the preview names it as well.
   outcome.value = null;
   await refresh();
-  if (
-    failure.kind === CANCELLATION_REQUEST_FAILURE.SERIES_CHANGED ||
-    (several.value && view.value)
-  ) {
-    seriesChanged.value = true;
-  } else {
-    refusal.value = failure;
-  }
+  refusal.value = standingRefusalOf(failure, view.value);
+  changed.value = refusal.value === null;
   return true;
 }
 </script>

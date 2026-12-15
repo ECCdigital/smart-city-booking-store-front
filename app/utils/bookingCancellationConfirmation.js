@@ -3,6 +3,7 @@ import {
   CANCELLATION_REQUEST_FAILURE,
   CANCELLATION_SCOPE,
   readBlockedReason,
+  readContactHint,
   readRefundPreview,
   resolveCancellationRequestFailure,
 } from "~/utils/bookingCancellationRequest.js";
@@ -107,7 +108,8 @@ function expectsReceipt(entriesLeft) {
  * The backend's preview of a cancellation request, read into what the page
  * shows; `null` for an answer that names no booking. `bookings` are those of
  * the request, one for a single booking, each `cancellable` or with the
- * reason it is left out. `cancellable` at the top speaks of all of them
+ * reason it is left out and, where the policy is it, the tenant's hint whom
+ * to ask instead. `cancellable` at the top speaks of all of them
  * together, so one that is over does not hide the rest.
  *
  * @param {Record<string, unknown> | null} answer
@@ -115,6 +117,7 @@ function expectsReceipt(entriesLeft) {
 export function readCancellationConfirmation(answer) {
   const bookings = readBookings(answer, (entry) => ({
     cancellable: entry.cancellable === true,
+    contactHint: readContactHint(entry),
   }));
   if (bookings.length === 0) {
     return null;
@@ -134,26 +137,29 @@ export function readCancellationConfirmation(answer) {
 
 /**
  * What the confirmation did with each booking of the request; `null` for an
- * answer that names none. One cancelled before, as by the first of two tries,
- * counts as cancelled.
+ * answer that names none. `cancelled` are those of this click;
+ * `alreadyCancelled` were so before it, as by the first of two tries.
  *
  * @param {{ bookings?: { outcome?: string, blockedReason?: string | null }[] } | null} answer
- * @returns {{ cancelled: object[], failed: object[], leftOut: object[] } | null}
+ * @returns {{ cancelled: object[], alreadyCancelled: object[], failed: object[], leftOut: object[] } | null}
  */
 export function readConfirmationOutcome(answer) {
-  const outcome = { cancelled: [], failed: [], leftOut: [] };
+  const outcome = {
+    cancelled: [],
+    alreadyCancelled: [],
+    failed: [],
+    leftOut: [],
+  };
   const bookings = readBookings(answer, ({ outcome }) => ({ outcome }));
   for (const { outcome: name, ...booking } of bookings) {
-    if (
-      name === "cancelled" ||
-      (name === "left_out" &&
-        booking.blockedReason === BLOCKED_REASON.CANCELLED)
-    ) {
+    if (name === "cancelled") {
       outcome.cancelled.push(booking);
-    } else if (name === "left_out") {
-      outcome.leftOut.push(booking);
-    } else {
+    } else if (name !== "left_out") {
       outcome.failed.push(booking);
+    } else if (booking.blockedReason === BLOCKED_REASON.CANCELLED) {
+      outcome.alreadyCancelled.push(booking);
+    } else {
+      outcome.leftOut.push(booking);
     }
   }
   return bookings.length > 0 ? outcome : null;
@@ -163,17 +169,18 @@ export function readConfirmationOutcome(answer) {
  * The outcome where the request no longer counts by the time the page reads
  * it again: a second click at the same moment cancelled the failed ones too.
  */
-export function settledOutcomeOf({ cancelled, failed, leftOut }) {
+export function settledOutcomeOf({ failed, alreadyCancelled, ...outcome }) {
   return {
-    cancelled: sortedByTime([...cancelled, ...failed]),
+    ...outcome,
+    alreadyCancelled: sortedByTime([...alreadyCancelled, ...failed]),
     failed: [],
-    leftOut,
   };
 }
 
 /**
- * Whether the confirmation cancelled all it could. A date left out does not
- * stand in the way, a failed one can be confirmed again.
+ * Whether all that could be is cancelled, by this click or by one at the same
+ * moment. A date left out does not stand in the way, a failed one can be
+ * confirmed again.
  *
  * @param {ReturnType<typeof readConfirmationOutcome>} outcome
  * @returns {boolean}
@@ -181,9 +188,36 @@ export function settledOutcomeOf({ cancelled, failed, leftOut }) {
 export function isCancellationDone(outcome) {
   return (
     outcome !== null &&
-    outcome.cancelled.length > 0 &&
+    outcome.cancelled.length + outcome.alreadyCancelled.length > 0 &&
     outcome.failed.length === 0
   );
+}
+
+/**
+ * The dates of a series by what came of them, as `CancellationSeriesCard`
+ * lists them, without the empty groups. Below a heading that says
+ * „Storniert“ there is no reason to name.
+ *
+ * @param {NonNullable<ReturnType<typeof readConfirmationOutcome>>} outcome
+ */
+export function outcomeGroupsOf({
+  cancelled,
+  alreadyCancelled,
+  failed,
+  leftOut,
+}) {
+  const unreasoned = (booking) => ({ ...booking, blockedReason: null });
+  return [
+    { name: "cancelled", dates: cancelled.map(unreasoned) },
+    { name: "alreadyCancelled", dates: alreadyCancelled.map(unreasoned) },
+    {
+      name: "notCancelled",
+      dates: [
+        ...failed.map((booking) => ({ ...booking, reason: "failed" })),
+        ...leftOut,
+      ],
+    },
+  ].filter(({ dates }) => dates.length > 0);
 }
 
 /**

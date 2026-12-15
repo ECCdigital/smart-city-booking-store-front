@@ -32,6 +32,13 @@
           <UIcon name="i-lucide-info" class="mt-0.5 h-4 w-4 shrink-0" />
           <span>{{ reasonOf(date) }}</span>
         </p>
+        <!-- The tenant's own words, line breaks kept. -->
+        <p
+          v-if="date.contactHint"
+          class="mt-1 whitespace-pre-line text-gray-700 dark:text-gray-200"
+        >
+          {{ date.contactHint }}
+        </p>
       </li>
     </ul>
     <!-- One button that stays, so the focus does when the list unfolds. -->
@@ -86,7 +93,8 @@ const props = defineProps({
   /**
    * As `readBookedDate` reads them, with the booking number as `id` where
    * the backend names it, and `reason`, a key of
-   * `booking.cancellationConfirmation.series.reason`, else `blockedReason`.
+   * `booking.cancellationConfirmation.series.reason`, else `blockedReason`;
+   * `contactHint` whom to ask instead.
    */
   dates: {
     type: Array,

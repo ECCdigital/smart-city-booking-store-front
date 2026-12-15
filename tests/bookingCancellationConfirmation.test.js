@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   isCancellationDone,
+  outcomeGroupsOf,
   readCancellationConfirmation,
   readConfirmationOutcome,
   resolveCancellationConfirmationFailure,
@@ -71,6 +72,7 @@ const readEntryOf = (overrides = {}) => ({
   ...BOOKING,
   cancellable: true,
   blockedReason: null,
+  contactHint: "",
   ...overrides,
 });
 
@@ -90,6 +92,22 @@ describe("readCancellationConfirmation", () => {
       refunds: [{ paid: true, several: false, preview: REFUND }],
     });
     expect(view.bookings).toEqual([readEntryOf()]);
+  });
+
+  it("reads the tenant's hint where the policy forbids it", () => {
+    const view = readCancellationConfirmation(
+      blockedPreviewOf(
+        blockedEntryOf("policy", {
+          contactHint: " Bitte rufen Sie uns an: 0123 456789 ",
+        }),
+        blockedEntryOf("policy", { id: "B-2", contactHint: null }),
+      ),
+    );
+
+    expect(view.bookings.map(({ contactHint }) => contactHint)).toEqual([
+      "Bitte rufen Sie uns an: 0123 456789",
+      "",
+    ]);
   });
 
   it("takes the refund from the top, over every booking", () => {
@@ -382,6 +400,7 @@ describe("readConfirmationOutcome", () => {
       ),
     ).toEqual({
       cancelled: [["B-1", null]],
+      alreadyCancelled: [],
       failed: [["B-2", null]],
       leftOut: [
         ["B-3", "ended"],
@@ -390,17 +409,19 @@ describe("readConfirmationOutcome", () => {
     });
   });
 
-  it("counts a date cancelled before as cancelled, as after a second try", () => {
+  it("sets a date cancelled before apart from those this click cancelled", () => {
     expect(
       idsOf(
         readConfirmationOutcome(
           answerOf(["B-1", "left_out", "cancelled"], ["B-2", "cancelled"]),
         ),
-      ).cancelled,
-    ).toEqual([
-      ["B-1", "cancelled"],
-      ["B-2", null],
-    ]);
+      ),
+    ).toEqual({
+      cancelled: [["B-2", null]],
+      alreadyCancelled: [["B-1", "cancelled"]],
+      failed: [],
+      leftOut: [],
+    });
   });
 
   it("counts an outcome it does not know as failed", () => {
@@ -419,7 +440,23 @@ describe("readConfirmationOutcome", () => {
     );
     expect(doneOf(["B-1", "cancelled"], ["B-2", "failed"])).toBe(false);
     expect(doneOf(["B-1", "failed"])).toBe(false);
+    expect(
+      doneOf(["B-1", "left_out", "cancelled"], ["B-2", "failed"]),
+    ).toBe(false);
     expect(doneOf(["B-1", "left_out", "ended"])).toBe(false);
+  });
+
+  it("is done where a click at the same moment cancelled them all", () => {
+    expect(
+      isCancellationDone(
+        readConfirmationOutcome(
+          answerOf(
+            ["B-1", "left_out", "cancelled"],
+            ["B-2", "left_out", "ended"],
+          ),
+        ),
+      ),
+    ).toBe(true);
   });
 
   it("settles the failed ones where the request is gone by then", () => {
@@ -434,14 +471,60 @@ describe("readConfirmationOutcome", () => {
     );
 
     expect(idsOf(settled)).toEqual({
-      cancelled: [
-        ["B-1", null],
-        ["B-2", null],
-      ],
+      cancelled: [["B-2", null]],
+      alreadyCancelled: [["B-1", null]],
       failed: [],
       leftOut: [["B-3", "ended"]],
     });
     expect(isCancellationDone(settled)).toBe(true);
+  });
+
+  it("lists the dates by what came of them, cancelled before apart", () => {
+    const groups = outcomeGroupsOf(
+      readConfirmationOutcome(
+        answerOf(
+          ["B-1", "left_out", "cancelled"],
+          ["B-2", "cancelled"],
+          ["B-3", "left_out", "ended"],
+          ["B-4", "failed"],
+        ),
+      ),
+    );
+
+    expect(
+      groups.map(({ name, dates }) => [
+        name,
+        dates.map(({ id, reason, blockedReason }) => [
+          id,
+          reason ?? blockedReason,
+        ]),
+      ]),
+    ).toEqual([
+      ["cancelled", [["B-2", null]]],
+      ["alreadyCancelled", [["B-1", null]]],
+      [
+        "notCancelled",
+        [
+          ["B-4", "failed"],
+          ["B-3", "ended"],
+        ],
+      ],
+    ]);
+    for (const { booking } of [de, en]) {
+      for (const { name } of groups) {
+        expect(booking.cancellationConfirmation.series[name]).toBeTypeOf(
+          "string",
+        );
+      }
+    }
+  });
+
+  it("leaves out a group without dates", () => {
+    expect(
+      outcomeGroupsOf(
+        readConfirmationOutcome(answerOf(["B-1", "cancelled"])),
+      ).map(({ name }) => name),
+    ).toEqual(["cancelled"]);
   });
 
   it.each([null, undefined, "", {}, { bookings: [] }])(

@@ -1398,6 +1398,8 @@
         "datesHeading": "Termine der Serie, die storniert werden sollen ({count})",
         "seriesOnly": "Andere Termine der Serie lassen sich noch stornieren, aber nur zusammen."
       },
+      "changedTitle": "Die Buchung hat sich inzwischen geändert",
+      "changedText": "Ihre Stornoanfrage wurde nicht gesendet. Die Angaben sind neu geladen. Bitte prüfen Sie sie und senden Sie die Stornoanfrage noch einmal ab. Ihre Eingaben sind noch da.",
       "seriesChanged": {
         "title": "Die Serie hat sich inzwischen geändert",
         "offered": "Ihre Stornoanfrage wurde nicht gesendet. Die Angaben sind neu geladen. Bitte prüfen Sie die Termine und den Betrag und senden Sie die Stornoanfrage noch einmal ab. Ihre Eingaben sind noch da.",
@@ -1476,11 +1478,14 @@
       "doneTitle": "Ihre Stornierung ist abgeschlossen",
       "doneText": "Die Buchung ist storniert. Eine Bestätigung ist an die E-Mail-Adresse der Buchung unterwegs.",
       "doneTextPriced": "Die Buchung ist storniert. Der Stornobeleg ist an die E-Mail-Adresse der Buchung unterwegs. Darin steht auch der endgültige Betrag.",
+      "changedTitle": "Die Buchung hat sich inzwischen geändert",
+      "changedText": "Die Stornierung wurde nicht ausgeführt. Die Angaben sind neu geladen. Bitte prüfen Sie sie und bestätigen Sie noch einmal.",
       "series": {
         "toCancel": "Diese Termine werden storniert ({count})",
         "all": "Termine der Stornoanfrage ({count})",
         "leftOut": "Diese Termine werden nicht storniert ({count})",
         "cancelled": "Storniert ({count})",
+        "alreadyCancelled": "Bereits storniert ({count})",
         "notCancelled": "Nicht storniert ({count})",
         "reason": {
           "cancelled": "Bereits storniert.",
@@ -1499,9 +1504,9 @@
         "partialText": "Storniert: {cancelled}. Gescheitert: {failed}.",
         "partialRetry": "Bitte bestätigen Sie die übrigen Termine noch einmal.",
         "changedTitle": "Die Termine haben sich inzwischen geändert",
-        "changedText": "Die Stornierung wurde nicht ausgeführt. Die Angaben sind neu geladen. Bitte prüfen Sie sie und bestätigen Sie noch einmal.",
         "failedTitle": "Die Termine konnten nicht storniert werden.",
         "doneText": "{count} Termin ist storniert. Eine Bestätigung ist an die E-Mail-Adresse der Buchung unterwegs. | {count} Termine sind storniert. Eine Bestätigung ist an die E-Mail-Adresse der Buchung unterwegs.",
+        "doneTextBefore": "{count} Termin war bereits storniert. | {count} Termine waren bereits storniert.",
         "doneTextPriced": "{count} Termin ist storniert. Die Bestätigung mit dem Stornobeleg ist an die E-Mail-Adresse der Buchung unterwegs. Im Stornobeleg steht auch der endgültige Betrag. | {count} Termine sind storniert. Die Bestätigung mit dem Stornobeleg ist an die E-Mail-Adresse der Buchung unterwegs. Im Stornobeleg steht auch der endgültige Betrag."
       }
     },

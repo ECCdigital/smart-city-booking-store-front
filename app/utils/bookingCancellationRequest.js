@@ -34,6 +34,13 @@ export function readBlockedReason(reason) {
   return BLOCKED_REASONS.includes(reason) ? reason : null;
 }
 
+/** The tenant's hint whom to ask where its policy forbids it, else empty. */
+export function readContactHint(answer) {
+  return typeof answer?.contactHint === "string"
+    ? answer.contactHint.trim()
+    : "";
+}
+
 /** The preview, or `null` for one without the amounts to show. */
 export function readRefundPreview(preview) {
   const amounts = [
@@ -83,8 +90,7 @@ export function readCancellationView(answer) {
     paid: answer.paid === true,
     cancellable: answer.cancellable === true,
     blockedReason: readBlockedReason(answer.blockedReason),
-    contactHint:
-      typeof answer.contactHint === "string" ? answer.contactHint.trim() : "",
+    contactHint: readContactHint(answer),
     refundPreview: readRefundPreview(answer.refundPreview),
     openRequest: answer.openRequest === true,
     series: readSeries(answer.series),
@@ -228,4 +234,20 @@ export function resolveCancellationRequestFailure(error, { scope } = {}) {
     return { kind: CANCELLATION_REQUEST_FAILURE.FIELD, field, messageKey };
   }
   return null;
+}
+
+/**
+ * What stands of a refusal once the view was read again, `null` for nothing:
+ * where that says the booking can still be cancelled, it may be tried again,
+ * and of a changed series the view alone says what is left.
+ *
+ * @param {NonNullable<ReturnType<typeof resolveCancellationRequestFailure>>} failure
+ * @param {{ cancellable: boolean } | null} view
+ */
+export function standingRefusalOf(failure, view) {
+  if (failure.kind === CANCELLATION_REQUEST_FAILURE.SERIES_CHANGED) return null;
+  return failure.kind === CANCELLATION_REQUEST_FAILURE.BLOCKED &&
+    view?.cancellable
+    ? null
+    : failure;
 }
