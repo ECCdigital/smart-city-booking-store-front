@@ -12,6 +12,7 @@ Needs the backend with the signed cancellation link ([ECCdigital/tickets#1707](h
 ### Added
 
 - Cancellation page ([ECCdigital/tickets#1708](https://github.com/ECCdigital/tickets/issues/1708)): `/cancellation/:tenant/:bookingID?token=` opens from the link in the booking mails without a sign-in and without typing a name. It shows the booking and the expected refund or what stays to pay, asks for the reason and, for a paid booking, the bank details, and sends a cancellation request, which a second mail confirms. It names a request already open and why a booking cannot be cancelled. New BFF routes `GET` and `POST /api/bookings/:tenantID/:bookingId/cancellation-request`
+- „Neuen Link anfordern“ ([ECCdigital/tickets#1711](https://github.com/ECCdigital/tickets/issues/1711)): the cancellation page offers it for a link without a token, as in older mails, and for a broken one. The new link goes by mail to the address of the booking; the page says the same for every booking number and, past the backend's limit per IP, when to try again. New BFF route `POST /api/bookings/:tenantID/:bookingId/cancellation-link`, which names the visitor's address to the backend and hands its `429` on with `Retry-After`
 
 ### Changed
 

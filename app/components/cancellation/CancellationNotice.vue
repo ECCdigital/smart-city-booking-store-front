@@ -1,5 +1,9 @@
 <template>
-  <div role="alert" class="max-w-3xl rounded-2xl p-6" :class="classes.box">
+  <div
+    :role="tone === 'info' ? 'status' : 'alert'"
+    class="max-w-3xl rounded-2xl p-6"
+    :class="classes.box"
+  >
     <h2
       ref="heading"
       tabindex="-1"
@@ -25,8 +29,8 @@
 <script setup>
 /**
  * Why a cancellation page goes no further: the link does not count, the page
- * could not load, or the booking cannot be cancelled. An action goes into the
- * default slot.
+ * could not load, or the booking cannot be cancelled; with the tone `info`
+ * what comes next. An action goes into the default slot.
  */
 
 const TONES = {
@@ -42,13 +46,19 @@ const TONES = {
     title: "text-amber-900 dark:text-amber-100",
     text: "text-amber-900 dark:text-amber-100",
   },
+  /** Nothing is wrong: what happens next. */
+  info: {
+    box: "bg-gray-50 dark:bg-gray-900/60",
+    title: "text-gray-900 dark:text-white",
+    text: "text-gray-600 dark:text-gray-300",
+  },
 };
 
 const props = defineProps({
   tone: {
     type: String,
     default: "error",
-    validator: (value) => ["error", "warning"].includes(value),
+    validator: (value) => ["error", "warning", "info"].includes(value),
   },
   title: {
     type: String,

@@ -1081,7 +1081,13 @@
       "toBookings": "To my bookings",
       "login": "Sign in",
       "invalidLinkTitle": "This link is not valid",
-      "invalidLinkText": "Please use the link in the latest email about your booking and make sure it is complete. With an account you can also cancel the booking under “My bookings”. Otherwise, please contact the provider.",
+      "invalidLinkText": "It is incomplete or comes from an older email. Request a new link. It goes to the booking's email address. With an account you can also cancel the booking under “My bookings”.",
+      "newLink": {
+        "action": "Request a new link",
+        "sentTitle": "New link requested",
+        "sentText": "If the booking can be cancelled online, a new link is on its way to the booking's email address. If no email arrives, please check your spam folder or contact the provider.",
+        "failed": "The link could not be requested. Please try again."
+      },
       "loadFailedTitle": "The booking could not be loaded.",
       "loadFailedText": "Please try again in a moment.",
       "retry": "Try again",

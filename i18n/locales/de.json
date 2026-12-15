@@ -1401,7 +1401,13 @@
       "toBookings": "Zu meinen Buchungen",
       "login": "Anmelden",
       "invalidLinkTitle": "Dieser Link gilt nicht",
-      "invalidLinkText": "Bitte verwenden Sie den Link aus der neuesten E-Mail zu Ihrer Buchung und achten Sie darauf, dass er vollständig ist. Mit einem Konto können Sie die Buchung auch unter „Meine Buchungen“ stornieren. Sonst wenden Sie sich bitte an den Anbieter.",
+      "invalidLinkText": "Er ist unvollständig oder stammt aus einer älteren E-Mail. Fordern Sie einen neuen Link an. Er geht an die E-Mail-Adresse der Buchung. Mit einem Konto können Sie die Buchung auch unter „Meine Buchungen“ stornieren.",
+      "newLink": {
+        "action": "Neuen Link anfordern",
+        "sentTitle": "Neuer Link angefordert",
+        "sentText": "Wenn sich die Buchung online stornieren lässt, ist ein neuer Link an die E-Mail-Adresse der Buchung unterwegs. Kommt keine E-Mail an, sehen Sie bitte im Spam-Ordner nach oder wenden Sie sich an den Anbieter.",
+        "failed": "Der Link konnte nicht angefordert werden. Bitte versuchen Sie es erneut."
+      },
       "loadFailedTitle": "Die Buchung konnte nicht geladen werden.",
       "loadFailedText": "Bitte versuchen Sie es in einem Moment erneut.",
       "retry": "Erneut versuchen",
