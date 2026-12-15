@@ -16,7 +16,6 @@ import {
   withdrawalRequestBodyOf,
   withdrawalScopeOf,
   withdrawalTargetOf,
-  withoutWithdrawalToken,
 } from "~/utils/bookingWithdrawal.js";
 import { ibanEndingOf, maskIban } from "~/utils/iban.js";
 
@@ -456,24 +455,5 @@ describe("the IBAN in the status", () => {
     expect(ibanEndingOf(VALID_IBAN)).toBe("3000");
     expect(ibanEndingOf("DE89 **** **** 3000")).toBe("3000");
     expect(ibanEndingOf("")).toBe("");
-  });
-});
-
-describe("withoutWithdrawalToken", () => {
-  it("keeps the form's token out of the navigation's links", () => {
-    expect(
-      withoutWithdrawalToken("/withdrawal/tenant1/B-1", {
-        token: "abc",
-        lang: "en",
-      }),
-    ).toEqual({ lang: "en" });
-  });
-
-  it("leaves every other page's query as it is", () => {
-    const query = { token: "abc" };
-    expect(withoutWithdrawalToken("/password/reset", query)).toBe(query);
-    expect(withoutWithdrawalToken("/withdrawal/t/B", { a: "1" })).toEqual({
-      a: "1",
-    });
   });
 });

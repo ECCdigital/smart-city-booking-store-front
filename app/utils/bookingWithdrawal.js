@@ -106,24 +106,6 @@ export function withdrawalUrlOf(booking) {
 }
 
 /**
- * The query the navigation carries on from a page, without the token of the
- * withdrawal form: it is the guest's key to one booking and must not travel
- * to other pages' addresses. The form also stands under a tenant's prefix
- * (`/t/:tenantID/withdrawal/…`).
- *
- * @param {string} path
- * @param {Record<string, unknown>} query
- */
-export function withoutWithdrawalToken(path, query) {
-  const formPath = /^(?:\/t\/[^/]+)?\/withdrawal\//.test(String(path ?? ""));
-  if (!formPath || !query?.token) {
-    return query;
-  }
-  const { token: _token, ...rest } = query;
-  return rest;
-}
-
-/**
  * Where the action „Buchung widerrufen“ leads: the form here, or the mail
  * to the tenant where the instance has no storefront. `null` where the
  * backend offers none, for a booking that is no longer live, and while a
