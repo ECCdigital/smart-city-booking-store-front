@@ -174,21 +174,6 @@ describe("after the confirmation of a series", () => {
     expect(idsOf(flow.outcome.value.alreadyCancelled)).toEqual(["B-1"]);
   });
 
-  it("is done where a click at the same moment cancelled every date", async () => {
-    const flow = await open(entryOf("B-1"), entryOf("B-2"));
-    confirmCancellation.mockResolvedValueOnce(
-      answerOf(
-        ["B-1", "left_out", "cancelled"],
-        ["B-2", "left_out", "cancelled"],
-      ),
-    );
-
-    expect(await flow.confirm()).toBe(true);
-
-    expect(flow.state.value).toBe("done");
-    expect(flow.confirmFailed.value).toBe(false);
-  });
-
   it("settles the failed dates where the request is gone by then", async () => {
     const flow = await open(entryOf("B-1"), entryOf("B-2"));
     confirmCancellation.mockResolvedValueOnce(

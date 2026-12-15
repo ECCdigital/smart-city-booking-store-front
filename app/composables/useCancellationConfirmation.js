@@ -145,7 +145,7 @@ export function useCancellationConfirmation({ tenantID, bookingID, hookId }) {
 
   /** The backend did something: what, stands at each booking of its answer. */
   async function onAnswered(answered) {
-    if (!answered?.cancelled.length && !isCancellationDone(answered)) {
+    if (!answered?.cancelled.length) {
       confirmFailed.value = true;
       return false;
     }

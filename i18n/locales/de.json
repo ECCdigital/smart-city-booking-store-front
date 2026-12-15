@@ -1506,7 +1506,6 @@
         "changedTitle": "Die Termine haben sich inzwischen geändert",
         "failedTitle": "Die Termine konnten nicht storniert werden.",
         "doneText": "{count} Termin ist storniert. Eine Bestätigung ist an die E-Mail-Adresse der Buchung unterwegs. | {count} Termine sind storniert. Eine Bestätigung ist an die E-Mail-Adresse der Buchung unterwegs.",
-        "doneTextBefore": "{count} Termin war bereits storniert. | {count} Termine waren bereits storniert.",
         "doneTextPriced": "{count} Termin ist storniert. Die Bestätigung mit dem Stornobeleg ist an die E-Mail-Adresse der Buchung unterwegs. Im Stornobeleg steht auch der endgültige Betrag. | {count} Termine sind storniert. Die Bestätigung mit dem Stornobeleg ist an die E-Mail-Adresse der Buchung unterwegs. Im Stornobeleg steht auch der endgültige Betrag."
       }
     },

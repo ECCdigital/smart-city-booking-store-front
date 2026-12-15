@@ -1186,7 +1186,6 @@
         "changedTitle": "The dates have changed in the meantime",
         "failedTitle": "The dates could not be cancelled.",
         "doneText": "{count} date is cancelled. A confirmation is on its way to the booking's email address. | {count} dates are cancelled. A confirmation is on its way to the booking's email address.",
-        "doneTextBefore": "{count} date was already cancelled. | {count} dates were already cancelled.",
         "doneTextPriced": "{count} date is cancelled. The confirmation with the cancellation receipt is on its way to the booking's email address. The receipt also states the final amount. | {count} dates are cancelled. The confirmation with the cancellation receipt is on its way to the booking's email address. The receipt also states the final amount."
       }
     },

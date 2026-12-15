@@ -60,13 +60,12 @@ const text = computed(() => {
   const name = props.receiptExpected ? "doneTextPriced" : "doneText";
   if (!props.several) return t(`booking.cancellationConfirmation.${name}`);
 
-  const seriesText = (key, { length: count }) =>
-    t(`booking.cancellationConfirmation.series.${key}`, { count }, count);
-  const { cancelled, alreadyCancelled } = props.outcome;
-  // None where a click at the same moment was first at every date.
-  return cancelled.length > 0
-    ? seriesText(name, cancelled)
-    : seriesText("doneTextBefore", alreadyCancelled);
+  const count = props.outcome.cancelled.length;
+  return t(
+    `booking.cancellationConfirmation.series.${name}`,
+    { count },
+    count,
+  );
 });
 
 const card = useTemplateRef("card");

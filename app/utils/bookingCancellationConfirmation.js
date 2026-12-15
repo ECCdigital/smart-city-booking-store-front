@@ -178,9 +178,8 @@ export function settledOutcomeOf({ failed, alreadyCancelled, ...outcome }) {
 }
 
 /**
- * Whether all that could be is cancelled, by this click or by one at the same
- * moment. A date left out does not stand in the way, a failed one can be
- * confirmed again.
+ * Whether the confirmation cancelled all it could. A date left out does not
+ * stand in the way, a failed one can be confirmed again.
  *
  * @param {ReturnType<typeof readConfirmationOutcome>} outcome
  * @returns {boolean}
@@ -188,7 +187,7 @@ export function settledOutcomeOf({ failed, alreadyCancelled, ...outcome }) {
 export function isCancellationDone(outcome) {
   return (
     outcome !== null &&
-    outcome.cancelled.length + outcome.alreadyCancelled.length > 0 &&
+    outcome.cancelled.length > 0 &&
     outcome.failed.length === 0
   );
 }

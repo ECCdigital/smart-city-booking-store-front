@@ -446,19 +446,6 @@ describe("readConfirmationOutcome", () => {
     expect(doneOf(["B-1", "left_out", "ended"])).toBe(false);
   });
 
-  it("is done where a click at the same moment cancelled them all", () => {
-    expect(
-      isCancellationDone(
-        readConfirmationOutcome(
-          answerOf(
-            ["B-1", "left_out", "cancelled"],
-            ["B-2", "left_out", "ended"],
-          ),
-        ),
-      ),
-    ).toBe(true);
-  });
-
   it("settles the failed ones where the request is gone by then", () => {
     const settled = settledOutcomeOf(
       readConfirmationOutcome(
