@@ -77,6 +77,22 @@ export function useFormatting() {
     return `${formatDate(from)} – ${formatDate(to)}`;
   }
 
+  /**
+   * A period for lists, its days with their weekday, and the day once where
+   * it begins and ends on the same: Di., 20.10.2026, 18:00 – 22:30. Empty
+   * without both ends.
+   */
+  function formatPeriod(from, to) {
+    if (!from || !to) {
+      return "";
+    }
+    const momentOf = (date) =>
+      `${formatDay(date, { weekday: "short" })}, ${formatTime(date)}`;
+    const sameDay =
+      new Date(from).toDateString() === new Date(to).toDateString();
+    return `${momentOf(from)} – ${sameDay ? formatTime(to) : momentOf(to)}`;
+  }
+
   function formateDateToTimestamp(date, time = "00:00") {
     const isoString = `${date}T${time}:00`;
     const isoDate = new Date(isoString);
@@ -136,6 +152,7 @@ export function useFormatting() {
     formatDay,
     formatTime,
     formatDateRange,
+    formatPeriod,
     formatPrice,
     formatNumber,
     formateDateToTimestamp,
