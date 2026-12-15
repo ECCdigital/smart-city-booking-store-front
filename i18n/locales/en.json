@@ -130,6 +130,7 @@
       "accountBookings": "My bookings",
       "accountBookingDetail": "Booking details",
       "cancellation": "Cancel booking",
+      "cancellationConfirmation": "Confirm cancellation",
       "withdrawal": "Withdraw from booking",
       "accountProofs": "Submit proofs",
       "accountKeys": "Keys",
@@ -1107,6 +1108,20 @@
           "text": "This booking cannot be cancelled online. Please contact the provider."
         }
       }
+    },
+    "cancellationConfirmation": {
+      "title": "Confirm cancellation",
+      "intro": "You have requested a cancellation. Please check the details. Nothing is cancelled until you click “{button}”.",
+      "loading": "Loading cancellation request …",
+      "amountHeading": "Refund and costs",
+      "submitHint": "The cancellation takes effect immediately and cannot be undone.",
+      "loadFailedTitle": "The cancellation request could not be loaded.",
+      "invalidLinkTitle": "This link is no longer valid",
+      "invalidLinkText": "The cancellation request has already been confirmed, was replaced by a newer one or no longer exists. If your booking is not cancelled yet, please use the link in the latest email about the cancellation. You can also send a new cancellation request through the cancellation link in your booking email.",
+      "doneBadge": "Cancelled",
+      "doneTitle": "Your cancellation is complete",
+      "doneText": "The booking is cancelled. A confirmation is on its way to the booking's email address.",
+      "doneTextPriced": "The booking is cancelled. The cancellation receipt is on its way to the booking's email address. It also states the final amount."
     },
     "withdrawal": {
       "action": "Withdraw from booking",

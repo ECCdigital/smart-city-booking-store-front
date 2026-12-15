@@ -130,6 +130,7 @@
       "accountBookings": "Meine Buchungen",
       "accountBookingDetail": "Buchungsdetails",
       "cancellation": "Buchung stornieren",
+      "cancellationConfirmation": "Stornierung bestätigen",
       "withdrawal": "Buchung widerrufen",
       "accountProofs": "Nachweise einreichen",
       "accountKeys": "Schlüssel",
@@ -1427,6 +1428,20 @@
           "text": "Diese Buchung lässt sich nicht online stornieren. Bitte wenden Sie sich an den Anbieter."
         }
       }
+    },
+    "cancellationConfirmation": {
+      "title": "Stornierung bestätigen",
+      "intro": "Sie haben eine Stornoanfrage gestellt. Bitte prüfen Sie die Angaben. Storniert wird erst, wenn Sie auf „{button}“ klicken.",
+      "loading": "Stornoanfrage wird geladen …",
+      "amountHeading": "Erstattung und Kosten",
+      "submitHint": "Die Stornierung gilt sofort und lässt sich nicht rückgängig machen.",
+      "loadFailedTitle": "Die Stornoanfrage konnte nicht geladen werden.",
+      "invalidLinkTitle": "Dieser Link gilt nicht mehr",
+      "invalidLinkText": "Die Stornoanfrage ist schon bestätigt, durch eine neuere ersetzt oder entfallen. Ist Ihre Buchung noch nicht storniert, verwenden Sie bitte den Link aus der neuesten E-Mail zur Stornierung. Sie können auch über den Storno-Link in Ihrer Buchungsmail eine neue Stornoanfrage stellen.",
+      "doneBadge": "Storniert",
+      "doneTitle": "Ihre Stornierung ist abgeschlossen",
+      "doneText": "Die Buchung ist storniert. Eine Bestätigung ist an die E-Mail-Adresse der Buchung unterwegs.",
+      "doneTextPriced": "Die Buchung ist storniert. Der Stornobeleg ist an die E-Mail-Adresse der Buchung unterwegs. Darin steht auch der endgültige Betrag."
     },
     "withdrawal": {
       "action": "Buchung widerrufen",

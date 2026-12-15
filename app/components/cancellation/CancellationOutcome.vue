@@ -6,9 +6,10 @@
       class="rounded-md bg-gray-50 p-6 dark:bg-gray-900/60 md:p-8"
     >
       <span
-        class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-900 dark:bg-amber-900/60 dark:text-amber-100"
+        class="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium"
+        :class="TONES[tone].badge"
       >
-        <UIcon :name="icon" class="h-3.5 w-3.5" />
+        <UIcon :name="TONES[tone].icon" class="h-3.5 w-3.5" />
         {{ badge }}
       </span>
 
@@ -72,15 +73,31 @@ import { useAuthStore } from "~~/stores/auth.js";
  * (`focus()`). The default slot holds the paragraphs.
  */
 
+const TONES = {
+  /** Something is still to happen. */
+  pending: {
+    badge:
+      "bg-amber-100 text-amber-900 dark:bg-amber-900/60 dark:text-amber-100",
+    icon: "i-lucide-hourglass",
+  },
+  /** It is done. */
+  done: {
+    badge:
+      "bg-emerald-100 text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-100",
+    icon: "i-lucide-check",
+  },
+};
+
 defineProps({
-  /** The state in a word or two, with its icon. */
+  tone: {
+    type: String,
+    default: "pending",
+    validator: (value) => ["pending", "done"].includes(value),
+  },
+  /** The state in a word or two. */
   badge: {
     type: String,
     required: true,
-  },
-  icon: {
-    type: String,
-    default: "i-lucide-hourglass",
   },
   title: {
     type: String,

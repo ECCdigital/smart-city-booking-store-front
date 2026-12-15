@@ -161,6 +161,44 @@ export function useBookings() {
     }
   };
 
+  /** The BFF route of „Stornierung bestätigen“, for preview and click. */
+  const cancellationConfirmationPath = (tenantID, bookingId) =>
+    `/api/bookings/${encodeURIComponent(tenantID)}/${encodeURIComponent(bookingId)}/cancellation-confirmation`;
+
+  /**
+   * What a cancellation request would cancel now, for whoever holds the link
+   * of the second mail; `readCancellationConfirmation` reads it. Throws the
+   * BFF error: 404 for a link that no longer counts.
+   */
+  const getCancellationConfirmation = async (tenantID, bookingId, hookId) => {
+    const api = useApiClient();
+    const { data, error } = await api.get(
+      cancellationConfirmationPath(tenantID, bookingId),
+      { query: { hookId } },
+    );
+    if (error) {
+      throw error;
+    }
+    return data?.data;
+  };
+
+  /**
+   * Confirms the cancellation request: this cancels. `isCancellationDone`
+   * reads the answer, `resolveCancellationConfirmationFailure` the BFF error
+   * it throws.
+   */
+  const confirmCancellation = async (tenantID, bookingId, hookId) => {
+    const api = useApiClient();
+    const { data, error } = await api.post(
+      cancellationConfirmationPath(tenantID, bookingId),
+      { hookId },
+    );
+    if (error) {
+      throw error;
+    }
+    return data?.data;
+  };
+
   /**
    * The withdrawal form of a booking, for a guest
    * with the token from the mail or for the signed-in owner without one.
@@ -208,5 +246,7 @@ export function useBookings() {
     cancelBooking,
     getCancellationView,
     requestCancellation,
+    getCancellationConfirmation,
+    confirmCancellation,
   };
 }
