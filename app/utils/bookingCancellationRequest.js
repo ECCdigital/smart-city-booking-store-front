@@ -25,8 +25,13 @@ export const BLOCKED_REASON = Object.freeze({
 
 const BLOCKED_REASONS = Object.values(BLOCKED_REASON);
 
+/** The reason as one of `BLOCKED_REASON`, `null` for none and one unknown. */
+export function readBlockedReason(reason) {
+  return BLOCKED_REASONS.includes(reason) ? reason : null;
+}
+
 /** The preview, or `null` for one without the amounts to show. */
-function readRefundPreview(preview) {
+export function readRefundPreview(preview) {
   const amounts = [
     preview?.originalAmountEur,
     preview?.refundAmountEur,
@@ -53,9 +58,7 @@ export function readCancellationView(answer) {
     tenantName: typeof answer.tenantName === "string" ? answer.tenantName : "",
     paid: answer.paid === true,
     cancellable: answer.cancellable === true,
-    blockedReason: BLOCKED_REASONS.includes(answer.blockedReason)
-      ? answer.blockedReason
-      : null,
+    blockedReason: readBlockedReason(answer.blockedReason),
     contactHint:
       typeof answer.contactHint === "string" ? answer.contactHint.trim() : "",
     refundPreview: readRefundPreview(answer.refundPreview),
