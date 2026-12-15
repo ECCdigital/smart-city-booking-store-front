@@ -1,4 +1,5 @@
 import type { UpstreamError } from "~~/server/utils/upstreamError";
+import { clientIpHeaders, throwIfRateLimited } from "~~/server/utils/rateLimit";
 import { apiFetch } from "~~/server/api/utils/serverFetch.ts";
 
 /** Card sign-in answers with one of two shapes, told apart by the flag. */
@@ -25,6 +26,7 @@ export default defineEventHandler(async (event) => {
     try {
         const response = await apiFetch<CardSigninResponse>("/auth/card/signin", {
             method: "POST",
+            headers: clientIpHeaders(event),
             body: { appId, publicId, secret },
         });
 
@@ -66,6 +68,7 @@ export default defineEventHandler(async (event) => {
             },
         };
     } catch (err) {
+        throwIfRateLimited(event, err);
         const error = err as UpstreamError;
         throw createError({
             statusCode: error.response?.status || 500,
