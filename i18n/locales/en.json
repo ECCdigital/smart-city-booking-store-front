@@ -626,6 +626,7 @@
     "quantityDecrease": "Decrease quantity: {item}",
     "quantityIncrease": "Increase quantity: {item}",
     "quantityInput": "Quantity for {item}",
+    "quantityFollowsHint": "Quantity follows: {items}",
     "quantityFixed": "Quantity for {item}: {amount}",
     "data": {
       "contactSectionTitle": "Contact details",

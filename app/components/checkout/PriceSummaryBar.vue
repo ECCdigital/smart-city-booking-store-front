@@ -48,6 +48,14 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  /**
+   * By the id of a position whose amount follows others the titles of those;
+   * its amount is shown, not chosen.
+   */
+  followedTitles: {
+    type: Object,
+    default: () => ({}),
+  },
   /** The tenant's refund scale, sorted; empty where nothing would be refunded. */
   cancellationRefundTiers: {
     type: Array,
@@ -133,8 +141,18 @@ function isAtMax(id) {
   return max != null && currentAmount(id) >= max;
 }
 
-/** When min === max the quantity cannot change — show a static value. */
+/** Shown at a position whose quantity follows others instead of a choice. */
+function followsHint(id) {
+  const items = props.followedTitles[id];
+  return items ? t("checkout.quantityFollowsHint", { items }) : null;
+}
+
+/**
+ * Where it follows others or min === max the quantity cannot be chosen:
+ * show a static value.
+ */
 function isQuantityFixed(id) {
+  if (followsHint(id)) return true;
   const max = maxAmount(id);
   return max != null && max <= minAmount(id);
 }
@@ -173,7 +191,13 @@ function perBookingHint(id) {
   return t("checkout.maxAmountPerBookingHint", { max });
 }
 
+/** Why the quantity at a position stops or is not to choose. */
+function quantityHint(id) {
+  return followsHint(id) ?? perBookingHint(id);
+}
+
 function maxHint(id) {
+  if (followsHint(id)) return followsHint(id);
   const max = maxAmount(id);
   if (max == null) return undefined;
   return perBookingHint(id) ?? t("checkout.maxAmountHint", { max });
@@ -356,10 +380,10 @@ const hasContent = computed(() => {
               item.label
             }}</span>
             <span
-              v-if="!item.skipQuantity && perBookingHint(item.id)"
+              v-if="!item.skipQuantity && quantityHint(item.id)"
               class="block text-xs text-gray-500 dark:text-gray-400 mt-0.5"
             >
-              {{ perBookingHint(item.id) }}
+              {{ quantityHint(item.id) }}
             </span>
           </div>
 

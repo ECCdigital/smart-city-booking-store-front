@@ -1,0 +1,121 @@
+import {
+  type BookableAmountLimits,
+  resolveMaxAmount,
+  resolvePerBookingLimit,
+} from "./amountLimits";
+
+/** An entry of a bookable's `checkoutBookableIds`. */
+export interface CheckoutAddonEntry {
+  bookableId: string;
+  mandatory?: boolean;
+  /** The amount of a mandatory add-on is chosen, not synchronous. */
+  freeAmount?: boolean;
+}
+
+export interface CheckoutBookable extends BookableAmountLimits {
+  id: string;
+  checkoutBookableIds?: CheckoutAddonEntry[] | null;
+}
+
+export interface CheckoutPosition {
+  id: string;
+  /** The amount the backend books. */
+  amount: number;
+  /** A position of the cart requires it, so it cannot be taken out. */
+  isRequired: boolean;
+  /** The positions whose amount it has; empty where its amount is chosen. */
+  follows: string[];
+  /** The cap of a chosen amount, with those of the positions following it. */
+  max: number | null;
+  /** The maximum per booking among them, null where none has one. */
+  maxPerBooking: number | null;
+}
+
+export function mandatoryAddonsOf(
+  bookable: CheckoutBookable | null | undefined,
+): CheckoutAddonEntry[] {
+  return (bookable?.checkoutBookableIds ?? []).filter(
+    (entry) => entry?.mandatory,
+  );
+}
+
+function strictest(limits: (number | null)[]): number | null {
+  const set = limits.filter((limit) => limit != null);
+  return set.length > 0 ? Math.min(...set) : null;
+}
+
+/**
+ * The cart of a checkout as the backend books it (its
+ * `resolveCheckoutItems`): the chosen positions, the lead first, then the
+ * mandatory add-ons they require, those of an add-on too.
+ *
+ * A synchronous add-on has the amount of the position that requires it, the
+ * largest of several, also where it is the lead. One set free keeps the
+ * amount chosen, 1 without a choice. Of positions that require each other the
+ * first is chosen and the others follow.
+ *
+ * `amounts` holds the chosen amounts by id, also of an add-on that only came
+ * along; `bookableOf` gives a loaded bookable, an id without one is left out.
+ */
+export function resolveCheckoutCart(
+  chosenIds: string[],
+  amounts: Record<string, number | null | undefined>,
+  bookableOf: (id: string) => CheckoutBookable | null | undefined,
+): CheckoutPosition[] {
+  // A Set keeps the ids added while it is walked: the add-ons of add-ons.
+  const ids = new Set(chosenIds.filter((id) => bookableOf(id)));
+  const requiredIds = new Set<string>();
+  const leaders = new Map<string, string[]>();
+  for (const id of ids) {
+    for (const { bookableId, freeAmount } of mandatoryAddonsOf(
+      bookableOf(id),
+    )) {
+      if (bookableId === id || !bookableOf(bookableId)) continue;
+      ids.add(bookableId);
+      requiredIds.add(bookableId);
+      if (freeAmount !== true) {
+        leaders.set(bookableId, [...(leaders.get(bookableId) ?? []), id]);
+      }
+    }
+  }
+
+  /** Every position the amount of `id` follows, directly or through another. */
+  const followedBy = (id: string, found = new Set<string>()) => {
+    for (const leader of leaders.get(id) ?? []) {
+      if (!found.has(leader)) {
+        found.add(leader);
+        followedBy(leader, found);
+      }
+    }
+    return found;
+  };
+  const order = [...ids];
+  const followed = new Map(order.map((id) => [id, followedBy(id)]));
+  const isChosen = (id: string) =>
+    [...followed.get(id)!].every(
+      (leader) =>
+        followed.get(leader)!.has(id) &&
+        order.indexOf(id) <= order.indexOf(leader),
+    );
+
+  return order.map((id) => {
+    const choosable = isChosen(id);
+    const sources = [id, ...followed.get(id)!].filter(isChosen);
+    const chosenAmounts = sources
+      .map((source) => Number(amounts[source]))
+      .map((amount) => (amount > 0 ? amount : 1));
+    const bound = choosable
+      ? order.filter((other) => other === id || followed.get(other)!.has(id))
+      : [id];
+    return {
+      id,
+      amount: Math.max(...chosenAmounts),
+      isRequired: requiredIds.has(id),
+      follows: choosable ? [] : (leaders.get(id) ?? []),
+      max: strictest(bound.map((other) => resolveMaxAmount(bookableOf(other)))),
+      maxPerBooking: strictest(
+        bound.map((other) => resolvePerBookingLimit(bookableOf(other))),
+      ),
+    };
+  });
+}

@@ -53,10 +53,7 @@ import {
   isLoginRefusal,
   isLoginRequiredPermissionError,
 } from "~/utils/checkoutLogin.js";
-import {
-  resolveMaxAmount,
-  resolvePerBookingLimit,
-} from "~/utils/amountLimits";
+import { resolveCheckoutCart } from "~/utils/checkoutCart";
 import {
   BOOKING_STATUS,
   resolveBookingStatus,
@@ -227,15 +224,15 @@ const {
           fetchCheckoutPermissions(tenantID, bookableID),
         ]);
 
-      const additionalBookables = await loadCheckoutAddons(
-        leadBookable?.checkoutBookableIds,
-        (id) => fetchBookable(id, tenantID),
+      const addons = await loadCheckoutAddons(leadBookable, (id) =>
+        fetchBookable(id, tenantID),
       );
 
       return {
         leadBookable,
         tenant,
-        additionalBookables,
+        additionalBookables: addons.offered,
+        requiredBookables: addons.required,
         paymentProviders: Array.isArray(paymentProviders)
           ? paymentProviders
           : [],
@@ -359,21 +356,23 @@ const additionalBookables = computed(
   () => data.value?.additionalBookables || [],
 );
 
-/** The offer of the checkout with this id: the lead one or an add-on. */
-function bookableOf(id) {
-  return id === bookableID
-    ? leadBookable.value
-    : additionalBookables.value.find((entry) => entry.item.id === id)?.item;
-}
+/** The offers of the checkout by id: the lead one and every add-on. */
+const bookablesById = computed(
+  () =>
+    new Map(
+      [
+        leadBookable.value,
+        ...additionalBookables.value.map((entry) => entry.item),
+        ...(data.value?.requiredBookables || []),
+      ]
+        .filter(Boolean)
+        .map((item) => [item.id, item]),
+    ),
+);
 
-/**
- * The offers a series or group is checked with: the lead one and the
- * add-ons chosen.
- */
-const selectedBookables = computed(() => [
-  leadBookable.value,
-  ...selectedAdditionalBookables.value.map(bookableOf),
-]);
+function bookableOf(id) {
+  return bookablesById.value.get(id);
+}
 
 /**
  * The `params` of a refusal, with the limits of the duration the offers it
@@ -383,12 +382,6 @@ const selectedBookables = computed(() => [
 function refusalParams(apiError, bookables) {
   return { ...durationLimitsOf(...bookables), ...(apiError.params || {}) };
 }
-
-const mandatoryBookableIds = computed(() =>
-  additionalBookables.value
-    .filter((entry) => entry.mandatory)
-    .map((entry) => entry.item.id),
-);
 
 const checkoutID = ref(null);
 const checkoutSubmitting = ref(false);
@@ -410,7 +403,44 @@ const isPriceCheckOpen = computed(
 const selectedTimePeriod = ref({ start: null, end: null });
 const selectedAdditionalBookables = ref([]);
 
-const amounts = ref({});
+/** The amounts the booker chose; `amounts` holds what is booked. */
+const chosenAmounts = ref({});
+
+/**
+ * The cart as the backend books it: the lead offer, the add-ons chosen and
+ * the mandatory ones, with their amounts (ECCdigital/tickets#250).
+ */
+const cart = computed(() =>
+  resolveCheckoutCart(
+    [bookableID, ...selectedAdditionalBookables.value],
+    chosenAmounts.value,
+    bookableOf,
+  ),
+);
+
+const amounts = computed(() =>
+  Object.fromEntries(cart.value.map(({ id, amount }) => [id, amount])),
+);
+
+const requiredIds = computed(() =>
+  cart.value.filter((position) => position.isRequired).map(({ id }) => id),
+);
+
+/** The titles of the positions an amount follows, by the following id. */
+const followedTitles = computed(() =>
+  Object.fromEntries(
+    cart.value
+      .filter((position) => position.follows.length > 0)
+      .map(({ id, follows }) => [
+        id,
+        follows.map((other) => bookableOf(other)?.title).join(", "),
+      ]),
+  ),
+);
+
+function cartItems() {
+  return cart.value.map(({ id, amount }) => ({ bookableId: id, amount }));
+}
 
 usePageTitle(() =>
   leadBookable.value?.title
@@ -498,42 +528,31 @@ const checkoutStateStorageKey = computed(
   () => `checkout-state:${String(tenantID ?? "")}:${String(bookableID ?? "")}`,
 );
 
-const bookablesInCheckout = computed(() => {
-  const out = [];
-  if (leadBookable.value) out.push(leadBookable.value);
-  for (const bid of selectedAdditionalBookables.value) {
-    const entry = additionalBookables.value.find((e) => e.item.id === bid);
-    if (entry?.item) out.push(entry.item);
-  }
-  return out;
-});
+/** The offers of the cart, the lead one first. */
+const bookablesInCheckout = computed(() =>
+  cart.value.map(({ id }) => bookableOf(id)),
+);
 
-const maxAmounts = computed(() => {
-  const map = {};
-  for (const b of bookablesInCheckout.value) {
-    if (!b?.id) continue;
-    const mandatory = mandatoryBookableIds.value.includes(b.id);
-    const max = resolveMaxAmount(b, { mandatory });
-    if (max != null) map[b.id] = max;
-  }
-  return map;
-});
+const maxAmounts = computed(() =>
+  Object.fromEntries(
+    cart.value
+      .filter((position) => position.max != null)
+      .map(({ id, max }) => [id, max]),
+  ),
+);
 
 /** Per-booking limits, so the summary can tell them from capacity. */
-const maxAmountsPerBooking = computed(() => {
-  const map = {};
-  for (const b of bookablesInCheckout.value) {
-    if (!b?.id) continue;
-    const mandatory = mandatoryBookableIds.value.includes(b.id);
-    const limit = resolvePerBookingLimit(b, { mandatory });
-    if (limit != null) map[b.id] = limit;
-  }
-  return map;
-});
+const maxAmountsPerBooking = computed(() =>
+  Object.fromEntries(
+    cart.value
+      .filter((position) => position.maxPerBooking != null)
+      .map(({ id, maxPerBooking }) => [id, maxPerBooking]),
+  ),
+);
 
 function minAmountForId(id) {
   if (id === bookableID) return 1;
-  if (mandatoryBookableIds.value.includes(id)) return 1;
+  if (requiredIds.value.includes(id)) return 1;
   return 0;
 }
 
@@ -546,7 +565,7 @@ function clampAmountForId(id, amount) {
 
 function applyClampedAmounts(source) {
   if (!source || typeof source !== "object") return;
-  const next = { ...amounts.value };
+  const next = { ...chosenAmounts.value };
   let changed = false;
   for (const [id, value] of Object.entries(source)) {
     const clamped = clampAmountForId(id, value);
@@ -555,7 +574,7 @@ function applyClampedAmounts(source) {
       changed = true;
     }
   }
-  if (changed) amounts.value = next;
+  if (changed) chosenAmounts.value = next;
 }
 
 function initialLeadAmount() {
@@ -568,46 +587,25 @@ watch(
   leadBookable,
   (b) => {
     if (!b?.id) return;
-    if (!amounts.value[b.id]) {
-      amounts.value = {
-        ...amounts.value,
-        [b.id]: initialLeadAmount(),
-      };
-    } else {
-      amounts.value = {
-        ...amounts.value,
-        [b.id]: clampAmountForId(b.id, amounts.value[b.id]),
-      };
-    }
+    chosenAmounts.value = {
+      ...chosenAmounts.value,
+      [b.id]: chosenAmounts.value[b.id]
+        ? clampAmountForId(b.id, chosenAmounts.value[b.id])
+        : initialLeadAmount(),
+    };
   },
   { immediate: true },
 );
 
-watch(
-  selectedAdditionalBookables,
-  (ids) => {
-    const next = { ...amounts.value };
-    let changed = false;
-    for (const id of ids) {
-      if (!next[id]) {
-        next[id] = clampAmountForId(id, 1);
-        changed = true;
-      } else {
-        const clamped = clampAmountForId(id, next[id]);
-        if (clamped !== next[id]) {
-          next[id] = clamped;
-          changed = true;
-        }
-      }
-    }
-    if (changed) amounts.value = next;
-  },
-  { deep: true },
-);
+watch(maxAmounts, () => applyClampedAmounts(chosenAmounts.value));
 
-watch(maxAmounts, () => {
-  if (!Object.keys(amounts.value).length) return;
-  applyClampedAmounts(amounts.value);
+// An add-on taken out starts at 1 again, also where another brings it along.
+watch(selectedAdditionalBookables, (ids, before) => {
+  const removed = before.filter((id) => !ids.includes(id));
+  if (removed.length === 0) return;
+  chosenAmounts.value = Object.fromEntries(
+    Object.entries(chosenAmounts.value).filter(([id]) => !removed.includes(id)),
+  );
 });
 
 const mergedRequiredContactFields = computed(() => {
@@ -1059,20 +1057,20 @@ async function signOutAndLogin() {
 }
 
 function handleAmountUpdate({ id, amount }) {
-  const isMandatory = mandatoryBookableIds.value.includes(id);
-  const minAllowed = minAmountForId(id);
+  if (followedTitles.value[id]) return;
 
-  if (amount <= 0 && id !== bookableID && !isMandatory) {
+  const minAllowed = minAmountForId(id);
+  if (amount <= 0 && minAllowed === 0) {
     selectedAdditionalBookables.value =
       selectedAdditionalBookables.value.filter((bid) => bid !== id);
-    amounts.value = Object.fromEntries(
-      Object.entries(amounts.value).filter(([k]) => k !== id),
-    );
   } else {
-    amounts.value[id] = clampBookableAmount(amount, {
-      min: minAllowed,
-      max: maxAmounts.value[id] ?? null,
-    });
+    chosenAmounts.value = {
+      ...chosenAmounts.value,
+      [id]: clampBookableAmount(amount, {
+        min: minAllowed,
+        max: maxAmounts.value[id] ?? null,
+      }),
+    };
   }
 }
 
@@ -1392,7 +1390,7 @@ async function validateFixedCouponApplicabilityForAttempts({
       return {
         valid: false,
         reason: resolveCheckoutErrorKey(apiError),
-        params: refusalParams(apiError, selectedBookables.value),
+        params: refusalParams(apiError, bookablesInCheckout.value),
       };
     }
 
@@ -1405,7 +1403,7 @@ async function validateFixedCouponApplicabilityForAttempts({
       return {
         valid: false,
         reason: resolveCheckoutErrorKey(apiError),
-        params: refusalParams(apiError, selectedBookables.value),
+        params: refusalParams(apiError, bookablesInCheckout.value),
       };
     }
 
@@ -1502,23 +1500,21 @@ async function validateAll() {
   isValidating.value = true;
 
   try {
-    const targets = [
-      { id: bookableID, isLead: true },
-      ...selectedAdditionalBookables.value.map((id) => ({
-        id,
-        isLead: false,
-      })),
-    ];
+    const targets = cart.value.map(({ id, amount }) => ({
+      id,
+      amount,
+      isLead: id === bookableID,
+    }));
 
     const couponParams = couponValidationParams();
 
     const [results, couponApplicability] = await Promise.all([
       Promise.all(
-        targets.map(({ id, isLead }) =>
+        targets.map(({ id, amount, isLead }) =>
           validateBookable({
             bookableID: id,
             tenantID,
-            amount: amounts.value[id] || 1,
+            amount,
             start: requiresTimeSelection.value ? start : undefined,
             end: requiresTimeSelection.value ? end : undefined,
             ...couponParams,
@@ -1550,8 +1546,7 @@ async function validateAll() {
       const { id, isLead } = targets[i];
       const label = isLead
         ? leadBookable.value?.title
-        : additionalBookables.value.find((b) => b.item.id === id)?.item.title ||
-          t("booking.typeAdditional");
+        : bookableOf(id)?.title || t("booking.typeAdditional");
 
       const row = results[i];
 
@@ -1681,27 +1676,22 @@ async function validateGroupBookingAttempts() {
   }
 
   try {
-    const targets = [
-      {
-        id: bookableID,
-        isLead: true,
-        amount: amounts.value[bookableID] || 1,
-        title: leadBookable.value?.title || t("checkout.review.bookingLabel"),
-      },
-      ...selectedAdditionalBookables.value.map((id) => ({
+    const targets = cart.value.map(({ id }) => {
+      const isLead = id === bookableID;
+      return {
         id,
-        isLead: false,
-        amount: amounts.value[id] || 1,
+        isLead,
         title:
-          additionalBookables.value.find((entry) => entry.item.id === id)?.item
-            .title || t("checkout.additionalObjects"),
-      })),
-    ];
+          bookableOf(id)?.title ||
+          t(
+            isLead
+              ? "checkout.review.bookingLabel"
+              : "checkout.additionalObjects",
+          ),
+      };
+    });
 
-    const bookableItems = targets.map((target) => ({
-      bookableId: target.id,
-      amount: target.amount,
-    }));
+    const bookableItems = cartItems();
     const bookingAttempts = attempts.map((attempt) => ({
       timeBegin: attempt.start,
       timeEnd: attempt.end,
@@ -1761,7 +1751,7 @@ async function validateGroupBookingAttempts() {
     if (!res?.success) {
       const apiError = res?.error || {};
       const reason = resolveCheckoutErrorKey(apiError);
-      const params = refusalParams(apiError, selectedBookables.value);
+      const params = refusalParams(apiError, bookablesInCheckout.value);
       if (res?.checkoutId) {
         checkoutID.value = res.checkoutId;
       }
@@ -1822,7 +1812,7 @@ async function validateGroupBookingAttempts() {
       if (!row.success) {
         const apiError = row.error || {};
         const reason = resolveCheckoutErrorKey(apiError);
-        const params = refusalParams(apiError, selectedBookables.value);
+        const params = refusalParams(apiError, bookablesInCheckout.value);
         statuses[startKey] = { valid: false, reason, params };
         errors.push({
           id: `${bookableID}@${startKey}`,
@@ -2125,7 +2115,7 @@ function persistCheckoutState() {
     currentStep: currentStep.value,
     selectedTimePeriod: selectedTimePeriod.value,
     selectedAdditionalBookables: selectedAdditionalBookables.value,
-    amounts: amounts.value,
+    amounts: chosenAmounts.value,
     contactForm: { ...contactForm },
     customerComment: customerComment.value,
     attachmentAccepted: attachmentAccepted.value,
@@ -2393,7 +2383,7 @@ watch(
   [
     selectedTimePeriod,
     selectedAdditionalBookables,
-    amounts,
+    chosenAmounts,
     customerComment,
     attachmentAccepted,
     customFieldValues,
@@ -2441,13 +2431,7 @@ function buildCustomFieldValuesPayload() {
 }
 
 function buildCheckoutPayload() {
-  const bookableItems = [
-    { bookableId: bookableID, amount: amounts.value[bookableID] || 1 },
-    ...selectedAdditionalBookables.value.map((id) => ({
-      bookableId: id,
-      amount: amounts.value[id] || 1,
-    })),
-  ];
+  const bookableItems = cartItems();
 
   const payload = {
     tenantID,
@@ -2495,13 +2479,7 @@ function buildGroupCheckoutPayload() {
     ? groupBookingAttempts.value
     : [];
 
-  const bookableItems = [
-    { bookableId: bookableID, amount: amounts.value[bookableID] || 1 },
-    ...selectedAdditionalBookables.value.map((id) => ({
-      bookableId: id,
-      amount: amounts.value[id] || 1,
-    })),
-  ];
+  const bookableItems = cartItems();
 
   const payload = {
     tenantID,
@@ -2893,7 +2871,8 @@ function onReviewEdit(section) {
             :max-amounts="maxAmounts"
             :max-amounts-per-booking="maxAmountsPerBooking"
             :lead-bookable-id="bookableID"
-            :mandatory-ids="mandatoryBookableIds"
+            :mandatory-ids="requiredIds"
+            :followed-titles="followedTitles"
             :cancellation-refund-tiers="cancellationRefundTiers"
             @update:amount="handleAmountUpdate"
           />
@@ -2927,6 +2906,7 @@ function onReviewEdit(section) {
               <AdditionalBookablesSelector
                 v-model="selectedAdditionalBookables"
                 :items="additionalBookables"
+                :required-ids="requiredIds"
                 :validation-errors="validationErrors"
               />
             </div>
@@ -3092,6 +3072,7 @@ function onReviewEdit(section) {
                     <AdditionalBookablesSelector
                       v-model="selectedAdditionalBookables"
                       :items="additionalBookables"
+                      :required-ids="requiredIds"
                       :validation-errors="validationErrors"
                     />
                   </div>

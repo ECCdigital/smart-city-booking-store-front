@@ -861,6 +861,7 @@
     "quantityDecrease": "Anzahl verringern: {item}",
     "quantityIncrease": "Anzahl erhöhen: {item}",
     "quantityInput": "Anzahl für {item}",
+    "quantityFollowsHint": "Anzahl richtet sich nach: {items}",
     "quantityFixed": "Anzahl für {item}: {amount}",
     "booking_attempts_missing": {
       "cause": "Der Serienbuchung fehlen die Termine.",

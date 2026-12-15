@@ -20,33 +20,35 @@ function stubFetch(answers) {
 const B = { id: "B", name: "Flutlicht" };
 const C = { id: "C", name: "Umkleide" };
 
+const leadWith = (checkoutBookableIds) => ({ id: "A", checkoutBookableIds });
+
 describe("loading the add-ons of a checkout", () => {
   it("leaves out an optional add-on the backend no longer has", async () => {
     const { fetchAddon } = stubFetch({ B: notFound(), C });
 
-    const addons = await loadCheckoutAddons(
-      [
+    const { offered } = await loadCheckoutAddons(
+      leadWith([
         { bookableId: "B", mandatory: false },
         { bookableId: "C", mandatory: false },
-      ],
+      ]),
       fetchAddon,
     );
 
-    expect(addons).toEqual([{ item: C, mandatory: false }]);
+    expect(offered).toEqual([{ item: C, mandatory: false }]);
   });
 
   it("keeps every add-on in the order of checkoutBookableIds", async () => {
     const { fetchAddon, calls } = stubFetch({ B, C });
 
-    const addons = await loadCheckoutAddons(
-      [
+    const { offered } = await loadCheckoutAddons(
+      leadWith([
         { bookableId: "B", mandatory: false },
         { bookableId: "C", mandatory: true },
-      ],
+      ]),
       fetchAddon,
     );
 
-    expect(addons).toEqual([
+    expect(offered).toEqual([
       { item: B, mandatory: false },
       { item: C, mandatory: true },
     ]);
@@ -56,9 +58,12 @@ describe("loading the add-ons of a checkout", () => {
   it("returns an empty list without add-ons", async () => {
     const { fetchAddon, calls } = stubFetch({});
 
-    expect(await loadCheckoutAddons(undefined, fetchAddon)).toEqual([]);
-    expect(await loadCheckoutAddons(null, fetchAddon)).toEqual([]);
-    expect(await loadCheckoutAddons([], fetchAddon)).toEqual([]);
+    for (const lead of [undefined, null, leadWith(null), leadWith([])]) {
+      expect(await loadCheckoutAddons(lead, fetchAddon)).toEqual({
+        offered: [],
+        required: [],
+      });
+    }
     expect(calls).toEqual([]);
   });
 
@@ -67,7 +72,10 @@ describe("loading the add-ons of a checkout", () => {
     const { fetchAddon } = stubFetch({ B: missing });
 
     await expect(
-      loadCheckoutAddons([{ bookableId: "B", mandatory: true }], fetchAddon),
+      loadCheckoutAddons(
+        leadWith([{ bookableId: "B", mandatory: true }]),
+        fetchAddon,
+      ),
     ).rejects.toBe(missing);
   });
 
@@ -79,15 +87,66 @@ describe("loading the add-ons of a checkout", () => {
 
     await expect(
       loadCheckoutAddons(
-        [{ bookableId: "B", mandatory: false }],
+        leadWith([{ bookableId: "B", mandatory: false }]),
         stubFetch({ B: serverError }).fetchAddon,
       ),
     ).rejects.toBe(serverError);
     await expect(
       loadCheckoutAddons(
-        [{ bookableId: "B", mandatory: false }],
+        leadWith([{ bookableId: "B", mandatory: false }]),
         stubFetch({ B: networkError }).fetchAddon,
       ),
     ).rejects.toBe(networkError);
+  });
+
+  describe("with mandatory add-ons of their own", () => {
+    const drinks = {
+      id: "drinks",
+      checkoutBookableIds: [
+        { bookableId: "A", mandatory: true },
+        { bookableId: "glasses", mandatory: true },
+        { bookableId: "ice", mandatory: false },
+      ],
+    };
+    const glasses = {
+      id: "glasses",
+      checkoutBookableIds: [{ bookableId: "drinks", mandatory: true }],
+    };
+    const lead = (mandatory) =>
+      leadWith([
+        { bookableId: "drinks", mandatory },
+        { bookableId: "B", mandatory: false },
+      ]);
+
+    it("loads the required ones the lead does not offer, each once", async () => {
+      const { fetchAddon, calls } = stubFetch({ drinks, glasses, B });
+
+      expect(await loadCheckoutAddons(lead(false), fetchAddon)).toEqual({
+        offered: [
+          { item: drinks, mandatory: false },
+          { item: B, mandatory: false },
+        ],
+        required: [glasses],
+      });
+      expect(calls.sort()).toEqual(["B", "drinks", "glasses"]);
+    });
+
+    it("leaves out an optional one whose mandatory add-on is missing", async () => {
+      const { fetchAddon } = stubFetch({ drinks, glasses: notFound(), B });
+
+      expect(await loadCheckoutAddons(lead(false), fetchAddon)).toEqual({
+        offered: [{ item: B, mandatory: false }],
+        required: [],
+      });
+    });
+
+    it("fails where a mandatory one misses its mandatory add-on", async () => {
+      const missing = notFound();
+      const { fetchAddon } = stubFetch({ drinks, glasses: missing, B });
+
+      await expect(loadCheckoutAddons(lead(true), fetchAddon)).rejects.toBe(
+        missing,
+      );
+    });
   });
 });
