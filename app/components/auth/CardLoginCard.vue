@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, reactive } from "vue";
 import { useAuth } from "~/composables/auth/useAuth";
+import { useRateLimitNotice } from "~/composables/auth/useRateLimitNotice";
 import { useLegalAcceptance } from "~/composables/useLegalAcceptance.js";
 import type { CardMethod } from "~~/shared/types/api";
 import { addressBlacklistedRefusalOf } from "~/utils/checkoutErrors.js";
@@ -32,6 +33,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const notification = useNotification();
 const { cardSignup, cardLogin } = useAuth();
+const { notifyRateLimited } = useRateLimitNotice();
 
 const {
   documents: legalDocuments,
@@ -154,6 +156,8 @@ const submitRegistration = async () => {
 };
 
 const handleError = (error: BffError) => {
+  if (notifyRateLimited(error)) return;
+
   const blacklisted = addressBlacklistedRefusalOf(error);
   if (blacklisted !== null) {
     blacklistedMailAddress.value = blacklisted;

@@ -20,6 +20,10 @@ Needs the backend with the signed cancellation link ([ECCdigital/tickets#1707](h
 
 - The token in the address of the withdrawal form and the cancellation page also stays out of the links „Anmelden“ and „Registrieren“ and out of a tenant chosen there, which leads to the start page ([ECCdigital/tickets#1708](https://github.com/ECCdigital/tickets/issues/1708))
 
+### Fixed
+
+- Sign-in, sign-in and registration by card and „Passwort vergessen“ count against the backend's per-IP limits of each visitor, not of the storefront server ([ECCdigital/tickets#1511](https://github.com/ECCdigital/tickets/issues/1511), [ECCdigital/tickets#1705](https://github.com/ECCdigital/tickets/issues/1705)). The backend's `TRUSTED_PROXIES` has to name the storefront server and the proxy in front of it. A rate-limited sign-in or registration by card says „Zu viele Versuche“ and when to try again, like the login page
+
 ## [1.5.0] — 2026-12-14
 
 Needs backend 4.6.0 and Admin UI 4.6.0, rolled out together; see the backend's upgrade notes `docs/migrations/v4.6-upgrade.md`.
