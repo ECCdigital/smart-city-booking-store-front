@@ -7,6 +7,10 @@ Every release `v<major>.<minor>.<patch>` is tagged on its branch `version/<major
 
 ## [Unreleased]
 
+### Added
+
+- Provider on „Buchungsstatus“ ([ECCdigital/tickets#1717](https://github.com/ECCdigital/tickets/issues/1717)): the provider's name stands under the booking number, followed by a soft button „Kontaktdaten anzeigen“ like the one behind the bookable on the booking details. It opens the provider's contact person, phone and e-mail from the booking's tenant snapshot in a dialog, a modal from `sm` up and a sheet from the bottom below; empty fields are left out, and without any the button is too. A series or group names its provider once above its bookings
+
 ### Fixed
 
 - Sign-in, sign-in and registration by card and „Passwort vergessen“ count against the backend's per-IP limits of each visitor, not of the storefront server ([ECCdigital/tickets#1511](https://github.com/ECCdigital/tickets/issues/1511), [ECCdigital/tickets#1705](https://github.com/ECCdigital/tickets/issues/1705)). The backend's `TRUSTED_PROXIES` has to name the storefront server and the proxy in front of it. A rate-limited sign-in or registration by card says „Zu viele Versuche“ and when to try again, like the login page

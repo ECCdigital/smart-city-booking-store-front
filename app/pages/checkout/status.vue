@@ -19,7 +19,10 @@ import {
 } from "~/utils/customerUploads.js";
 import { useAuthStore } from "~~/stores/auth.js";
 import { useBookingStore } from "~~/stores/bookings.js";
+import { useTenantStore } from "~~/stores/tenant.js";
+import { bookingTenantOf } from "~/utils/bookingTenant.js";
 import ReleaseProofsHint from "~/components/checkout/ReleaseProofsHint.vue";
+import BookingProviderContact from "~/components/checkout/BookingProviderContact.vue";
 
 definePageMeta({
   layout: "checkout",
@@ -46,6 +49,7 @@ const bookingId = computed(() => String(route.query.bookingId || "").trim());
 const tenantId = computed(() => String(route.query.tenantId || "").trim());
 
 const { getStatus } = useBookings();
+const tenantStore = useTenantStore();
 const { fetchBookable } = useCheckout();
 
 const bookable = ref(null);
@@ -429,6 +433,9 @@ function rowForBooking(booking) {
     paymentStateLabel: paymentState.label,
     paymentStateClass: paymentState.className,
     paymentDisplayStatus: paymentState.status,
+    // The booking's own tenant snapshot; the public tenant only where the
+    // answer carries none.
+    tenant: bookingTenantOf(booking, tenantStore.getTenantById(tenantId.value)),
   };
 }
 
@@ -437,6 +444,12 @@ const bookingRows = computed(() =>
 );
 
 const isSingleBookingView = computed(() => bookingRows.value.length === 1);
+
+// A series or group belongs to one tenant: its provider is named once above
+// the bookings, from the first booking that names one.
+const groupTenant = computed(
+  () => bookingRows.value.find((row) => row.tenant?.name)?.tenant ?? null
+);
 
 const singleBookingRow = computed(() =>
   isSingleBookingView.value ? bookingRows.value[0] : null
@@ -799,6 +812,11 @@ async function handleManualRefresh() {
                       </span>
                     </p>
 
+                    <BookingProviderContact
+                      :tenant="singleBookingRow.tenant"
+                      class="mt-2"
+                    />
+
                     <p
                       v-if="bookable && bookable.title"
                       class="mt-5 text-sm text-gray-500 dark:text-gray-400"
@@ -901,6 +919,7 @@ async function handleManualRefresh() {
                   {{ bookable.title }}
                 </div>
               </div>
+              <BookingProviderContact :tenant="groupTenant" class="pb-6" />
               <article
                 v-for="row in bookingRows"
                 :key="row.id || row.statusKey"
