@@ -93,7 +93,7 @@
           :hint="blockedHint"
         />
         <CancellationSeriesCard
-          v-if="several"
+          v-if="several && view"
           class="max-w-3xl"
           :groups="[{ name: 'all', dates: view.bookings }]"
           :tenant-name="view.tenantName"
