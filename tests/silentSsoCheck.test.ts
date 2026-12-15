@@ -30,6 +30,20 @@ describe("silentSsoCheckDue", () => {
     },
   );
 
+  it.each([
+    "/cancellation/tenant1/B-1",
+    "/cancellation/tenant1/B-1/confirm",
+    "/t/tenant1/cancellation/tenant1/B-1",
+  ])("does not run on %s, whose address carries the guest's key", (path) => {
+    expect(silentSsoCheckDue({ ...DUE, path })).toBe(false);
+  });
+
+  it("still runs on the withdrawal form, which its owner signs in to", () => {
+    expect(silentSsoCheckDue({ ...DUE, path: "/withdrawal/tenant1/B-1" })).toBe(
+      true,
+    );
+  });
+
   it("does not run on /login when the setting is off", () => {
     expect(silentSsoCheckDue({ ...DUE, path: "/login", enabled: false })).toBe(false);
   });

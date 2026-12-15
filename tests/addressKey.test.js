@@ -70,8 +70,10 @@ describe("signInTargetOf", () => {
     fullPath: `${path}${query.token ? `?token=${query.token}` : ""}`,
   });
 
-  it("returns to the withdrawal form without the token", () => {
-    expect(signInTargetOf(routeOf(FORMS[0], { token: "abc" }))).toBe(FORMS[0]);
+  it("returns to the withdrawal form with the token, which lets in who is not the owner", () => {
+    expect(signInTargetOf(routeOf(FORMS[0], { token: "abc" }))).toBe(
+      `${FORMS[0]}?token=abc`,
+    );
   });
 
   it.each([{}, { token: "abc" }])(

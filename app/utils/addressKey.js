@@ -1,13 +1,13 @@
 /**
  * Pages a guest opens with the link of a mail. Their address carries the
  * guest's key to one booking, and the key must not travel to other pages'
- * addresses: not into the navigation, not into the sign-in's return target,
- * not into a tenant chosen on the page.
+ * addresses: not into the navigation, not into a tenant chosen on the page.
  *
  * By the first segment of their path:
  * - `keys`: the query parameters that are such a key.
- * - `afterSignIn`: where the sign-in leads when the page itself opens with
- *   its key only. The withdrawal form has none, its owner signs in to it.
+ * - `afterSignIn`: where the sign-in leads from a page that needs none, so
+ *   the key stays out of it. The withdrawal form has none: its owner signs in
+ *   to it, and anybody else needs the key on the way back.
  */
 const KEY_PAGES = Object.freeze({
   withdrawal: { keys: ["token"] },
@@ -50,15 +50,22 @@ export function withoutAddressKey(path, query) {
 }
 
 /**
+ * Whether the page opens with its key alone and needs no sign-in: its address
+ * never goes into one, not even a silent one.
+ *
+ * @param {string} path
+ * @returns {boolean}
+ */
+export function needsNoSignIn(path) {
+  return Boolean(keyPageOf(path)?.afterSignIn);
+}
+
+/**
  * Where the sign-in and the registration return to from a page.
  *
- * @param {{ path: string, fullPath: string, query: Record<string, unknown> }} route
+ * @param {{ path: string, fullPath: string }} route
  * @returns {string}
  */
-export function signInTargetOf({ path, fullPath, query }) {
-  const afterSignIn = keyPageOf(path)?.afterSignIn;
-  if (afterSignIn) {
-    return afterSignIn;
-  }
-  return carriesAddressKey(path, query) ? path : fullPath;
+export function signInTargetOf({ path, fullPath }) {
+  return keyPageOf(path)?.afterSignIn ?? fullPath;
 }
