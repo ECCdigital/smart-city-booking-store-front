@@ -28,12 +28,19 @@
         <slot />
       </div>
 
-      <p class="mt-5 text-sm text-gray-600 dark:text-gray-300">
+      <p
+        v-if="bookingId"
+        class="mt-5 text-sm text-gray-600 dark:text-gray-300"
+      >
         {{ $t("booking.cancellationRequest.number") }}:
         <span class="font-mono font-semibold text-gray-800 dark:text-gray-100">
           #{{ bookingId }}
         </span>
       </p>
+
+      <div v-if="$slots.dates" class="mt-6 flex flex-col gap-6">
+        <slot name="dates" />
+      </div>
     </article>
 
     <aside class="lg:sticky lg:top-6 lg:self-start">
@@ -70,7 +77,8 @@ import { useAuthStore } from "~~/stores/auth.js";
 /**
  * What came of a cancellation page, in place of its form. Right after
  * sending, the heading takes the focus, so that screen readers start here
- * (`focus()`). The default slot holds the paragraphs.
+ * (`focus()`). The default slot holds the paragraphs, `dates` the dates of a
+ * series below them.
  */
 
 const TONES = {
@@ -103,9 +111,10 @@ defineProps({
     type: String,
     required: true,
   },
+  /** Empty for the dates of a series, which the slot `dates` names. */
   bookingId: {
     type: String,
-    required: true,
+    default: "",
   },
 });
 

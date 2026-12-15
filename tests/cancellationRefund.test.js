@@ -29,6 +29,13 @@ const UNPAID_NO_FEE = {
   timeBeforeStart: { days: 6, hours: 0 },
 };
 
+/** The sums over the dates of a series: no percentage, tier or time. */
+const SUMS = {
+  originalAmountEur: 80,
+  refundAmountEur: 20,
+  cancellationFeeEur: 60,
+};
+
 function textsOf(locale) {
   const { t } = createI18n({ legacy: false, locale, messages: { de, en } })
     .global;
@@ -66,6 +73,24 @@ describe("refundFiguresOf", () => {
     expect(
       refundFiguresOf({ ...UNPAID_NO_FEE, originalAmountEur: 0 }, { paid: false }),
     ).toMatchObject({ free: true, feeDue: false });
+  });
+
+  it("names no percentage where the preview has none", () => {
+    for (const preview of [
+      SUMS,
+      {
+        ...SUMS,
+        appliedRefundPercentage: null,
+        suggestedRefundPercentage: null,
+      },
+    ]) {
+      expect(refundFiguresOf(preview, { paid: true }).line).toEqual({
+        labelKey: "booking.cancellation.fee",
+        percent: null,
+        amountEur: 60,
+      });
+      expect(refundFiguresOf(preview, { paid: false }).line.percent).toBeNull();
+    }
   });
 
   it("knows the labels while the preview is still missing", () => {
@@ -122,6 +147,39 @@ describe("refundHintsOf", () => {
   it("leaves the time out once the booking has begun", () => {
     expect(hintsOf({ ...PAID, timeBeforeStart: null }, false).unpaid).toBe(
       "Diese Buchung wurde noch nicht bezahlt. Es entfallen 25 % des Betrags. Ein Betrag von 30.00 € bleibt zu zahlen.",
+    );
+  });
+
+  it("names no share of a paid booking where the preview has none", () => {
+    expect(hintsOf(SUMS, true)).toEqual({ tier: "", unpaid: "" });
+  });
+
+  it("says what several unpaid dates still cost, in amounts", () => {
+    const severalOf = (preview, paid, locale = "de") =>
+      refundHintsOf(
+        preview,
+        { paid, tenant: "Stadt", several: true },
+        textsOf(locale),
+      );
+
+    expect(severalOf(SUMS, false)).toEqual({
+      tier: "",
+      unpaid:
+        "Diese Termine wurden noch nicht bezahlt. 20.00 € entfallen, 60.00 € bleiben zu zahlen.",
+    });
+    expect(
+      severalOf(
+        { ...SUMS, refundAmountEur: 80, cancellationFeeEur: 0 },
+        false,
+      ).unpaid,
+    ).toBe(
+      "Diese Termine wurden noch nicht bezahlt. Der gesamte Betrag entfällt. Es fallen für Sie somit keine Kosten an.",
+    );
+    expect(severalOf(SUMS, false, "en").unpaid).toBe(
+      "These dates have not been paid yet. 20.00 € drops, 60.00 € remains to be paid.",
+    );
+    expect(severalOf(SUMS, true).tier).toBe(
+      "Stadt berechnet die Erstattung für jeden Termin einzeln.",
     );
   });
 

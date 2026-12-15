@@ -50,6 +50,27 @@ describe("prices and dates follow the language of the page", () => {
     );
   });
 
+  it("names the day of a period once, with its weekday", () => {
+    const from = new Date(2026, 9, 20, 18, 0).getTime();
+    const to = new Date(2026, 9, 20, 22, 30).getTime();
+
+    expect(formattingIn("de").formatPeriod(from, to)).toBe(
+      "Di., 20.10.2026, 18:00 – 22:30",
+    );
+    expect(formattingIn("en").formatPeriod(from, to)).toBe(
+      "Tue, 20/10/2026, 18:00 – 22:30",
+    );
+  });
+
+  it("names both days of a period over midnight, and none without a time", () => {
+    const { formatPeriod } = formattingIn("de");
+
+    expect(
+      formatPeriod(new Date(2026, 9, 20, 18, 0), new Date(2026, 9, 21, 2, 0)),
+    ).toBe("Di., 20.10.2026, 18:00 – Mi., 21.10.2026, 02:00");
+    expect(formatPeriod(null, null)).toBe("");
+  });
+
   it("writes a plain number with the decimal mark of the language", () => {
     const twoPlaces = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
 

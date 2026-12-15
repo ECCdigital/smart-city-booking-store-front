@@ -91,6 +91,21 @@ describe("cancellationBodyOf", () => {
   });
 });
 
+describe("cancellationBodyOf with a choice of scope", () => {
+  it.each(["booking", "series"])("carries the choice: %s", (scope) => {
+    expect(cancellationBodyOf(formOf(), { paid: false, scope })).toEqual({
+      reason: "Krank",
+      scope,
+    });
+  });
+
+  it("stays as it was without a choice", () => {
+    expect(
+      cancellationBodyOf(formOf(), { paid: false, scope: undefined }),
+    ).toStrictEqual({ reason: "Krank" });
+  });
+});
+
 describe("keptFieldErrorsOf", () => {
   const errors = {
     reason: "booking.cancellation.reasonRequired",

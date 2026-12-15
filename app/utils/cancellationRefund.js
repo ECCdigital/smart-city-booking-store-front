@@ -13,18 +13,30 @@ import {
  */
 
 /**
+ * Whether the preview names the share that comes back. The sums over several
+ * dates have none: it may differ per date.
+ */
+function namesPercent(preview) {
+  return (
+    Number.isFinite(preview?.appliedRefundPercentage) ||
+    Number.isFinite(preview?.suggestedRefundPercentage)
+  );
+}
+
+/**
  * The two lines below the booking amount and which case it is:
  * - `free`: the booking costs nothing, there is no amount to show.
  * - `feeDue`: unpaid, and the tiers leave a fee to pay.
  * - `line`: paid, what is retained; unpaid, what drops of the amount due.
+ *   `percent` is null where the preview names none.
  * - `total`: the refund, or the fee still to pay.
  *
  * @param {RefundPreview | null} preview
  * @param {{ paid: boolean }} options
  */
 export function refundFiguresOf(preview, { paid }) {
-  const refundPercent = preview ? refundPercentOf(preview) : null;
-  const feePercent = preview ? 100 - refundPercent : null;
+  const refundPercent = namesPercent(preview) ? refundPercentOf(preview) : null;
+  const feePercent = refundPercent === null ? null : 100 - refundPercent;
   const refundEur = preview?.refundAmountEur;
   const feeEur = preview?.cancellationFeeEur;
   return {
@@ -61,6 +73,24 @@ function appliedTierOf(hours, t) {
     : t("booking.cancellation.tierHours", { n: amount }, amount);
 }
 
+/** The sentences for several dates: the amounts, as the share may differ. */
+function severalHintsOf(preview, { paid, tenant }, { t, formatPrice }) {
+  if (paid) {
+    return {
+      tier: t("booking.cancellation.several.refundHint", { tenant }),
+      unpaid: "",
+    };
+  }
+  const key = refundFiguresOf(preview, { paid }).feeDue ? "feeDue" : "noFee";
+  return {
+    tier: "",
+    unpaid: t(`booking.cancellation.several.${key}`, {
+      dropped: formatPrice(preview.refundAmountEur),
+      fee: formatPrice(preview.cancellationFeeEur),
+    }),
+  };
+}
+
 /**
  * The sentences beside the figures:
  * - `tier`: the tier that applies and, for a paid booking, the shares.
@@ -69,12 +99,21 @@ function appliedTierOf(hours, t) {
  * Each is empty where there is nothing to say.
  *
  * @param {RefundPreview | null} preview
- * @param {{ paid: boolean, tenant: string }} options
+ * @param {{ paid: boolean, tenant: string, several?: boolean }} options
+ *   `several`: the preview sums up several dates of a series
  * @param {{ t: Function, formatPrice: (amount: number) => string }} texts
  * @returns {{ tier: string, unpaid: string }}
  */
-export function refundHintsOf(preview, { paid, tenant }, { t, formatPrice }) {
+export function refundHintsOf(preview, options, texts) {
+  const { paid, tenant, several = false } = options;
+  const { t, formatPrice } = texts;
   if (!preview) {
+    return { tier: "", unpaid: "" };
+  }
+  if (several) {
+    return severalHintsOf(preview, options, texts);
+  }
+  if (paid && !namesPercent(preview)) {
     return { tier: "", unpaid: "" };
   }
   const percent = refundPercentOf(preview);

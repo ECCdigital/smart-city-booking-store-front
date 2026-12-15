@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   CANCELLATION_REQUEST_FAILURE,
   blockedTextsOf,
+  cancellationChoiceOf,
+  offeredScopesOf,
   readCancellationView,
   resolveCancellationRequestFailure,
 } from "~/utils/bookingCancellationRequest.js";
@@ -45,6 +47,34 @@ function viewOf(overrides = {}) {
   };
 }
 
+/** Two dates of a series as the view names them: without a booking number. */
+const DATES = [1782032400000, 1782118800000].map((timeBegin) => ({
+  title: "Großer Saal",
+  bookableTitles: ["Großer Saal"],
+  timeBegin,
+  timeEnd: timeBegin + 4 * 60 * 60 * 1000,
+}));
+const SERIES_REFUND = {
+  originalAmountEur: 80,
+  refundAmountEur: 20,
+  cancellationFeeEur: 60,
+};
+const seriesOf = (overrides = {}) => ({
+  offered: true,
+  bookings: DATES,
+  paid: true,
+  refundPreview: SERIES_REFUND,
+  openRequest: false,
+  ...overrides,
+});
+const NOT_OFFERED = {
+  offered: false,
+  bookings: [],
+  paid: false,
+  refundPreview: null,
+  openRequest: false,
+};
+
 const blockedViewOf = (blockedReason, overrides = {}) =>
   viewOf({
     cancellable: false,
@@ -76,6 +106,7 @@ describe("readCancellationView", () => {
       contactHint: "",
       refundPreview: REFUND_PREVIEW,
       openRequest: false,
+      series: null,
     });
   });
 
@@ -122,7 +153,47 @@ describe("readCancellationView", () => {
       contactHint: "",
       refundPreview: null,
       openRequest: false,
+      series: null,
     });
+  });
+
+  it("reads the series the backend offers, its dates by time", () => {
+    const { series } = readCancellationView(
+      viewOf({ series: seriesOf({ bookings: [...DATES].reverse() }) }),
+    );
+
+    expect(series).toEqual({
+      offered: true,
+      bookings: DATES,
+      paid: true,
+      refundPreview: SERIES_REFUND,
+      openRequest: false,
+    });
+  });
+
+  it("keeps a date without a time, after the others", () => {
+    const { series } = readCancellationView(
+      viewOf({ series: seriesOf({ bookings: [{ title: "Beamer" }, DATES[0]] }) }),
+    );
+
+    expect(series.bookings).toEqual([
+      DATES[0],
+      {
+        title: "Beamer",
+        bookableTitles: ["Beamer"],
+        timeBegin: null,
+        timeEnd: null,
+      },
+    ]);
+  });
+
+  it("tells a series not offered from no series", () => {
+    expect(
+      readCancellationView(viewOf({ series: NOT_OFFERED })).series,
+    ).toEqual(NOT_OFFERED);
+    expect(readCancellationView(viewOf({ series: {} })).series).toEqual(
+      NOT_OFFERED,
+    );
   });
 
   it("drops a preview without its amounts and a reason it does not know", () => {
@@ -143,6 +214,86 @@ describe("readCancellationView", () => {
   );
 });
 
+describe("offeredScopesOf", () => {
+  const scopesOf = (answer) => offeredScopesOf(readCancellationView(answer));
+
+  it("offers the choice only where the backend offers the series", () => {
+    expect(scopesOf(viewOf({ series: seriesOf() }))).toEqual([
+      "booking",
+      "series",
+    ]);
+    expect(scopesOf(viewOf({ series: NOT_OFFERED }))).toEqual(["booking"]);
+    expect(scopesOf(viewOf({ series: null }))).toEqual(["booking"]);
+  });
+
+  it("offers the series alone where this date cannot be cancelled", () => {
+    expect(scopesOf(blockedViewOf("ended", { series: seriesOf() }))).toEqual([
+      "series",
+    ]);
+  });
+
+  it("offers nothing where neither can be", () => {
+    expect(scopesOf(blockedViewOf("ended"))).toEqual([]);
+    expect(
+      scopesOf(blockedViewOf("ended", { series: NOT_OFFERED })),
+    ).toEqual([]);
+  });
+});
+
+describe("cancellationChoiceOf", () => {
+  const choiceOf = (answer, scope) =>
+    cancellationChoiceOf(readCancellationView(answer), scope);
+  // The date open and paid, the rest of the series neither: no real answer,
+  // but it shows which of the two each figure is read from.
+  const APART = viewOf({
+    openRequest: true,
+    series: seriesOf({ paid: false }),
+  });
+
+  it("follows the choice between this date and the series", () => {
+    expect(choiceOf(APART, "booking")).toEqual({
+      scope: "booking",
+      covers: "date",
+      dates: [],
+      paid: true,
+      refundPreview: REFUND_PREVIEW,
+      openRequest: true,
+      sentScope: "booking",
+    });
+    expect(choiceOf(APART, "series")).toEqual({
+      scope: "series",
+      covers: "series",
+      dates: DATES,
+      paid: false,
+      refundPreview: SERIES_REFUND,
+      openRequest: false,
+      sentScope: "series",
+    });
+  });
+
+  it("is the booking alone, sent as before, without an offer", () => {
+    expect(choiceOf(viewOf(), "series")).toMatchObject({
+      scope: "booking",
+      covers: "booking",
+      paid: true,
+      sentScope: undefined,
+    });
+    // A request for one date of a series leaves the other dates alone, even
+    // where there is no choice.
+    expect(choiceOf(viewOf({ series: NOT_OFFERED }), "series")).toMatchObject({
+      scope: "booking",
+      covers: "date",
+      sentScope: undefined,
+    });
+  });
+
+  it("is the series where only that is left", () => {
+    expect(
+      choiceOf(blockedViewOf("cancelled", { series: seriesOf() }), "booking"),
+    ).toMatchObject({ scope: "series", dates: DATES, sentScope: "series" });
+  });
+});
+
 describe("resolveCancellationRequestFailure", () => {
   it("names a link that does not count", () => {
     expect(
@@ -159,6 +310,27 @@ describe("resolveCancellationRequestFailure", () => {
       kind: CANCELLATION_REQUEST_FAILURE.BLOCKED,
       reason,
     });
+  });
+
+  it.each(["series_not_cancellable", "invalid_transition"])(
+    "names a series that changed since the page loaded: 409 %s",
+    (code) => {
+      expect(
+        resolveCancellationRequestFailure(bffError(409, code), {
+          scope: "series",
+        }),
+      ).toEqual({ kind: CANCELLATION_REQUEST_FAILURE.SERIES_CHANGED });
+    },
+  );
+
+  it("names a link and a field alike for a series", () => {
+    const kindOf = (...refusal) =>
+      resolveCancellationRequestFailure(bffError(...refusal), {
+        scope: "series",
+      }).kind;
+
+    expect(kindOf(404, "booking_not_found")).toBe("invalidLink");
+    expect(kindOf(400, "iban_invalid")).toBe("field");
   });
 
   it.each([

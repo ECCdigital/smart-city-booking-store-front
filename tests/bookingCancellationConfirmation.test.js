@@ -3,8 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   isCancellationDone,
   readCancellationConfirmation,
+  readConfirmationOutcome,
   resolveCancellationConfirmationFailure,
+  settledOutcomeOf,
 } from "~/utils/bookingCancellationConfirmation.js";
+import de from "~~/i18n/locales/de.json";
+import en from "~~/i18n/locales/en.json";
 
 // The page „Stornierung bestätigen“ of the link in the second mail: the
 // backend's preview of the cancellation request, its answer to the
@@ -62,6 +66,14 @@ const previewOf = (overrides = {}) => ({
 const blockedPreviewOf = (...entries) =>
   previewOf({ ...NO_REFUND, cancellable: false, bookings: entries });
 
+/** How the page reads an entry: the booking, and what it may say about it. */
+const readEntryOf = (overrides = {}) => ({
+  ...BOOKING,
+  cancellable: true,
+  blockedReason: null,
+  ...overrides,
+});
+
 /** A refused BFF request as `useApiClient` hands it on. */
 function bffError(statusCode, code) {
   return { statusCode, data: { data: code ? { code } : {} } };
@@ -73,12 +85,11 @@ describe("readCancellationConfirmation", () => {
 
     expect(view).toMatchObject({
       tenantName: "Stadt Musterhausen",
-      paid: true,
       cancellable: true,
       blockedReason: null,
-      refundPreview: REFUND,
+      refunds: [{ paid: true, several: false, preview: REFUND }],
     });
-    expect(view.bookings).toEqual([BOOKING]);
+    expect(view.bookings).toEqual([readEntryOf()]);
   });
 
   it("takes the refund from the top, over every booking", () => {
@@ -93,17 +104,25 @@ describe("readCancellationConfirmation", () => {
     );
 
     expect(view.bookings.map(({ id }) => id)).toEqual(["JQDK-AUYG", "B-2"]);
-    expect(view.refundPreview).toMatchObject({
-      originalAmountEur: 80,
-      refundAmountEur: 20,
-      cancellationFeeEur: 60,
-    });
+    expect(view.refunds).toMatchObject([
+      {
+        paid: true,
+        several: true,
+        preview: {
+          originalAmountEur: 80,
+          refundAmountEur: 20,
+          cancellationFeeEur: 60,
+        },
+      },
+    ]);
   });
 
   it("reads an unpaid and a free booking", () => {
     expect(
-      readCancellationConfirmation(previewOf({ paid: false })).paid,
-    ).toBe(false);
+      readCancellationConfirmation(
+        previewOf({ paid: false, bookings: [entryOf({ paid: false })] }),
+      ).refunds,
+    ).toMatchObject([{ paid: false, several: false, preview: REFUND }]);
     expect(
       readCancellationConfirmation(
         previewOf({
@@ -111,8 +130,19 @@ describe("readCancellationConfirmation", () => {
           originalAmountEur: 0,
           refundAmountEur: 0,
           cancellationFeeEur: 0,
+          bookings: [
+            entryOf({
+              paid: false,
+              refundPreview: {
+                ...REFUND,
+                originalAmountEur: 0,
+                refundAmountEur: 0,
+                cancellationFeeEur: 0,
+              },
+            }),
+          ],
         }),
-      ).refundPreview.originalAmountEur,
+      ).refunds[0].preview.originalAmountEur,
     ).toBe(0);
   });
 
@@ -126,9 +156,11 @@ describe("readCancellationConfirmation", () => {
       expect(view).toMatchObject({
         cancellable: false,
         blockedReason: reason,
-        refundPreview: null,
+        refunds: [],
       });
-      expect(view.bookings).toEqual([BOOKING]);
+      expect(view.bookings).toEqual([
+        readEntryOf({ cancellable: false, blockedReason: reason }),
+      ]);
     },
   );
 
@@ -158,10 +190,10 @@ describe("readCancellationConfirmation", () => {
       readCancellationConfirmation({ bookings: [{ id: "B-1" }] }),
     ).toMatchObject({
       tenantName: "",
-      paid: false,
       cancellable: false,
       blockedReason: null,
-      refundPreview: null,
+      refunds: [],
+      receiptExpected: false,
     });
   });
 
@@ -173,24 +205,273 @@ describe("readCancellationConfirmation", () => {
   );
 });
 
-describe("isCancellationDone", () => {
-  const answerOf = (...outcomes) => ({
-    bookings: outcomes.map((outcome) => ({ ...BOOKING, outcome })),
+describe("readCancellationConfirmation of a series", () => {
+  const HOUR = 60 * 60 * 1000;
+  const dateOf = (id, day, overrides = {}) =>
+    entryOf({
+      id,
+      timeBegin: BOOKING.timeBegin + day * 24 * HOUR,
+      timeEnd: BOOKING.timeEnd + day * 24 * HOUR,
+      refundPreview: { bookingId: id, ...REFUND },
+      ...overrides,
+    });
+  const left = (blockedReason) => ({
+    cancellable: false,
+    blockedReason,
+    refundPreview: null,
+  });
+  const NO_TIER = {
+    suggestedRefundPercentage: null,
+    appliedRefundPercentage: null,
+    hoursBeforeStart: null,
+    appliedTierHours: null,
+    timeBeforeStart: null,
+  };
+  const sums = (originalAmountEur, refundAmountEur, cancellationFeeEur) => ({
+    originalAmountEur,
+    refundAmountEur,
+    cancellationFeeEur,
   });
 
-  it("reads the bookings, not the 200 alone", () => {
-    expect(isCancellationDone(answerOf("cancelled"))).toBe(true);
-    expect(isCancellationDone(answerOf("cancelled", "cancelled"))).toBe(true);
-    expect(isCancellationDone(answerOf("cancelled", "failed"))).toBe(false);
-    expect(isCancellationDone(answerOf("failed"))).toBe(false);
+  it("names every date by time, with the reason where it is left out", () => {
+    const view = readCancellationConfirmation(
+      previewOf({
+        ...sums(80, 20, 60),
+        ...NO_TIER,
+        bookings: [
+          dateOf("B-3", 2, left("replaced")),
+          dateOf("B-1", 0),
+          dateOf("B-5", 4, left("dropped")),
+          dateOf("B-2", 1),
+          dateOf("B-4", 3, left("ended")),
+          dateOf("B-6", 5, left("moved_away")),
+        ],
+      }),
+    );
+
+    expect(
+      view.bookings.map(({ id, cancellable, blockedReason }) => [
+        id,
+        cancellable,
+        blockedReason,
+      ]),
+    ).toEqual([
+      ["B-1", true, null],
+      ["B-2", true, null],
+      ["B-3", false, "replaced"],
+      ["B-4", false, "ended"],
+      ["B-5", false, "dropped"],
+      ["B-6", false, "unknown"],
+    ]);
+    expect(view.refunds).toMatchObject([
+      { paid: true, several: true, preview: sums(80, 20, 60) },
+    ]);
+  });
+
+  it("says the refund of the one date left as that of a single booking", () => {
+    const view = readCancellationConfirmation(
+      previewOf({ bookings: [dateOf("B-1", 0), dateOf("B-2", 1, left("ended"))] }),
+    );
+
+    expect(view.refunds).toMatchObject([
+      { paid: true, several: false, preview: REFUND },
+    ]);
+  });
+
+  it("tells paid and unpaid dates apart", () => {
+    const view = readCancellationConfirmation(
+      previewOf({
+        ...sums(80, 20, 60),
+        ...NO_TIER,
+        unpaidRefundPreview: sums(80, 20, 60),
+        bookings: [
+          dateOf("B-1", 0),
+          dateOf("B-2", 1),
+          dateOf("B-3", 2, { paid: false, status: "payment_due" }),
+          dateOf("B-4", 3, { paid: false, status: "payment_due" }),
+          dateOf("B-5", 4, { ...left("ended"), paid: false }),
+        ],
+      }),
+    );
+
+    expect(view.refunds).toMatchObject([
+      { paid: true, several: true, preview: sums(80, 20, 60) },
+      { paid: false, several: true, preview: sums(80, 20, 60) },
+    ]);
+  });
+
+  it("names the tier of a date alone on its side of paid and unpaid", () => {
+    const view = readCancellationConfirmation(
+      previewOf({
+        ...sums(40, 10, 30),
+        ...NO_TIER,
+        unpaidRefundPreview: sums(40, 10, 30),
+        bookings: [
+          dateOf("B-1", 0),
+          dateOf("B-2", 1, { paid: false, status: "payment_due" }),
+        ],
+      }),
+    );
+
+    expect(view.refunds).toMatchObject([
+      { paid: true, several: false, preview: REFUND },
+      { paid: false, several: false, preview: REFUND },
+    ]);
+  });
+
+  it("says that nothing is left", () => {
+    expect(
+      readCancellationConfirmation(
+        blockedPreviewOf(
+          dateOf("B-1", 0, left("ended")),
+          dateOf("B-2", 1, left("policy")),
+        ),
+      ),
+    ).toMatchObject({ cancellable: false, blockedReason: null, refunds: [] });
+  });
+
+  // Which dates get a cancellation receipt: those with a price, but not
+  // several still requested, whose one mail has none.
+  it.each([
+    ["a single booking with a price", [{}], true],
+    ["a single request with a price", [{ status: "requested" }], true],
+    ["several confirmed dates", [{}, {}], true],
+    ["several requested dates", [{ status: "requested" }, { status: "requested" }], false],
+    ["requested dates and a confirmed one", [{ status: "requested" }, { status: "requested" }, {}], true],
+    ["free dates", [{ refundPreview: sums(0, 0, 0) }, { refundPreview: sums(0, 0, 0) }], false],
+    ["a date that is left out", [{ refundPreview: sums(0, 0, 0) }, left("ended")], false],
+  ])("expects a receipt by the dates left: %s", (_, entries, expected) => {
+    const view = readCancellationConfirmation(
+      previewOf({
+        bookings: entries.map((entry, day) => dateOf(`B-${day}`, day, entry)),
+      }),
+    );
+    expect(view.receiptExpected).toBe(expected);
+  });
+});
+
+describe("readConfirmationOutcome", () => {
+  const answerOf = (...entries) => ({
+    bookings: entries.map(([id, outcome, blockedReason = null], index) => ({
+      ...BOOKING,
+      id,
+      timeBegin: BOOKING.timeBegin + index,
+      outcome,
+      blockedReason,
+    })),
+  });
+  const idsOf = (outcome) =>
+    Object.fromEntries(
+      Object.entries(outcome).map(([group, bookings]) => [
+        group,
+        bookings.map(({ id, blockedReason }) => [id, blockedReason]),
+      ]),
+    );
+
+  it("tells what is cancelled, failed and left out", () => {
+    expect(
+      idsOf(
+        readConfirmationOutcome(
+          answerOf(
+            ["B-1", "cancelled"],
+            ["B-2", "failed"],
+            ["B-3", "left_out", "ended"],
+            ["B-4", "left_out", "moved_away"],
+          ),
+        ),
+      ),
+    ).toEqual({
+      cancelled: [["B-1", null]],
+      failed: [["B-2", null]],
+      leftOut: [
+        ["B-3", "ended"],
+        ["B-4", "unknown"],
+      ],
+    });
+  });
+
+  it("counts a date cancelled before as cancelled, as after a second try", () => {
+    expect(
+      idsOf(
+        readConfirmationOutcome(
+          answerOf(["B-1", "left_out", "cancelled"], ["B-2", "cancelled"]),
+        ),
+      ).cancelled,
+    ).toEqual([
+      ["B-1", "cancelled"],
+      ["B-2", null],
+    ]);
+  });
+
+  it("counts an outcome it does not know as failed", () => {
+    expect(
+      idsOf(readConfirmationOutcome(answerOf(["B-1", undefined]))).failed,
+    ).toEqual([["B-1", null]]);
+  });
+
+  it("is done with the dates left out, but not with a failed one", () => {
+    const doneOf = (...entries) =>
+      isCancellationDone(readConfirmationOutcome(answerOf(...entries)));
+
+    expect(doneOf(["B-1", "cancelled"])).toBe(true);
+    expect(doneOf(["B-1", "cancelled"], ["B-2", "left_out", "ended"])).toBe(
+      true,
+    );
+    expect(doneOf(["B-1", "cancelled"], ["B-2", "failed"])).toBe(false);
+    expect(doneOf(["B-1", "failed"])).toBe(false);
+    expect(doneOf(["B-1", "left_out", "ended"])).toBe(false);
+  });
+
+  it("settles the failed ones where the request is gone by then", () => {
+    const settled = settledOutcomeOf(
+      readConfirmationOutcome(
+        answerOf(
+          ["B-1", "failed"],
+          ["B-2", "cancelled"],
+          ["B-3", "left_out", "ended"],
+        ),
+      ),
+    );
+
+    expect(idsOf(settled)).toEqual({
+      cancelled: [
+        ["B-1", null],
+        ["B-2", null],
+      ],
+      failed: [],
+      leftOut: [["B-3", "ended"]],
+    });
+    expect(isCancellationDone(settled)).toBe(true);
   });
 
   it.each([null, undefined, "", {}, { bookings: [] }])(
     "takes nothing for cancelled unsaid (%o)",
     (answer) => {
-      expect(isCancellationDone(answer)).toBe(false);
+      const outcome = readConfirmationOutcome(answer);
+      expect(outcome).toBeNull();
+      expect(isCancellationDone(outcome)).toBe(false);
     },
   );
+});
+
+describe("the reasons at a date of a series", () => {
+  it.each([
+    "cancelled",
+    "rejected",
+    "withdrawn",
+    "ended",
+    "policy",
+    "replaced",
+    "dropped",
+    "failed",
+    "unknown",
+  ])("has words in both languages for %s", (reason) => {
+    for (const { booking } of [de, en]) {
+      expect(
+        booking.cancellationConfirmation.series.reason[reason],
+      ).toBeTypeOf("string");
+    }
+  });
 });
 
 describe("resolveCancellationConfirmationFailure", () => {
@@ -211,6 +492,35 @@ describe("resolveCancellationConfirmationFailure", () => {
     expect(
       resolveCancellationConfirmationFailure(bffError(status, code)),
     ).toEqual({ kind: "blocked", reason });
+  });
+
+  it("names a series nothing is left of", () => {
+    expect(
+      resolveCancellationConfirmationFailure(
+        bffError(409, "no_date_cancellable"),
+        { several: true },
+      ),
+    ).toEqual({ kind: "blocked", reason: null });
+  });
+
+  it.each(["cancellation_request_changed", "invalid_transition"])(
+    "lets a series be confirmed again after a change: 409 %s",
+    (code) => {
+      expect(
+        resolveCancellationConfirmationFailure(bffError(409, code), {
+          several: true,
+        }),
+      ).toEqual({ kind: "seriesChanged" });
+    },
+  );
+
+  it("names a link of a series that no longer counts", () => {
+    expect(
+      resolveCancellationConfirmationFailure(
+        bffError(404, "booking_hook_not_found"),
+        { several: true },
+      ),
+    ).toEqual({ kind: "invalidLink" });
   });
 
   it.each([
