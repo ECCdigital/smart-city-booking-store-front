@@ -29,6 +29,7 @@
 <script setup>
 import UserDropdown from "~/components/UserDropdown.vue";
 import { useBreakpointCheck } from "~/composables/utils/useBreakpointCheck";
+import { signInTargetOf } from "~/utils/addressKey.js";
 import { useAuthStore } from "~~/stores/auth.js";
 import BookingsDropdown from "~/components/BookingsDropdown.vue";
 
@@ -39,10 +40,7 @@ const authStore = useAuthStore();
 const route = useRoute();
 const isAuthenticated = computed(() => authStore.isLoggedIn);
 
-const loginTo = computed(
-  () => `/login?redirect=${encodeURIComponent(route.fullPath)}`,
-);
-const registerTo = computed(
-  () => `/register?redirect=${encodeURIComponent(route.fullPath)}`,
-);
+const returnTarget = computed(() => encodeURIComponent(signInTargetOf(route)));
+const loginTo = computed(() => `/login?redirect=${returnTarget.value}`);
+const registerTo = computed(() => `/register?redirect=${returnTarget.value}`);
 </script>

@@ -158,14 +158,7 @@ const VIEW = Object.freeze({
 
 const { t } = useI18n();
 usePageTitle(() => t("meta.pages.withdrawal"));
-// The token in the address is the customer's key to this booking: no
-// referrer carries it on, and search engines leave the page out.
-useHead({
-  meta: [
-    { name: "referrer", content: "no-referrer" },
-    { name: "robots", content: "noindex, nofollow" },
-  ],
-});
+useSignedLinkHead();
 
 const route = useRoute();
 const authStore = useAuthStore();

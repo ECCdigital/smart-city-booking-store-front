@@ -1,3 +1,7 @@
+/** The BFF route of a booking, with what `below` names of it. */
+const bookingPath = (tenantID, bookingId, below) =>
+  `/api/bookings/${encodeURIComponent(tenantID)}/${encodeURIComponent(bookingId)}/${below}`;
+
 export function useBookings() {
   const fetchBookings = async () => {
     const api = useApiClient();
@@ -15,7 +19,7 @@ export function useBookings() {
     const api = useApiClient();
 
     const { data, error } = await api.get(
-      `/api/bookings/${tenantID}/${bookingId}/receipt/${receiptTitle}`,
+      bookingPath(tenantID, bookingId, `receipt/${receiptTitle}`),
       {},
     );
 
@@ -30,7 +34,7 @@ export function useBookings() {
     const api = useApiClient();
 
     const { data, error } = await api.get(
-      `/api/bookings/${tenantID}/${bookingId}/invoice/${invoiceTitle}`,
+      bookingPath(tenantID, bookingId, `invoice/${invoiceTitle}`),
       {},
     );
 
@@ -49,7 +53,7 @@ export function useBookings() {
     const api = useApiClient();
 
     const { data, error } = await api.get(
-      `/api/bookings/${tenantID}/${bookingId}/cancellation-receipt/${receiptName}`,
+      bookingPath(tenantID, bookingId, `cancellation-receipt/${receiptName}`),
       {},
     );
 
@@ -68,7 +72,7 @@ export function useBookings() {
     const api = useApiClient();
 
     const { data, error } = await api.get(
-      `/api/bookings/${tenantID}/${bookingId}/withdrawal-receipt/${receiptName}`,
+      bookingPath(tenantID, bookingId, `withdrawal-receipt/${receiptName}`),
       {},
     );
 
@@ -81,7 +85,7 @@ export function useBookings() {
 
   const getStatus = async (tenantID, bookingId) => {
     const api = useApiClient();
-    const { data, error } = await api.get(`/api/bookings/${tenantID}/${bookingId}/status`);
+    const { data, error } = await api.get(bookingPath(tenantID, bookingId, "status"));
     if (error) {
       throw error;
     }
@@ -95,7 +99,7 @@ export function useBookings() {
   const getCancellationRefundPreview = async (tenantID, bookingId) => {
     const api = useApiClient();
     const { data, error } = await api.get(
-      `/api/bookings/${tenantID}/${bookingId}/cancellation-refund-preview`,
+      bookingPath(tenantID, bookingId, "cancellation-refund-preview"),
     );
     if (error) {
       throw error;
@@ -115,13 +119,95 @@ export function useBookings() {
   ) => {
     const api = useApiClient();
     const { data, error } = await api.post(
-      `/api/bookings/${tenantID}/${bookingId}/cancel`,
+      bookingPath(tenantID, bookingId, "cancel"),
       { reason, bankDetails },
     );
     if (error) {
       throw error;
     }
     return data;
+  };
+
+  /**
+   * What the cancellation page shows, for whoever holds the token of the
+   * mail's link; `readCancellationView` reads it. Throws the BFF error: 404
+   * for a link that does not count.
+   */
+  const getCancellationView = async (tenantID, bookingId, token) => {
+    const api = useApiClient();
+    const { data, error } = await api.get(
+      bookingPath(tenantID, bookingId, "cancellation-request"),
+      token ? { query: { token } } : {},
+    );
+    if (error) {
+      throw error;
+    }
+    return data?.data;
+  };
+
+  /**
+   * Sends the cancellation request: the token with the form's content
+   * (`cancellationBodyOf`). Throws the BFF error;
+   * `resolveCancellationRequestFailure` reads it.
+   */
+  const requestCancellation = async (tenantID, bookingId, body) => {
+    const api = useApiClient();
+    const { error } = await api.post(
+      bookingPath(tenantID, bookingId, "cancellation-request"),
+      body,
+    );
+    if (error) {
+      throw error;
+    }
+  };
+
+  /**
+   * What a cancellation request would cancel now, for whoever holds the link
+   * of the second mail; `readCancellationConfirmation` reads it. Throws the
+   * BFF error: 404 for a link that no longer counts.
+   */
+  const getCancellationConfirmation = async (tenantID, bookingId, hookId) => {
+    const api = useApiClient();
+    const { data, error } = await api.get(
+      bookingPath(tenantID, bookingId, "cancellation-confirmation"),
+      { query: { hookId } },
+    );
+    if (error) {
+      throw error;
+    }
+    return data?.data;
+  };
+
+  /**
+   * Confirms the cancellation request: this cancels.
+   * `readConfirmationOutcome` reads the answer,
+   * `resolveCancellationConfirmationFailure` the BFF error it throws.
+   */
+  const confirmCancellation = async (tenantID, bookingId, hookId) => {
+    const api = useApiClient();
+    const { data, error } = await api.post(
+      bookingPath(tenantID, bookingId, "cancellation-confirmation"),
+      { hookId },
+    );
+    if (error) {
+      throw error;
+    }
+    return data?.data;
+  };
+
+  /**
+   * Asks for a new cancellation link, mailed to the address of the booking.
+   * Resolves whether there is such a booking or not. Throws the BFF error;
+   * `rateLimitWait` reads a 429.
+   */
+  const requestCancellationLink = async (tenantID, bookingId) => {
+    const api = useApiClient();
+    const { error } = await api.post(
+      bookingPath(tenantID, bookingId, "cancellation-link"),
+    );
+    if (error) {
+      throw error;
+    }
   };
 
   /**
@@ -132,7 +218,7 @@ export function useBookings() {
   const getWithdrawalForm = async (tenantID, bookingId, token) => {
     const api = useApiClient();
     const { data, error } = await api.get(
-      `/api/bookings/${tenantID}/${bookingId}/withdrawal-request`,
+      bookingPath(tenantID, bookingId, "withdrawal-request"),
       token ? { query: { token } } : {},
     );
     if (error) {
@@ -149,7 +235,7 @@ export function useBookings() {
   const requestWithdrawal = async (tenantID, bookingId, body) => {
     const api = useApiClient();
     const { data, error } = await api.post(
-      `/api/bookings/${tenantID}/${bookingId}/withdrawal-request`,
+      bookingPath(tenantID, bookingId, "withdrawal-request"),
       body,
     );
     if (error) {
@@ -169,5 +255,10 @@ export function useBookings() {
     getStatus,
     getCancellationRefundPreview,
     cancelBooking,
+    getCancellationView,
+    requestCancellation,
+    getCancellationConfirmation,
+    confirmCancellation,
+    requestCancellationLink,
   };
 }

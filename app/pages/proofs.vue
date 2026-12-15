@@ -79,14 +79,7 @@ definePageMeta({ layout: "link" });
 
 const { t } = useI18n();
 usePageTitle(() => t("meta.pages.accountProofs"));
-// The link is the key to the booking: it leaves the page in no referrer and
-// no search engine keeps it.
-useHead({
-  meta: [
-    { name: "referrer", content: "no-referrer" },
-    { name: "robots", content: "noindex, nofollow" },
-  ],
-});
+useSignedLinkHead();
 
 const route = useRoute();
 const one = (value) => (Array.isArray(value) ? value[0] : value);

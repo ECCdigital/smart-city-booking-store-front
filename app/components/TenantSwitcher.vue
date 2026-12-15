@@ -23,9 +23,8 @@ const props = defineProps({
   },
 });
 
-const route = useRoute();
 const { tenantID } = useTenant();
-const { pathWithoutTenant, leaveTenant } = useTenantRoute();
+const { pageWithoutTenant, leaveTenant } = useTenantRoute();
 
 const tenantStore = useTenantStore();
 const tenants = computed(() => tenantStore.getTenants);
@@ -88,14 +87,12 @@ const label = computed(
 function onSelect(tenant) {
   if (tenant.id === selectedTenant.value?.id) return;
 
-  const { query, hash } = route;
-  const rest = pathWithoutTenant();
+  const { path, ...rest } = pageWithoutTenant();
 
   tenantStore.setCurrentTenantID(tenant.id);
   return navigateTo({
-    path: rest === "/" ? `/t/${tenant.id}` : `/t/${tenant.id}${rest}`,
-    query,
-    hash,
+    ...rest,
+    path: path === "/" ? `/t/${tenant.id}` : `/t/${tenant.id}${path}`,
   });
 }
 

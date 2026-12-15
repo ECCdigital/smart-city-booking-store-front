@@ -7,8 +7,22 @@ Every release `v<major>.<minor>.<patch>` is tagged on its branch `version/<major
 
 ## [Unreleased]
 
+Needs the backend with the signed cancellation link ([ECCdigital/tickets#1707](https://github.com/ECCdigital/tickets/issues/1707)), rolled out together.
+
+### Added
+
+- Cancellation page ([ECCdigital/tickets#1708](https://github.com/ECCdigital/tickets/issues/1708)): the link in the booking mails opens `/cancellation/:tenant/:bookingID` without a sign-in. It shows the booking and the expected refund and sends a cancellation request, which a second mail confirms
+- Page „Stornierung bestätigen“ ([ECCdigital/tickets#1710](https://github.com/ECCdigital/tickets/issues/1710)): the link in the second mail opens it without a sign-in; one click cancels
+- „Neuen Link anfordern“ ([ECCdigital/tickets#1711](https://github.com/ECCdigital/tickets/issues/1711)): offered where a cancellation link does not count. The new one goes by mail to the address of the booking
+- „Ganze Serie“ ([ECCdigital/tickets#1714](https://github.com/ECCdigital/tickets/issues/1714)): where the backend offers it, the request takes one date or the whole series. The confirmation names for every date whether it is cancelled, and lets failed ones be confirmed again
+
+### Changed
+
+- The token of a withdrawal or cancellation link stays out of every other link; only the sign-in on the withdrawal page returns with it ([ECCdigital/tickets#1708](https://github.com/ECCdigital/tickets/issues/1708))
+
 ### Fixed
 
+- The refund tier of a cancellation below the lowest deadline reads „unter 2 Tagen vor Beginn“ and after the start „nach Beginn“, also in the account ([ECCdigital/tickets#1708](https://github.com/ECCdigital/tickets/issues/1708))
 - Sign-in, sign-in and registration by card and „Passwort vergessen“ count against the backend's per-IP limits of each visitor, not of the storefront server ([ECCdigital/tickets#1511](https://github.com/ECCdigital/tickets/issues/1511), [ECCdigital/tickets#1705](https://github.com/ECCdigital/tickets/issues/1705)). The backend's `TRUSTED_PROXIES` has to name the storefront server and the proxy in front of it. A rate-limited sign-in or registration by card says „Zu viele Versuche“ and when to try again, like the login page
 
 ## [1.5.0] — 2026-12-14

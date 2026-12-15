@@ -5,6 +5,7 @@ import {
   normalizeBic,
   normalizeIban,
 } from "~/utils/iban.js";
+import { readLinkedBooking } from "~/utils/linkedBooking.js";
 import { safeDocumentUrlOf } from "~/utils/safeDocumentUrl.js";
 
 /**
@@ -103,24 +104,6 @@ export function withdrawalUrlOf(booking) {
     return null;
   }
   return url.startsWith("mailto:") ? url : null;
-}
-
-/**
- * The query the navigation carries on from a page, without the token of the
- * withdrawal form: it is the guest's key to one booking and must not travel
- * to other pages' addresses. The form also stands under a tenant's prefix
- * (`/t/:tenantID/withdrawal/…`).
- *
- * @param {string} path
- * @param {Record<string, unknown>} query
- */
-export function withoutWithdrawalToken(path, query) {
-  const formPath = /^(?:\/t\/[^/]+)?\/withdrawal\//.test(String(path ?? ""));
-  if (!formPath || !query?.token) {
-    return query;
-  }
-  const { token: _token, ...rest } = query;
-  return rest;
 }
 
 /**
@@ -259,27 +242,13 @@ export function withdrawalScopeOf(details, scope) {
 }
 
 export function readWithdrawalForm(answer) {
-  const booking = answer?.booking;
-  if (!booking || typeof booking !== "object" || !booking.id) {
+  const booking = readLinkedBooking(answer?.booking);
+  if (!booking) {
     return null;
   }
   const amountEur = Number(answer.amountEur);
   return {
-    booking: {
-      id: String(booking.id),
-      tenantId: booking.tenantId ?? null,
-      title: typeof booking.title === "string" ? booking.title : "",
-      // The objects booked, one per line; older answers name one `title`.
-      bookableTitles: Array.isArray(booking.bookableTitles)
-        ? booking.bookableTitles.filter(
-            (title) => typeof title === "string" && title.trim(),
-          )
-        : typeof booking.title === "string" && booking.title
-          ? [booking.title]
-          : [],
-      timeBegin: Number.isFinite(booking.timeBegin) ? booking.timeBegin : null,
-      timeEnd: Number.isFinite(booking.timeEnd) ? booking.timeEnd : null,
-    },
+    booking,
     tenantName: typeof answer.tenantName === "string" ? answer.tenantName : "",
     group: seriesOf(answer.group),
     paid: answer.paid === true,

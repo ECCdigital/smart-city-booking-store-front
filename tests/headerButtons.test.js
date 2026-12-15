@@ -8,6 +8,7 @@ import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
 import { createI18n, useI18n } from "vue-i18n";
 
+import * as addressKey from "~/utils/addressKey.js";
 import de from "~~/i18n/locales/de.json";
 import en from "~~/i18n/locales/en.json";
 
@@ -34,6 +35,7 @@ const modules = {
   "~~/stores/instance.js": {
     useInstanceStore: () => ({ usesDigitalKeys: false }),
   },
+  "~/utils/addressKey.js": addressKey,
   "~/utils/authEntryFlow": { adminEntry: () => null },
   "~/composables/utils/useBreakpointCheck": {
     useBreakpointCheck: () => ({
@@ -49,7 +51,7 @@ const autoImports = {
   computed: Vue.computed,
   useI18n,
   useTenantRoute: () => ({ tenantTo: (to) => to }),
-  useRoute: () => ({ fullPath: "/" }),
+  useRoute: () => ({ path: "/", fullPath: "/", query: {} }),
   useRouter: () => ({ push: () => {} }),
   useRuntimeConfig: () => ({ public: { adminBaseUrl: "" } }),
   useNotification: () => ({ success: () => {}, error: () => {} }),

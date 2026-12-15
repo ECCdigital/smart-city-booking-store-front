@@ -1,7 +1,7 @@
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { isCheckoutPath, stripCheckoutQuery } from "~/utils/checkoutQuery";
-import { withoutWithdrawalToken } from "~/utils/bookingWithdrawal.js";
+import { carriesAddressKey, withoutAddressKey } from "~/utils/addressKey.js";
 import { useTenant } from "./useTenant";
 
 export const useTenantRoute = () => {
@@ -46,7 +46,7 @@ export const useTenantRoute = () => {
       isCheckoutPath(route.path) &&
       !isCheckoutPath(tenantPath(targetPath));
 
-    const baseQuery = withoutWithdrawalToken(
+    const baseQuery = withoutAddressKey(
       route.path,
       leavingCheckout
         ? stripCheckoutQuery(route.query as Record<string, unknown>)
@@ -103,13 +103,18 @@ export const useTenantRoute = () => {
     return path.replace(/^\/t\/[^/]+/, "") || "/";
   }
 
-  /** The same page outside the tenant, query and hash kept. */
+  /**
+   * The same page outside the tenant, query and hash kept, or the start page
+   * from a page whose address carries a guest's key to one booking.
+   */
+  function pageWithoutTenant() {
+    return carriesAddressKey(route.path, route.query)
+      ? { path: "/" }
+      : { path: pathWithoutTenant(), query: route.query, hash: route.hash };
+  }
+
   function leaveTenant() {
-    return navigateTo({
-      path: pathWithoutTenant(),
-      query: route.query,
-      hash: route.hash,
-    });
+    return navigateTo(pageWithoutTenant());
   }
 
   function normalizePath(p: string) {
@@ -135,7 +140,7 @@ export const useTenantRoute = () => {
     tenantID,
     isTenantContext,
     tenantPath,
-    pathWithoutTenant,
+    pageWithoutTenant,
     leaveTenant,
     isActivePath,
     tenantTo,
