@@ -9,7 +9,7 @@ import { proxyErrorOf, upstreamErrorOf } from "~~/server/utils/proxyError";
  *
  * @param {import("h3").H3Event} event
  * @param {string} path Below `/api/:tenant/bookings/:id/`, encoded
- * @param {{ method: "GET" | "POST", query?: object, body?: object }} options
+ * @param {{ method: "GET" | "POST", query?: object, body?: object, retry?: false }} options
  * @param {string} failure The route's own message for a refusal
  */
 async function fetchWithoutSession(event, path, options, failure) {
@@ -42,10 +42,12 @@ export function fetchCancellationRequest(event, options, failure) {
  * the id the link of the second mail carries. A link without one is refused
  * like one that no longer counts: 404 `booking_hook_not_found`.
  *
+ * Both are a GET at the backend, though `release` cancels. ofetch repeats a
+ * failed GET by itself; a cancellation is only sent again on a new click.
+ *
  * @param {import("h3").H3Event} event
  * @param {string} hookId
- * @param {"cancellation-refund-preview" | "release"} action Both are a GET
- *   at the backend, though `release` cancels
+ * @param {"cancellation-refund-preview" | "release"} action
  * @param {string} failure The route's own message for a refusal
  */
 export async function fetchSentCancellationRequest(
@@ -64,7 +66,7 @@ export async function fetchSentCancellationRequest(
   return fetchWithoutSession(
     event,
     `hooks/${encodeURIComponent(hookId)}/${action}`,
-    { method: "GET" },
+    { method: "GET", retry: action === "release" ? false : undefined },
     failure,
   );
 }

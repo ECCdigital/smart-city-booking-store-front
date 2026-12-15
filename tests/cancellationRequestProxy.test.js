@@ -295,6 +295,15 @@ describe("the confirmation of a cancellation request", () => {
     ]);
   });
 
+  it("asks for the confirmation only once: a GET that cancels is not repeated", async () => {
+    refuse(500);
+
+    await confirm();
+
+    // ofetch repeats a failed GET by itself unless told not to.
+    expect($fetch.mock.lastCall[1].retry).toBe(false);
+  });
+
   it("sends no session, so an expired one does not stand in the way", async () => {
     const stale = { cookie: "access-token=stale" };
     await preview(undefined, stale);
