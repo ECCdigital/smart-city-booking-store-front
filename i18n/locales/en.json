@@ -1166,6 +1166,7 @@
         "leftOut": "These dates will not be cancelled ({count})",
         "cancelled": "Cancelled ({count})",
         "alreadyCancelled": "Already cancelled ({count})",
+        "unconfirmed": "Not confirmed ({count})",
         "notCancelled": "Not cancelled ({count})",
         "reason": {
           "cancelled": "Already cancelled.",
@@ -1176,6 +1177,7 @@
           "replaced": "There is a newer cancellation request for this date. Please use the link in its email.",
           "dropped": "The cancellation request no longer applies to this date. Please send a new one.",
           "failed": "The cancellation failed.",
+          "unconfirmed": "It is not certain whether this date is cancelled. Please contact the provider if you do not receive an email about it.",
           "unknown": "This date can no longer be cancelled."
         },
         "noneLeftTitle": "None of these dates can be cancelled any more",

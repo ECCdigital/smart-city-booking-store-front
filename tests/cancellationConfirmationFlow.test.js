@@ -174,7 +174,7 @@ describe("after the confirmation of a series", () => {
     expect(idsOf(flow.outcome.value.alreadyCancelled)).toEqual(["B-1"]);
   });
 
-  it("settles the failed dates where the request is gone by then", async () => {
+  it("says neither cancelled nor failed of the dates left where the request is gone by then", async () => {
     const flow = await open(entryOf("B-1"), entryOf("B-2"));
     confirmCancellation.mockResolvedValueOnce(
       answerOf(["B-1", "cancelled"], ["B-2", "failed"]),
@@ -186,7 +186,32 @@ describe("after the confirmation of a series", () => {
     await flow.confirm();
 
     expect(flow.state.value).toBe("done");
-    expect(idsOf(flow.outcome.value.alreadyCancelled)).toEqual(["B-2"]);
+    expect(idsOf(flow.outcome.value.alreadyCancelled)).toEqual([]);
+    expect(idsOf(flow.outcome.value.failed)).toEqual([]);
+    expect(idsOf(flow.outcome.value.unconfirmed)).toEqual(["B-2"]);
+  });
+
+  it("expects a receipt only for a date with a price this page cancelled", async () => {
+    const priced = {
+      ...entryOf("B-1"),
+      refundPreview: { originalAmountEur: 40 },
+    };
+    const flow = await open(priced, entryOf("B-2"));
+    confirmCancellation.mockResolvedValueOnce(
+      answerOf(["B-1", "failed"], ["B-2", "cancelled"]),
+    );
+    getCancellationConfirmation.mockResolvedValueOnce(
+      previewOf(priced, entryOf("B-2", "cancelled")),
+    );
+    await flow.confirm();
+    expect(flow.receiptExpected.value).toBe(false);
+
+    confirmCancellation.mockResolvedValueOnce(
+      answerOf(["B-1", "cancelled"], ["B-2", "left_out", "cancelled"]),
+    );
+    await flow.confirm();
+    expect(flow.state.value).toBe("done");
+    expect(flow.receiptExpected.value).toBe(true);
   });
 
   it("may be tried again where nothing was cancelled", async () => {

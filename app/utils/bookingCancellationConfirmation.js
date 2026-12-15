@@ -91,17 +91,19 @@ function refundsOf(answer, entriesLeft) {
 }
 
 /**
- * Whether the confirmation mails a cancellation receipt. The dates of one
- * state are cancelled together: without a price there is none, nor for
+ * The ids of the bookings whose cancellation brings a receipt. The dates of
+ * one state are cancelled together: without a price there is none, nor for
  * several dates still requested.
  */
-function expectsReceipt(entriesLeft) {
+function receiptIdsOf(entriesLeft) {
   const requested = entriesLeft.filter(({ status }) => status === "requested");
-  return entriesLeft.some(
-    (entry) =>
-      entry.refundPreview?.originalAmountEur > 0 &&
-      !(entry.status === "requested" && requested.length > 1),
-  );
+  return entriesLeft
+    .filter(
+      (entry) =>
+        entry.refundPreview?.originalAmountEur > 0 &&
+        !(entry.status === "requested" && requested.length > 1),
+    )
+    .map(({ id }) => id);
 }
 
 /**
@@ -110,7 +112,8 @@ function expectsReceipt(entriesLeft) {
  * the request, one for a single booking, each `cancellable` or with the
  * reason it is left out and, where the policy is it, the tenant's hint whom
  * to ask instead. `cancellable` at the top speaks of all of them
- * together, so one that is over does not hide the rest.
+ * together, so one that is over does not hide the rest. `receiptIds` are the
+ * bookings whose cancellation brings a receipt.
  *
  * @param {Record<string, unknown> | null} answer
  */
@@ -131,23 +134,25 @@ export function readCancellationConfirmation(answer) {
     cancellable: answer.cancellable === true,
     blockedReason: sharedBlockedReasonOf(bookings),
     refunds: refundsOf(answer, entriesLeft),
-    receiptExpected: expectsReceipt(entriesLeft),
+    receiptIds: receiptIdsOf(entriesLeft),
   };
 }
 
 /**
  * What the confirmation did with each booking of the request; `null` for an
  * answer that names none. `cancelled` are those of this click;
- * `alreadyCancelled` were so before it, as by the first of two tries.
+ * `alreadyCancelled` were so before it, as by the first of two tries;
+ * `unconfirmed` is for `settledOutcomeOf` to fill.
  *
  * @param {{ bookings?: { outcome?: string, blockedReason?: string | null }[] } | null} answer
- * @returns {{ cancelled: object[], alreadyCancelled: object[], failed: object[], leftOut: object[] } | null}
+ * @returns {{ cancelled: object[], alreadyCancelled: object[], failed: object[], unconfirmed: object[], leftOut: object[] } | null}
  */
 export function readConfirmationOutcome(answer) {
   const outcome = {
     cancelled: [],
     alreadyCancelled: [],
     failed: [],
+    unconfirmed: [],
     leftOut: [],
   };
   const bookings = readBookings(answer, ({ outcome }) => ({ outcome }));
@@ -167,14 +172,12 @@ export function readConfirmationOutcome(answer) {
 
 /**
  * The outcome where the request no longer counts by the time the page reads
- * it again: a second click at the same moment cancelled the failed ones too.
+ * it again: the failed ones cannot be confirmed here any more. Whether a
+ * second click cancelled them or the request was replaced or dropped, the
+ * backend does not say, so neither does the page.
  */
-export function settledOutcomeOf({ failed, alreadyCancelled, ...outcome }) {
-  return {
-    ...outcome,
-    alreadyCancelled: sortedByTime([...alreadyCancelled, ...failed]),
-    failed: [],
-  };
+export function settledOutcomeOf({ failed, ...outcome }) {
+  return { ...outcome, unconfirmed: failed, failed: [] };
 }
 
 /**
@@ -203,12 +206,20 @@ export function outcomeGroupsOf({
   cancelled,
   alreadyCancelled,
   failed,
+  unconfirmed,
   leftOut,
 }) {
   const unreasoned = (booking) => ({ ...booking, blockedReason: null });
   return [
     { name: "cancelled", dates: cancelled.map(unreasoned) },
     { name: "alreadyCancelled", dates: alreadyCancelled.map(unreasoned) },
+    {
+      name: "unconfirmed",
+      dates: unconfirmed.map((booking) => ({
+        ...booking,
+        reason: "unconfirmed",
+      })),
+    },
     {
       name: "notCancelled",
       dates: [

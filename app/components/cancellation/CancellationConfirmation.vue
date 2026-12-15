@@ -43,7 +43,7 @@
               :several="refund.several"
               :tenant-name="tenantName"
               :note="
-                view.receiptExpected
+                view.receiptIds.length > 0
                   ? $t('booking.cancellation.finalAmountReceipt')
                   : ''
               "

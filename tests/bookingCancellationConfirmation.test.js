@@ -211,7 +211,7 @@ describe("readCancellationConfirmation", () => {
       cancellable: false,
       blockedReason: null,
       refunds: [],
-      receiptExpected: false,
+      receiptIds: [],
     });
   });
 
@@ -351,20 +351,20 @@ describe("readCancellationConfirmation of a series", () => {
   // Which dates get a cancellation receipt: those with a price, but not
   // several still requested, whose one mail has none.
   it.each([
-    ["a single booking with a price", [{}], true],
-    ["a single request with a price", [{ status: "requested" }], true],
-    ["several confirmed dates", [{}, {}], true],
-    ["several requested dates", [{ status: "requested" }, { status: "requested" }], false],
-    ["requested dates and a confirmed one", [{ status: "requested" }, { status: "requested" }, {}], true],
-    ["free dates", [{ refundPreview: sums(0, 0, 0) }, { refundPreview: sums(0, 0, 0) }], false],
-    ["a date that is left out", [{ refundPreview: sums(0, 0, 0) }, left("ended")], false],
+    ["a single booking with a price", [{}], ["B-0"]],
+    ["a single request with a price", [{ status: "requested" }], ["B-0"]],
+    ["several confirmed dates", [{}, {}], ["B-0", "B-1"]],
+    ["several requested dates", [{ status: "requested" }, { status: "requested" }], []],
+    ["requested dates and a confirmed one", [{ status: "requested" }, { status: "requested" }, {}], ["B-2"]],
+    ["free dates", [{ refundPreview: sums(0, 0, 0) }, { refundPreview: sums(0, 0, 0) }], []],
+    ["a date that is left out", [{ refundPreview: sums(0, 0, 0) }, left("ended")], []],
   ])("expects a receipt by the dates left: %s", (_, entries, expected) => {
     const view = readCancellationConfirmation(
       previewOf({
         bookings: entries.map((entry, day) => dateOf(`B-${day}`, day, entry)),
       }),
     );
-    expect(view.receiptExpected).toBe(expected);
+    expect(view.receiptIds).toEqual(expected);
   });
 });
 
@@ -402,6 +402,7 @@ describe("readConfirmationOutcome", () => {
       cancelled: [["B-1", null]],
       alreadyCancelled: [],
       failed: [["B-2", null]],
+      unconfirmed: [],
       leftOut: [
         ["B-3", "ended"],
         ["B-4", "unknown"],
@@ -420,6 +421,7 @@ describe("readConfirmationOutcome", () => {
       cancelled: [["B-2", null]],
       alreadyCancelled: [["B-1", "cancelled"]],
       failed: [],
+      unconfirmed: [],
       leftOut: [],
     });
   });
@@ -446,7 +448,7 @@ describe("readConfirmationOutcome", () => {
     expect(doneOf(["B-1", "left_out", "ended"])).toBe(false);
   });
 
-  it("settles the failed ones where the request is gone by then", () => {
+  it("takes the failed ones for unconfirmed, not for cancelled, where the request is gone by then", () => {
     const settled = settledOutcomeOf(
       readConfirmationOutcome(
         answerOf(
@@ -459,11 +461,23 @@ describe("readConfirmationOutcome", () => {
 
     expect(idsOf(settled)).toEqual({
       cancelled: [["B-2", null]],
-      alreadyCancelled: [["B-1", null]],
+      alreadyCancelled: [],
       failed: [],
+      unconfirmed: [["B-1", null]],
       leftOut: [["B-3", "ended"]],
     });
     expect(isCancellationDone(settled)).toBe(true);
+    expect(
+      outcomeGroupsOf(settled).map(({ name, dates }) => [
+        name,
+        dates.map(({ id, reason }) => [id, reason]),
+      ]),
+    ).toContainEqual(["unconfirmed", [["B-1", "unconfirmed"]]]);
+    for (const { booking } of [de, en]) {
+      expect(
+        booking.cancellationConfirmation.series.unconfirmed,
+      ).toBeTypeOf("string");
+    }
   });
 
   it("lists the dates by what came of them, cancelled before apart", () => {
@@ -534,6 +548,7 @@ describe("the reasons at a date of a series", () => {
     "replaced",
     "dropped",
     "failed",
+    "unconfirmed",
     "unknown",
   ])("has words in both languages for %s", (reason) => {
     for (const { booking } of [de, en]) {

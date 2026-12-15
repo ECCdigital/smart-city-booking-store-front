@@ -67,7 +67,9 @@ export function useCancellationConfirmation({ tenantID, bookingID, hookId }) {
   /** Refused, but what the preview names by now can still be confirmed. */
   const changed = ref(false);
   /** What the page knew at the click, for when the preview is gone after it. */
-  const atClick = ref({ several: false, receiptExpected: false });
+  const atClick = ref({ several: false, receiptIds: [] });
+  /** A click cancelled a booking that brings a cancellation receipt. */
+  const receiptExpected = ref(false);
   /** The refusal that ended the confirmation for good. */
   const refusal = ref(null);
 
@@ -77,7 +79,6 @@ export function useCancellationConfirmation({ tenantID, bookingID, hookId }) {
   const several = computed(() =>
     view.value ? view.value.bookings.length > 1 : atClick.value.several,
   );
-  const receiptExpected = computed(() => atClick.value.receiptExpected);
 
   const state = computed(() => {
     if (done.value) return CONFIRMATION_STATE.DONE;
@@ -99,8 +100,8 @@ export function useCancellationConfirmation({ tenantID, bookingID, hookId }) {
   );
 
   /**
-   * Reads the preview again. Gone after a click that failed at some dates, a
-   * second one at the same moment cancelled those too.
+   * Reads the preview again. Gone after a click that failed at some dates,
+   * nothing more can be confirmed here.
    */
   async function reload() {
     await refresh();
@@ -119,8 +120,7 @@ export function useCancellationConfirmation({ tenantID, bookingID, hookId }) {
     confirmFailed.value = false;
     atClick.value = {
       several: several.value,
-      receiptExpected:
-        atClick.value.receiptExpected || view.value.receiptExpected,
+      receiptIds: view.value.receiptIds,
     };
     try {
       return await onAnswered(
@@ -151,6 +151,9 @@ export function useCancellationConfirmation({ tenantID, bookingID, hookId }) {
     }
     changed.value = false;
     outcome.value = answered;
+    receiptExpected.value ||= answered.cancelled.some(({ id }) =>
+      atClick.value.receiptIds.includes(id),
+    );
     if (partial.value) {
       await reload();
     }
