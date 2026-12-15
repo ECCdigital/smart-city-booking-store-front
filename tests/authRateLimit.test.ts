@@ -31,6 +31,9 @@ const { default: login } = await import("~~/server/api/auth/login.post");
 const { default: cardSignin } = await import(
   "~~/server/api/auth/card/signin.post"
 );
+const { default: cardSignup } = await import(
+  "~~/server/api/auth/card/signup.post"
+);
 const { default: forgotPassword } = await import(
   "~~/server/api/auth/forgot-password.post"
 );
@@ -39,6 +42,7 @@ const app = h3
   .createApp()
   .use("/api/auth/login", login)
   .use("/api/auth/card/signin", cardSignin)
+  .use("/api/auth/card/signup", cardSignup)
   .use("/api/auth/forgot-password", forgotPassword);
 const handle = h3.toWebHandler(app);
 
@@ -57,6 +61,7 @@ function post(path: string, body: unknown) {
 
 const CREDENTIALS = { id: "erika@example.test", password: "secret-1" };
 const CARD = { appId: "library-card", publicId: "4711", secret: "1234" };
+const CARD_SIGNUP = { ...CARD, email: "erika@example.test" };
 
 beforeEach(() => {
   backend.mockReset();
@@ -67,6 +72,7 @@ describe("the visitor's address", () => {
   it.each([
     ["/api/auth/login", "/auth/signin", CREDENTIALS],
     ["/api/auth/card/signin", "/auth/card/signin", CARD],
+    ["/api/auth/card/signup", "/auth/card/signup", CARD_SIGNUP],
     [
       "/api/auth/forgot-password",
       "/auth/forgot-password",
@@ -100,20 +106,23 @@ function rejected(
   });
 }
 
-describe("a refused sign-in by card", () => {
-  it("hands the backend's 429 on with Retry-After", async () => {
+describe("a refused card", () => {
+  it.each([
+    ["/api/auth/card/signin", CARD],
+    ["/api/auth/card/signup", CARD_SIGNUP],
+  ])("%s hands the backend's 429 on with Retry-After", async (path, body) => {
     backend.mockRejectedValue(
       rejected(429, { code: "too_many_requests" }, { "Retry-After": "120" }),
     );
 
-    const response = await post("/api/auth/card/signin", CARD);
+    const response = await post(path, body);
 
     expect(response.status).toBe(429);
     expect(response.headers.get("retry-after")).toBe("120");
     expect((await response.json()).data).toEqual({ retryAfterSeconds: 120 });
   });
 
-  it("stays a 401 without a wait for a wrong card", async () => {
+  it("stays a 401 without a wait for a wrong card at the sign-in", async () => {
     backend.mockRejectedValue(
       rejected(401, { message: "Invalid card", reason: "secret_mismatch" }),
     );
