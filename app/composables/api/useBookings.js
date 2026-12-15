@@ -124,6 +124,43 @@ export function useBookings() {
     return data;
   };
 
+  /** The BFF route of the cancellation page, for view and request. */
+  const cancellationRequestPath = (tenantID, bookingId) =>
+    `/api/bookings/${encodeURIComponent(tenantID)}/${encodeURIComponent(bookingId)}/cancellation-request`;
+
+  /**
+   * What the cancellation page shows, for whoever holds the token of the
+   * mail's link; `readCancellationView` reads it. Throws the BFF error: 404
+   * for a link that does not count.
+   */
+  const getCancellationView = async (tenantID, bookingId, token) => {
+    const api = useApiClient();
+    const { data, error } = await api.get(
+      cancellationRequestPath(tenantID, bookingId),
+      token ? { query: { token } } : {},
+    );
+    if (error) {
+      throw error;
+    }
+    return data?.data;
+  };
+
+  /**
+   * Sends the cancellation request: the token with the form's content
+   * (`cancellationBodyOf`). Throws the BFF error;
+   * `resolveCancellationRequestFailure` reads it.
+   */
+  const requestCancellation = async (tenantID, bookingId, body) => {
+    const api = useApiClient();
+    const { error } = await api.post(
+      cancellationRequestPath(tenantID, bookingId),
+      body,
+    );
+    if (error) {
+      throw error;
+    }
+  };
+
   /**
    * The withdrawal form of a booking, for a guest
    * with the token from the mail or for the signed-in owner without one.
@@ -169,5 +206,7 @@ export function useBookings() {
     getStatus,
     getCancellationRefundPreview,
     cancelBooking,
+    getCancellationView,
+    requestCancellation,
   };
 }
