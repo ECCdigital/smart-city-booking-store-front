@@ -1,5 +1,5 @@
-import { trimmedString } from "~~/server/utils/cancellationPayload.js";
-import { fetchSentCancellationRequest } from "~~/server/utils/cancellationRequest.js";
+import { trimmedString } from "~~/server/utils/cancellationPayload";
+import { fetchSentCancellationRequest } from "~~/server/utils/cancellationRequest";
 
 /**
  * Confirms the cancellation request `hookId` of the body: this cancels. The

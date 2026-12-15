@@ -1,8 +1,8 @@
 import {
   cancellationPayloadOf,
   trimmedString,
-} from "~~/server/utils/cancellationPayload.js";
-import { fetchCancellationRequest } from "~~/server/utils/cancellationRequest.js";
+} from "~~/server/utils/cancellationPayload";
+import { fetchCancellationRequest } from "~~/server/utils/cancellationRequest";
 
 const SCOPES = ["booking", "series"];
 

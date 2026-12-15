@@ -157,14 +157,7 @@ const STATE = Object.freeze({
 
 const { t } = useI18n();
 usePageTitle(() => t("meta.pages.cancellation"));
-// The token in the address is the key to this booking: no referrer carries
-// it on, and search engines leave the page out.
-useHead({
-  meta: [
-    { name: "referrer", content: "no-referrer" },
-    { name: "robots", content: "noindex, nofollow" },
-  ],
-});
+useSignedLinkHead();
 
 const route = useRoute();
 const authStore = useAuthStore();
@@ -268,11 +261,11 @@ const changedTexts = computed(() => {
       textKey: "booking.cancellationRequest.changedText",
     };
   }
-  const key = "booking.cancellationRequest.seriesChanged";
   const left = view.value?.cancellable ? "dateLeft" : "nothingLeft";
+  const text = view.value?.series?.offered ? "offered" : left;
   return {
-    titleKey: `${key}.title`,
-    textKey: `${key}.${view.value?.series?.offered ? "offered" : left}`,
+    titleKey: "booking.cancellationRequest.seriesChanged.title",
+    textKey: `booking.cancellationRequest.seriesChanged.${text}`,
   };
 });
 const tenantLabel = computed(

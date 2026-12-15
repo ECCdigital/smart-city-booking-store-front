@@ -100,6 +100,7 @@
 import CancellationBookingCard from "~/components/cancellation/CancellationBookingCard.vue";
 import CancellationRefundSummary from "~/components/cancellation/CancellationRefundSummary.vue";
 import CancellationSeriesCard from "~/components/cancellation/CancellationSeriesCard.vue";
+import { ERROR_ALERT_UI } from "~/utils/formErrorUi.js";
 
 /**
  * What the confirmation of a cancellation request cancels, with the refund
@@ -157,12 +158,4 @@ const groups = computed(() => [
 
 const amountHeadingId = "cancellation-confirmation-amount";
 const submitHintId = "cancellation-confirmation-submit-hint";
-
-/** Darker than the theme's, as in the form of the request (WCAG 1.4.3). */
-const ERROR_TEXT = "text-red-800 dark:text-red-200";
-const ERROR_ALERT_UI = {
-  title: ERROR_TEXT,
-  description: ERROR_TEXT,
-  icon: ERROR_TEXT,
-};
 </script>

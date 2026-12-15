@@ -1,3 +1,7 @@
+/** The BFF route of a booking, with what `below` names of it. */
+const bookingPath = (tenantID, bookingId, below) =>
+  `/api/bookings/${encodeURIComponent(tenantID)}/${encodeURIComponent(bookingId)}/${below}`;
+
 export function useBookings() {
   const fetchBookings = async () => {
     const api = useApiClient();
@@ -15,7 +19,7 @@ export function useBookings() {
     const api = useApiClient();
 
     const { data, error } = await api.get(
-      `/api/bookings/${tenantID}/${bookingId}/receipt/${receiptTitle}`,
+      bookingPath(tenantID, bookingId, `receipt/${receiptTitle}`),
       {},
     );
 
@@ -30,7 +34,7 @@ export function useBookings() {
     const api = useApiClient();
 
     const { data, error } = await api.get(
-      `/api/bookings/${tenantID}/${bookingId}/invoice/${invoiceTitle}`,
+      bookingPath(tenantID, bookingId, `invoice/${invoiceTitle}`),
       {},
     );
 
@@ -49,7 +53,7 @@ export function useBookings() {
     const api = useApiClient();
 
     const { data, error } = await api.get(
-      `/api/bookings/${tenantID}/${bookingId}/cancellation-receipt/${receiptName}`,
+      bookingPath(tenantID, bookingId, `cancellation-receipt/${receiptName}`),
       {},
     );
 
@@ -68,7 +72,7 @@ export function useBookings() {
     const api = useApiClient();
 
     const { data, error } = await api.get(
-      `/api/bookings/${tenantID}/${bookingId}/withdrawal-receipt/${receiptName}`,
+      bookingPath(tenantID, bookingId, `withdrawal-receipt/${receiptName}`),
       {},
     );
 
@@ -81,7 +85,7 @@ export function useBookings() {
 
   const getStatus = async (tenantID, bookingId) => {
     const api = useApiClient();
-    const { data, error } = await api.get(`/api/bookings/${tenantID}/${bookingId}/status`);
+    const { data, error } = await api.get(bookingPath(tenantID, bookingId, "status"));
     if (error) {
       throw error;
     }
@@ -95,7 +99,7 @@ export function useBookings() {
   const getCancellationRefundPreview = async (tenantID, bookingId) => {
     const api = useApiClient();
     const { data, error } = await api.get(
-      `/api/bookings/${tenantID}/${bookingId}/cancellation-refund-preview`,
+      bookingPath(tenantID, bookingId, "cancellation-refund-preview"),
     );
     if (error) {
       throw error;
@@ -115,7 +119,7 @@ export function useBookings() {
   ) => {
     const api = useApiClient();
     const { data, error } = await api.post(
-      `/api/bookings/${tenantID}/${bookingId}/cancel`,
+      bookingPath(tenantID, bookingId, "cancel"),
       { reason, bankDetails },
     );
     if (error) {
@@ -123,10 +127,6 @@ export function useBookings() {
     }
     return data;
   };
-
-  /** The BFF route of the cancellation page, for view and request. */
-  const cancellationRequestPath = (tenantID, bookingId) =>
-    `/api/bookings/${encodeURIComponent(tenantID)}/${encodeURIComponent(bookingId)}/cancellation-request`;
 
   /**
    * What the cancellation page shows, for whoever holds the token of the
@@ -136,7 +136,7 @@ export function useBookings() {
   const getCancellationView = async (tenantID, bookingId, token) => {
     const api = useApiClient();
     const { data, error } = await api.get(
-      cancellationRequestPath(tenantID, bookingId),
+      bookingPath(tenantID, bookingId, "cancellation-request"),
       token ? { query: { token } } : {},
     );
     if (error) {
@@ -153,17 +153,13 @@ export function useBookings() {
   const requestCancellation = async (tenantID, bookingId, body) => {
     const api = useApiClient();
     const { error } = await api.post(
-      cancellationRequestPath(tenantID, bookingId),
+      bookingPath(tenantID, bookingId, "cancellation-request"),
       body,
     );
     if (error) {
       throw error;
     }
   };
-
-  /** The BFF route of „Stornierung bestätigen“, for preview and click. */
-  const cancellationConfirmationPath = (tenantID, bookingId) =>
-    `/api/bookings/${encodeURIComponent(tenantID)}/${encodeURIComponent(bookingId)}/cancellation-confirmation`;
 
   /**
    * What a cancellation request would cancel now, for whoever holds the link
@@ -173,7 +169,7 @@ export function useBookings() {
   const getCancellationConfirmation = async (tenantID, bookingId, hookId) => {
     const api = useApiClient();
     const { data, error } = await api.get(
-      cancellationConfirmationPath(tenantID, bookingId),
+      bookingPath(tenantID, bookingId, "cancellation-confirmation"),
       { query: { hookId } },
     );
     if (error) {
@@ -183,14 +179,14 @@ export function useBookings() {
   };
 
   /**
-   * Confirms the cancellation request: this cancels. `isCancellationDone`
-   * reads the answer, `resolveCancellationConfirmationFailure` the BFF error
-   * it throws.
+   * Confirms the cancellation request: this cancels.
+   * `readConfirmationOutcome` reads the answer,
+   * `resolveCancellationConfirmationFailure` the BFF error it throws.
    */
   const confirmCancellation = async (tenantID, bookingId, hookId) => {
     const api = useApiClient();
     const { data, error } = await api.post(
-      cancellationConfirmationPath(tenantID, bookingId),
+      bookingPath(tenantID, bookingId, "cancellation-confirmation"),
       { hookId },
     );
     if (error) {
@@ -207,7 +203,7 @@ export function useBookings() {
   const requestCancellationLink = async (tenantID, bookingId) => {
     const api = useApiClient();
     const { error } = await api.post(
-      `/api/bookings/${encodeURIComponent(tenantID)}/${encodeURIComponent(bookingId)}/cancellation-link`,
+      bookingPath(tenantID, bookingId, "cancellation-link"),
     );
     if (error) {
       throw error;
@@ -222,7 +218,7 @@ export function useBookings() {
   const getWithdrawalForm = async (tenantID, bookingId, token) => {
     const api = useApiClient();
     const { data, error } = await api.get(
-      `/api/bookings/${tenantID}/${bookingId}/withdrawal-request`,
+      bookingPath(tenantID, bookingId, "withdrawal-request"),
       token ? { query: { token } } : {},
     );
     if (error) {
@@ -239,7 +235,7 @@ export function useBookings() {
   const requestWithdrawal = async (tenantID, bookingId, body) => {
     const api = useApiClient();
     const { data, error } = await api.post(
-      `/api/bookings/${tenantID}/${bookingId}/withdrawal-request`,
+      bookingPath(tenantID, bookingId, "withdrawal-request"),
       body,
     );
     if (error) {

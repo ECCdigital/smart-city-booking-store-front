@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createI18n, useI18n } from "vue-i18n";
 
 import * as bookingWithdrawal from "~/utils/bookingWithdrawal.js";
+import * as formErrorUi from "~/utils/formErrorUi.js";
 import * as iban from "~/utils/iban.js";
 import de from "~~/i18n/locales/de.json";
 
@@ -38,6 +39,7 @@ const modules = {
     }),
   },
   "~/utils/bookingWithdrawal.js": bookingWithdrawal,
+  "~/utils/formErrorUi.js": formErrorUi,
   "~/utils/iban.js": iban,
   "~~/stores/auth.js": { useAuthStore: () => auth },
 };

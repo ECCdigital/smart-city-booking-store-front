@@ -1,5 +1,5 @@
-import { trimmedString } from "~~/server/utils/cancellationPayload.js";
-import { fetchCancellationRequest } from "~~/server/utils/cancellationRequest.js";
+import { trimmedString } from "~~/server/utils/cancellationPayload";
+import { fetchCancellationRequest } from "~~/server/utils/cancellationRequest";
 
 /**
  * What the cancellation page shows before the request is sent, for whoever

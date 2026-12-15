@@ -385,6 +385,7 @@ import {
   withdrawalRequestBodyOf,
   withdrawalScopeOf,
 } from "~/utils/bookingWithdrawal.js";
+import { ERROR_ALERT_UI, FIELD_UI } from "~/utils/formErrorUi.js";
 import { formatIban, maskIban, normalizeBic } from "~/utils/iban.js";
 import { useAuthStore } from "~~/stores/auth.js";
 
@@ -429,16 +430,6 @@ const ids = {
   iban: `${formId}-iban`,
   bic: `${formId}-bic`,
   consent: `${formId}-consent`,
-};
-/**
- * Darker reds than the theme's for error text, so it keeps 4.5:1 against
- * the page and the soft alert in both colour modes (WCAG 1.4.3).
- */
-const FIELD_UI = { error: "text-red-700 dark:text-red-300" };
-const ERROR_ALERT_UI = {
-  title: "text-red-800 dark:text-red-200",
-  description: "text-red-800 dark:text-red-200",
-  icon: "text-red-800 dark:text-red-200",
 };
 /** The order the focus looks for the first field to fix. */
 const FIELD_ORDER = ["refundMethod", "accountHolder", "iban", "bic", "consent"];

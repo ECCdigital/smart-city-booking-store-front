@@ -1,5 +1,5 @@
-import { trimmedString } from "~~/server/utils/cancellationPayload.js";
-import { fetchSentCancellationRequest } from "~~/server/utils/cancellationRequest.js";
+import { trimmedString } from "~~/server/utils/cancellationPayload";
+import { fetchSentCancellationRequest } from "~~/server/utils/cancellationRequest";
 
 /**
  * What the page „Stornierung bestätigen“ shows before the click, for whoever

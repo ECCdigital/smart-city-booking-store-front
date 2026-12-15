@@ -1,26 +1,37 @@
-import { apiFetch } from "~~/server/api/utils/serverFetch.ts";
+import type { H3Event } from "h3";
+import { apiFetch } from "~~/server/api/utils/serverFetch";
 import { proxyErrorOf, upstreamErrorOf } from "~~/server/utils/proxyError";
+import { throwIfRateLimited } from "~~/server/utils/rateLimit";
+
+type FetchOptions = NonNullable<Parameters<typeof apiFetch>[1]>;
 
 /**
  * Calls a backend route below the booking the BFF route names, for whoever
  * holds a link of its mails. The key in that link stands in for the sign-in:
  * no session goes along, since the backend answers 401 to an expired one on
- * public routes too. A refusal is thrown with the backend's status and body.
+ * public routes too. A refusal is thrown with the backend's status and body,
+ * a 429 with its `Retry-After`.
  *
- * @param {import("h3").H3Event} event
- * @param {string} path Below `/api/:tenant/bookings/:id/`, encoded
- * @param {{ method: "GET" | "POST", query?: object, body?: object, retry?: false }} options
- * @param {string} failure The route's own message for a refusal
+ * @param path - Below `/api/:tenant/bookings/:id/`, encoded.
+ * @param failure - The route's own message for a refusal.
  */
-async function fetchWithoutSession(event, path, options, failure) {
-  const tenantID = encodeURIComponent(getRouterParam(event, "tenantID"));
-  const bookingId = encodeURIComponent(getRouterParam(event, "bookingId"));
+export async function fetchWithoutSession(
+  event: H3Event,
+  path: string,
+  options: FetchOptions,
+  failure: string,
+): Promise<unknown> {
+  const tenantID = encodeURIComponent(getRouterParam(event, "tenantID") ?? "");
+  const bookingId = encodeURIComponent(
+    getRouterParam(event, "bookingId") ?? "",
+  );
   try {
     return await apiFetch(
       `/api/${tenantID}/bookings/${bookingId}/${path}`,
       options,
     );
   } catch (rejected) {
+    throwIfRateLimited(event, rejected);
     throw createError(proxyErrorOf(upstreamErrorOf(rejected), failure));
   }
 }
@@ -29,11 +40,13 @@ async function fetchWithoutSession(event, path, options, failure) {
  * The route of the cancellation request, `request-reject`, with the signed
  * token of the mail's link.
  *
- * @param {import("h3").H3Event} event
- * @param {{ method: "GET" | "POST", query?: object, body?: object }} options
- * @param {string} failure The route's own message for a refusal
+ * @param failure - The route's own message for a refusal.
  */
-export function fetchCancellationRequest(event, options, failure) {
+export function fetchCancellationRequest(
+  event: H3Event,
+  options: FetchOptions,
+  failure: string,
+): Promise<unknown> {
   return fetchWithoutSession(event, "request-reject", options, failure);
 }
 
@@ -45,17 +58,14 @@ export function fetchCancellationRequest(event, options, failure) {
  * Both are a GET at the backend, though `release` cancels. ofetch repeats a
  * failed GET by itself; a cancellation is only sent again on a new click.
  *
- * @param {import("h3").H3Event} event
- * @param {string} hookId
- * @param {"cancellation-refund-preview" | "release"} action
- * @param {string} failure The route's own message for a refusal
+ * @param failure - The route's own message for a refusal.
  */
 export async function fetchSentCancellationRequest(
-  event,
-  hookId,
-  action,
-  failure,
-) {
+  event: H3Event,
+  hookId: string,
+  action: "cancellation-refund-preview" | "release",
+  failure: string,
+): Promise<unknown> {
   if (!hookId) {
     throw createError({
       statusCode: 404,

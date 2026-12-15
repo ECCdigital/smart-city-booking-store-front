@@ -1,5 +1,5 @@
 import { serverFetch } from "~~/server/api/utils/serverFetch.ts";
-import { cancellationPayloadOf } from "~~/server/utils/cancellationPayload.js";
+import { cancellationPayloadOf } from "~~/server/utils/cancellationPayload";
 import { proxyErrorOf } from "~~/server/utils/proxyError";
 
 /**
