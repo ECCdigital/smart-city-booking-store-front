@@ -5,7 +5,13 @@
         {{ $t("booking.cancellation.bankTitle") }}
       </p>
       <p class="text-sm text-gray-500 dark:text-gray-400">
-        {{ $t("booking.cancellation.bankHint") }}
+        {{
+          $t(
+            several
+              ? "booking.cancellation.several.bankHint"
+              : "booking.cancellation.bankHint",
+          )
+        }}
       </p>
     </div>
 
@@ -118,6 +124,11 @@ const props = defineProps({
   errors: {
     type: Object,
     default: () => ({}),
+  },
+  /** The refund is that of several dates of a series. */
+  several: {
+    type: Boolean,
+    default: false,
   },
   disabled: {
     type: Boolean,

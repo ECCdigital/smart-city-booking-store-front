@@ -1394,16 +1394,16 @@
         "legend": "Was möchten Sie stornieren?",
         "booking": "Dieser Termin",
         "series": "Ganze Serie",
-        "seriesCount": "{count} Termin | {count} Termine",
-        "datesHeading": "Termine der Stornoanfrage ({count})",
-        "seriesHint": "Termine, die vorbei, schon storniert oder nicht online stornierbar sind, sind nicht dabei.",
-        "seriesLeft": "Andere Termine der Serie können Sie hier noch zusammen stornieren."
+        "seriesHint": "{count} Termine, die sich noch stornieren lassen",
+        "datesHeading": "Termine der Serie, die storniert werden sollen ({count})",
+        "seriesOnly": "Andere Termine der Serie lassen sich noch stornieren, aber nur zusammen."
       },
       "seriesChanged": {
         "title": "Die Serie hat sich inzwischen geändert",
         "offered": "Ihre Stornoanfrage wurde nicht gesendet. Die Angaben sind neu geladen. Bitte prüfen Sie die Termine und den Betrag und senden Sie die Stornoanfrage noch einmal ab. Ihre Eingaben sind noch da.",
         "dateLeft": "Ihre Stornoanfrage wurde nicht gesendet. „Ganze Serie“ steht nicht mehr zur Wahl. Sie können noch diesen Termin stornieren. Ihre Eingaben sind noch da.",
-        "nothingLeft": "Ihre Stornoanfrage wurde nicht gesendet. „Ganze Serie“ steht nicht mehr zur Wahl."
+        "nothingLeft": "Ihre Stornoanfrage wurde nicht gesendet. „Ganze Serie“ steht nicht mehr zur Wahl.",
+        "unread": "Ihre Stornoanfrage wurde nicht gesendet, und die Angaben ließen sich nicht neu laden. Bitte versuchen Sie es in einem Moment erneut."
       },
       "dates": {
         "showAll": "Alle {count} Termine anzeigen"
@@ -1412,6 +1412,7 @@
       "requiredNote": "Pflichtangaben sind mit * gekennzeichnet.",
       "summary": "Ihre Stornoanfrage",
       "submit": "Stornoanfrage absenden",
+      "submitSeries": "Stornoanfrage für die Serie absenden",
       "submitHint": "Sie erhalten eine E-Mail an die E-Mail-Adresse der Buchung. Erst mit der Bestätigung darin ist die Buchung storniert.",
       "submitHintSeries": "Sie erhalten eine E-Mail an die E-Mail-Adresse der Buchung. Erst mit der Bestätigung darin sind die Termine storniert.",
       "errorSummary": "Bitte prüfen Sie die markierten Angaben.",
@@ -1477,19 +1478,20 @@
       "doneTextPriced": "Die Buchung ist storniert. Der Stornobeleg ist an die E-Mail-Adresse der Buchung unterwegs. Darin steht auch der endgültige Betrag.",
       "series": {
         "toCancel": "Diese Termine werden storniert ({count})",
+        "all": "Termine der Stornoanfrage ({count})",
         "leftOut": "Nicht dabei ({count})",
         "cancelled": "Storniert ({count})",
         "notCancelled": "Nicht storniert ({count})",
         "reason": {
-          "cancelled": "Bereits storniert",
-          "rejected": "Buchungsanfrage wurde abgelehnt",
-          "withdrawn": "Bereits widerrufen",
-          "ended": "Termin ist vorbei",
-          "policy": "Vom Anbieter nicht zur Stornierung freigegeben",
-          "replaced": "Neuere Stornoanfrage offen. Bitte den Link aus deren E-Mail verwenden",
-          "dropped": "Stornoanfrage entfallen. Bitte bei Bedarf eine neue stellen",
-          "failed": "Stornierung gescheitert",
-          "unknown": "Nicht mehr stornierbar"
+          "cancelled": "Bereits storniert.",
+          "rejected": "Die Buchungsanfrage wurde abgelehnt.",
+          "withdrawn": "Widerrufen.",
+          "ended": "Der Termin ist vorbei.",
+          "policy": "Der Anbieter erlaubt für diesen Termin keine Stornierung über das Portal.",
+          "replaced": "Für diesen Termin gibt es eine neuere Stornoanfrage. Bitte nutzen Sie den Link aus der E-Mail dazu.",
+          "dropped": "Für diesen Termin gilt die Stornoanfrage nicht mehr. Bitte stellen Sie eine neue.",
+          "failed": "Die Stornierung ist gescheitert.",
+          "unknown": "Dieser Termin lässt sich nicht mehr stornieren."
         },
         "noneLeftTitle": "Keiner dieser Termine lässt sich noch stornieren",
         "noneLeftText": "Bei jedem Termin steht der Grund. Bei Fragen wenden Sie sich bitte an den Anbieter.",
@@ -1601,6 +1603,7 @@
       "unpaidFeeDue": "Diese Buchung wurde noch nicht bezahlt. Da Sie {time} vor Buchungsbeginn stornieren, entfallen {percent} % des Betrags. Ein Betrag von {fee} bleibt zu zahlen.",
       "unpaidFeeDueNoTime": "Diese Buchung wurde noch nicht bezahlt. Es entfallen {percent} % des Betrags. Ein Betrag von {fee} bleibt zu zahlen.",
       "several": {
+        "bankHint": "Die Termine sind bezahlt. Wie möchten Sie die Rückzahlung klären?",
         "free": "Diese Termine sind kostenfrei. Es wird nichts erstattet.",
         "refundHint": "{tenant} berechnet die Erstattung für jeden Termin einzeln.",
         "noFee": "Diese Termine wurden noch nicht bezahlt. Der gesamte Betrag entfällt. Es fallen für Sie somit keine Kosten an.",

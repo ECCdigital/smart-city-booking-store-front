@@ -27,7 +27,13 @@
     v-else-if="figures.free"
     class="text-sm text-gray-600 dark:text-gray-300"
   >
-    {{ $t("booking.cancellation.freeBooking") }}
+    {{
+      $t(
+        several
+          ? "booking.cancellation.several.free"
+          : "booking.cancellation.freeBooking",
+      )
+    }}
   </p>
 
   <!-- Unpaid and no fee by the tiers: nothing to refund, nothing to pay. -->
@@ -70,7 +76,10 @@
       >
         <dt class="text-gray-700 dark:text-gray-300">
           {{ $t(figures.line.labelKey) }}
-          <span class="text-gray-400 ml-1.5">
+          <span
+            v-if="figures.line.percent !== null"
+            class="text-gray-400 ml-1.5"
+          >
             {{
               $t("booking.cancellation.feePercent", {
                 percent: figures.line.percent,
@@ -124,6 +133,11 @@ const props = defineProps({
     type: String,
     required: true,
   },
+  /** The preview sums up several dates of a series. */
+  several: {
+    type: Boolean,
+    default: false,
+  },
   loading: {
     type: Boolean,
     default: false,
@@ -144,7 +158,7 @@ const figures = computed(() =>
 const hints = computed(() =>
   refundHintsOf(
     props.preview,
-    { paid: props.paid, tenant: props.tenantName },
+    { paid: props.paid, tenant: props.tenantName, several: props.several },
     { t, formatPrice },
   ),
 );

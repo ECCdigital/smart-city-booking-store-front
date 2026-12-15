@@ -19,7 +19,13 @@
       v-else-if="state === STATE.LOAD_FAILED"
       ref="result"
       :title="$t('booking.cancellationRequest.loadFailedTitle')"
-      :text="$t('booking.cancellationRequest.loadFailedText')"
+      :text="
+        $t(
+          seriesChanged
+            ? 'booking.cancellationRequest.seriesChanged.unread'
+            : 'booking.cancellationRequest.loadFailedText',
+        )
+      "
     >
       <UButton
         color="primary"
@@ -32,48 +38,78 @@
       </UButton>
     </CancellationNotice>
 
-    <div v-else-if="state === STATE.BLOCKED" class="flex flex-col gap-6">
+    <CancellationOutcome
+      v-else-if="state === STATE.SENT"
+      ref="result"
+      :badge="$t('booking.cancellationRequest.sentBadge')"
+      :title="$t('booking.cancellationRequest.sentTitle')"
+      :booking-id="sent.covers === 'series' ? '' : bookingID"
+    >
+      <p>
+        {{
+          sent.covers === "series"
+            ? $t("booking.cancellationRequest.sentTextSeries", {
+                count: sent.dates.length,
+              })
+            : $t("booking.cancellationRequest.sentText")
+        }}
+      </p>
+      <p v-if="sent.openRequest">{{ $t(REPLACED_KEYS[sent.covers]) }}</p>
+      <template v-if="sent.covers === 'series'" #dates>
+        <CancellationDateList
+          name="sent"
+          :heading="
+            $t('booking.cancellationRequest.scope.datesHeading', {
+              count: sent.dates.length,
+            })
+          "
+          :dates="sent.dates"
+        />
+      </template>
+    </CancellationOutcome>
+
+    <div v-else class="flex flex-col gap-6">
       <CancellationNotice
+        v-if="seriesChanged"
+        ref="changedNotice"
+        tone="warning"
+        :title="$t('booking.cancellationRequest.seriesChanged.title')"
+        :text="$t(seriesChangedKey)"
+      />
+      <!-- Also above the form, where the rest of the series is left. -->
+      <CancellationNotice
+        v-if="!view.cancellable"
         ref="result"
         tone="warning"
         :title="$t(blockedTexts.titleKey)"
         :text="$t(blockedTexts.textKey, { tenant: tenantLabel })"
         :hint="blockedHint"
       />
+
       <CancellationBookingCard
-        v-if="view"
+        v-if="state === STATE.BLOCKED"
         class="max-w-3xl"
         :booking="view.booking"
         :tenant-name="view.tenantName"
       />
+      <CancellationRequestForm
+        v-else
+        v-model:form="form"
+        v-model:scope="scope"
+        :view="view"
+        :token="token"
+        :tenant-id="tenantID"
+        :reloading="pending"
+        @sent="onSent"
+        @failed="onFailed"
+      />
     </div>
-
-    <CancellationOutcome
-      v-else-if="state === STATE.SENT"
-      ref="result"
-      :badge="$t('booking.cancellationRequest.sentBadge')"
-      :title="$t('booking.cancellationRequest.sentTitle')"
-      :booking-id="bookingID"
-    >
-      <p>{{ $t("booking.cancellationRequest.sentText") }}</p>
-      <p v-if="view?.openRequest">
-        {{ $t("booking.cancellationRequest.sentReplaced") }}
-      </p>
-    </CancellationOutcome>
-
-    <CancellationRequestForm
-      v-else
-      :view="view"
-      :token="token"
-      :tenant-id="tenantID"
-      @sent="onSent"
-      @failed="onFailed"
-    />
   </CancellationPage>
 </template>
 
 <script setup>
 import CancellationBookingCard from "~/components/cancellation/CancellationBookingCard.vue";
+import CancellationDateList from "~/components/cancellation/CancellationDateList.vue";
 import CancellationInvalidLink from "~/components/cancellation/CancellationInvalidLink.vue";
 import CancellationNotice from "~/components/cancellation/CancellationNotice.vue";
 import CancellationOutcome from "~/components/cancellation/CancellationOutcome.vue";
@@ -83,10 +119,13 @@ import { useBookings } from "~/composables/api/useBookings.js";
 import {
   BLOCKED_REASON,
   CANCELLATION_REQUEST_FAILURE,
+  CANCELLATION_SCOPE,
   blockedTextsOf,
+  offeredScopesOf,
   readCancellationView,
   resolveCancellationRequestFailure,
 } from "~/utils/bookingCancellationRequest.js";
+import { emptyCancellationForm } from "~/utils/cancellationForm.js";
 import { useAuthStore } from "~~/stores/auth.js";
 import { useBookingStore } from "~~/stores/bookings.js";
 
@@ -94,7 +133,8 @@ import { useBookingStore } from "~~/stores/bookings.js";
  * The cancellation page of the link in the booking mails. The link's token,
  * signed by the backend, stands in for the sign-in, for guests and customers
  * with an account alike: both send a cancellation request, which a second
- * mail confirms. The direct cancellation stays in the account.
+ * mail confirms. At a date of a series the request may take the whole series,
+ * where the backend offers it. The direct cancellation stays in the account.
  *
  * The tenant's parameter is `tenant`, not `tenantID`: the latter would put
  * the page into a tenant's context, whose navigation carries the query on to
@@ -170,11 +210,29 @@ const {
   },
 );
 
-const sent = ref(false);
-/** The refusal that ended the form. */
-const refusal = ref(null);
+/** What the customer filled in: it stays through a reload of the view. */
+const form = ref(emptyCancellationForm());
+const scope = ref(CANCELLATION_SCOPE.BOOKING);
 
-const view = computed(() => answer.value?.view ?? null);
+/** What was sent, as `cancellationChoiceOf` names it. */
+const sent = ref(null);
+/** The refusal of a request for this booking. */
+const refusal = ref(null);
+/** The last request for the series was refused, for it had changed. */
+const seriesChanged = ref(false);
+
+/** What an earlier request was replaced at. */
+const REPLACED_KEYS = {
+  booking: "booking.cancellationRequest.sentReplaced",
+  date: "booking.cancellationRequest.sentReplacedDate",
+  series: "booking.cancellationRequest.sentReplacedSeries",
+};
+
+/** A refusal for good counts, also where the view does not name it. */
+const view = computed(() => {
+  const read = answer.value?.view ?? null;
+  return read && refusal.value ? { ...read, cancellable: false } : read;
+});
 
 const state = computed(() => {
   if (sent.value) return STATE.SENT;
@@ -184,7 +242,7 @@ const state = computed(() => {
   if (refusal.value?.kind === CANCELLATION_REQUEST_FAILURE.INVALID_LINK) {
     return STATE.INVALID_LINK;
   }
-  return refusal.value || !view.value.cancellable ? STATE.BLOCKED : STATE.FORM;
+  return offeredScopesOf(view.value).length > 0 ? STATE.FORM : STATE.BLOCKED;
 });
 
 /** The view names the reason; the refusal's own only where it does not. */
@@ -197,19 +255,25 @@ const blockedHint = computed(() =>
     ? view.value?.contactHint || t("booking.cancellation.blockedDefault")
     : "",
 );
+const seriesChangedKey = computed(() => {
+  const key = "booking.cancellationRequest.seriesChanged";
+  if (view.value?.series?.offered) return `${key}.offered`;
+  return view.value?.cancellable ? `${key}.dateLeft` : `${key}.nothingLeft`;
+});
 const tenantLabel = computed(
   () =>
     view.value?.tenantName || t("booking.cancellationRequest.tenantFallback"),
 );
 
 const result = useTemplateRef("result");
+const changedNotice = useTemplateRef("changedNotice");
 async function focusResult() {
   await nextTick();
-  result.value?.focus();
+  (changedNotice.value ?? result.value)?.focus();
 }
 
-async function onSent() {
-  sent.value = true;
+async function onSent(choice) {
+  sent.value = choice;
   focusResult();
   if (isLoggedIn.value) {
     // The booking list shows the open request from now on.
@@ -218,15 +282,18 @@ async function onSent() {
 }
 
 /**
- * The backend refused the request for good. Where the booking stands in the
- * way, its state has changed since the page loaded: the view, read again,
- * names the reason and the tenant's hint.
+ * The backend refused the request. Where the booking or the series stands in
+ * the way, its state has changed since the page loaded: the view, read again,
+ * names the reason and the tenant's hint, or what is left to cancel.
  */
 async function onFailed(failure) {
-  if (failure.kind === CANCELLATION_REQUEST_FAILURE.BLOCKED) {
+  const changed =
+    failure.kind === CANCELLATION_REQUEST_FAILURE.SERIES_CHANGED;
+  if (changed || failure.kind === CANCELLATION_REQUEST_FAILURE.BLOCKED) {
     await refresh();
   }
-  refusal.value = failure;
+  seriesChanged.value = changed;
+  refusal.value = changed ? null : failure;
   focusResult();
 }
 
