@@ -35,6 +35,16 @@ const CONTACT_FIELDS = Object.freeze(["name", "phone", "email"]);
 const isFilled = (value) => typeof value === "string" && value.trim() !== "";
 
 /**
+ * Whether a contact names anything: any of its three fields filled.
+ *
+ * @param {{ name?: string, phone?: string, email?: string }|null|undefined} contact
+ * @returns {boolean}
+ */
+export function hasContact(contact) {
+  return CONTACT_FIELDS.some((f) => isFilled(contact?.[f]));
+}
+
+/**
  * A contact in the one shape the storefront shows: the three fields, each a
  * string, empty where nothing is named.
  *
@@ -80,12 +90,12 @@ export function tenantContactOf(tenant) {
  */
 export function supportContactOf(tenant, providerId) {
   const providerContact = customerServiceOf(tenant, providerId);
-  if (providerContact && CONTACT_FIELDS.some((f) => isFilled(providerContact[f]))) {
+  if (hasContact(providerContact)) {
     return { ...contactOf(providerContact), source: "provider" };
   }
 
   const tenantContact = tenantContactOf(tenant);
-  if (!CONTACT_FIELDS.some((f) => isFilled(tenantContact[f]))) {
+  if (!hasContact(tenantContact)) {
     return null;
   }
   return { ...tenantContact, source: "tenant" };

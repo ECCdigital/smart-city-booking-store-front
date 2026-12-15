@@ -838,6 +838,9 @@
       "actionsTitle": "Actions",
       "manualRefreshAction": "Refresh status",
       "singleBookingReference": "Booking reference",
+      "providerLabel": "Provider",
+      "providerContactShow": "Show contact details",
+      "providerContactDescription": "Contact details of this booking's provider",
       "detail": {
         "awaiting_approval": {
           "title": "Request received",
