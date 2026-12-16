@@ -450,6 +450,8 @@ function bookingLineSubtitle(row) {
   const qty = amountForItem(row.id);
   const gross = displayPriceForSummaryRow(row);
   if (gross == null) return null;
+  // One line for several positions and dates: its price is that of all.
+  if (row.skipQuantity) return formatEur(gross);
   const unit = qty > 1 ? gross / qty : gross;
   return t("checkout.review.lineQtyPrice", {
     qty,

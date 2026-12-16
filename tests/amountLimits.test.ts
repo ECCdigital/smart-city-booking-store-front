@@ -36,32 +36,17 @@ describe("resolveMaxAmount", () => {
   it("reads a numeric string capacity like the backend may send it", () => {
     expect(resolveMaxAmount({ amount: "5", maxAmountPerBooking: 4 })).toBe(4);
   });
-
-  it("leaves a mandatory add-on to its capacity", () => {
-    expect(
-      resolveMaxAmount(
-        { amount: 10, maxAmountPerBooking: 3 },
-        { mandatory: true },
-      ),
-    ).toBe(10);
-    expect(
-      resolveMaxAmount({ maxAmountPerBooking: 3 }, { mandatory: true }),
-    ).toBeNull();
-  });
 });
 
 describe("resolvePerBookingLimit", () => {
-  it("answers the positive per-booking limit of a chosen position", () => {
+  it("answers the positive per-booking limit of a position", () => {
     expect(resolvePerBookingLimit({ maxAmountPerBooking: 3 })).toBe(3);
   });
 
-  it("answers null for unlimited and for mandatory add-ons", () => {
+  it("answers null for unlimited", () => {
     expect(resolvePerBookingLimit({ maxAmountPerBooking: null })).toBeNull();
     expect(resolvePerBookingLimit({ maxAmountPerBooking: 0 })).toBeNull();
     expect(resolvePerBookingLimit({})).toBeNull();
-    expect(
-      resolvePerBookingLimit({ maxAmountPerBooking: 3 }, { mandatory: true }),
-    ).toBeNull();
   });
 });
 

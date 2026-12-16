@@ -13,6 +13,11 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  /** The ids a position of the cart requires: booked along, not to take out. */
+  requiredIds: {
+    type: Array,
+    default: () => [],
+  },
   validationErrors: {
     type: Object,
     default: () => ({}),
@@ -36,17 +41,6 @@ const selected = computed({
   set: (value) => emit("update:modelValue", value),
 });
 
-onMounted(() => {
-  const mandatoryIds = props.items
-    .filter((entry) => entry.mandatory)
-    .map((entry) => entry.item.id);
-
-  const missing = mandatoryIds.filter((id) => !selected.value.includes(id));
-  if (missing.length > 0) {
-    selected.value = [...selected.value, ...missing];
-  }
-});
-
 function toggleSelection(itemId) {
   if (selected.value.includes(itemId)) {
     selected.value = selected.value.filter((id) => id !== itemId);
@@ -56,11 +50,11 @@ function toggleSelection(itemId) {
 }
 
 function isSelected(itemId) {
-  return selected.value.includes(itemId);
+  return selected.value.includes(itemId) || props.requiredIds.includes(itemId);
 }
 
 function isMandatory(entry) {
-  return entry.mandatory === true;
+  return props.requiredIds.includes(entry.item.id);
 }
 
 function getMinPrice(bookable) {

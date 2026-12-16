@@ -48,6 +48,19 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  /** The least quantity by id, where another position holds it up. */
+  minAmounts: {
+    type: Object,
+    default: () => ({}),
+  },
+  /**
+   * By the id of a position whose amount follows others the titles of those;
+   * its amount is shown, not chosen.
+   */
+  followedTitles: {
+    type: Object,
+    default: () => ({}),
+  },
   /** The tenant's refund scale, sorted; empty where nothing would be refunded. */
   cancellationRefundTiers: {
     type: Array,
@@ -100,9 +113,15 @@ const formattedTimePeriod = computed(() => {
   return `${formatDate(start)}, ${formatTime(start)} – ${formatDate(end)}, ${formatTime(end)}`;
 });
 
+/** The least quantity of a position that stays in. */
+function lowestAmount(id) {
+  return props.minAmounts[id] ?? 1;
+}
+
+/** 0 takes a position out. */
 function minAmount(id) {
-  if (id === props.leadBookableId) return 1;
-  if (props.mandatoryIds.includes(id)) return 1;
+  if (id === props.leadBookableId) return lowestAmount(id);
+  if (props.mandatoryIds.includes(id)) return lowestAmount(id);
   return 0;
 }
 
@@ -118,6 +137,7 @@ function clampAmount(id, amount) {
   const min = minAmount(id);
   let next = Number(amount);
   if (!Number.isFinite(next)) next = min;
+  if (next > min) next = Math.max(next, lowestAmount(id));
   next = Math.max(next, min);
   const max = maxAmount(id);
   if (max != null) next = Math.min(next, max);
@@ -133,8 +153,18 @@ function isAtMax(id) {
   return max != null && currentAmount(id) >= max;
 }
 
-/** When min === max the quantity cannot change — show a static value. */
+/** Shown at a position whose quantity follows others instead of a choice. */
+function followsHint(id) {
+  const items = props.followedTitles[id];
+  return items ? t("checkout.quantityFollowsHint", { items }) : null;
+}
+
+/**
+ * Where it follows others or min === max the quantity cannot be chosen:
+ * show a static value.
+ */
 function isQuantityFixed(id) {
+  if (followsHint(id)) return true;
   const max = maxAmount(id);
   return max != null && max <= minAmount(id);
 }
@@ -151,7 +181,8 @@ function decrement(id) {
   const min = minAmount(id);
   const current = currentAmount(id);
   if (current > min) {
-    emit("update:amount", { id, amount: clampAmount(id, current - 1) });
+    const next = current > lowestAmount(id) ? current - 1 : min;
+    emit("update:amount", { id, amount: clampAmount(id, next) });
   }
 }
 
@@ -173,7 +204,13 @@ function perBookingHint(id) {
   return t("checkout.maxAmountPerBookingHint", { max });
 }
 
+/** Why the quantity at a position stops or is not to choose. */
+function quantityHint(id) {
+  return followsHint(id) ?? perBookingHint(id);
+}
+
 function maxHint(id) {
+  if (followsHint(id)) return followsHint(id);
   const max = maxAmount(id);
   if (max == null) return undefined;
   return perBookingHint(id) ?? t("checkout.maxAmountHint", { max });
@@ -356,10 +393,10 @@ const hasContent = computed(() => {
               item.label
             }}</span>
             <span
-              v-if="!item.skipQuantity && perBookingHint(item.id)"
+              v-if="!item.skipQuantity && quantityHint(item.id)"
               class="block text-xs text-gray-500 dark:text-gray-400 mt-0.5"
             >
-              {{ perBookingHint(item.id) }}
+              {{ quantityHint(item.id) }}
             </span>
           </div>
 

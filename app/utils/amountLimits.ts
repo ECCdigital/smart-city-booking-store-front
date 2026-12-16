@@ -14,15 +14,11 @@ function positiveLimit(value: unknown): number | null {
   return Math.trunc(n);
 }
 
-/**
- * The per-booking limit of a position the booker chooses. Mandatory add-ons
- * have none: their amount follows the position they belong to.
- */
+/** The per-booking limit of a position, a mandatory add-on's too. */
 export function resolvePerBookingLimit(
   bookable: BookableAmountLimits | null | undefined,
-  { mandatory = false }: { mandatory?: boolean } = {},
 ): number | null {
-  if (!bookable || mandatory) return null;
+  if (!bookable) return null;
   return positiveLimit(bookable.maxAmountPerBooking);
 }
 
@@ -32,11 +28,10 @@ export function resolvePerBookingLimit(
  */
 export function resolveMaxAmount(
   bookable: BookableAmountLimits | null | undefined,
-  { mandatory = false }: { mandatory?: boolean } = {},
 ): number | null {
   if (!bookable) return null;
   const capacity = positiveLimit(bookable.amount);
-  const perBooking = resolvePerBookingLimit(bookable, { mandatory });
+  const perBooking = resolvePerBookingLimit(bookable);
   if (capacity == null) return perBooking;
   if (perBooking == null) return capacity;
   return Math.min(capacity, perBooking);
