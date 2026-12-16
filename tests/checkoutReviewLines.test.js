@@ -36,7 +36,7 @@ const modules = {
 let app;
 afterEach(() => app?.unmount());
 
-function mountReview(item) {
+function mountReview(item, props) {
   const root = document.createElement("div");
   app = Vue.createApp(
     compiledComponent("components/checkout/CheckoutReviewStep.vue", {
@@ -58,6 +58,7 @@ function mountReview(item) {
       contact: {},
       leadBookableId: "room",
       amounts: { room: 10 },
+      ...props,
     },
   );
   app.config.warnHandler = () => {};
@@ -83,5 +84,38 @@ describe("a booked position on the review page", () => {
 
     expect(text).not.toContain("204 €");
     expect(text).toContain("2040 €");
+  });
+
+  // ECCdigital/tickets#1725
+  describe("of a series", () => {
+    const line = {
+      id: "room",
+      label: "Raum + 4 × Stühle – Serie mit 2 Terminen",
+      amountEur: 120,
+      skipQuantity: true,
+    };
+    const series = {
+      groupBookingAttempts: [
+        { start: 1, end: 2 },
+        { start: 3, end: 4 },
+      ],
+      groupBookingAttemptStatuses: {
+        1: { valid: true, userPriceEur: 50 },
+        3: { valid: true, userPriceEur: 70 },
+      },
+    };
+
+    it("shows the price of each date, which add up to the line", () => {
+      const text = mountReview(line, series);
+
+      expect(text).toContain("50 €");
+      expect(text).toContain("70 €");
+    });
+
+    it("shows none while the prices are checked", () => {
+      const text = mountReview(line, { ...series, isValidating: true });
+
+      expect(text).not.toContain("50 €");
+    });
   });
 });

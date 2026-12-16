@@ -6,7 +6,8 @@ import { compileScript, parse } from "vue/compiler-sfc";
 /**
  * A component of `app/` as an object, compiled with its script and without
  * Nuxt: its imports are taken from `modules`, by path, and Nuxt's
- * auto-imports from `autoImports`, by name.
+ * auto-imports from `autoImports`, by name. Stylesheets are left out, and the
+ * component runs as in the browser.
  */
 export function compiledComponent(path, { modules, autoImports }) {
   const file = join(import.meta.dirname, "../../app", path);
@@ -26,6 +27,8 @@ export function compiledComponent(path, { modules, autoImports }) {
       (_, name, from) =>
         `const ${name} = modules[${JSON.stringify(from)}].default;`,
     )
+    .replace(/^import\s+["'][^"']+["'];?$/gm, "")
+    .replace(/\bimport\.meta\.client\b/g, "true")
     .replace(/^export default\s*/m, "return ");
   const names = Object.keys(autoImports);
   return new Function("modules", ...names, code)(

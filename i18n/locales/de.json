@@ -1951,7 +1951,8 @@
       "heading": "Serienbuchung · {count} Termine"
     },
     "summary": {
-      "line": "{title} – Serie mit {count} Terminen"
+      "line": "{title} – Serie mit {count} Terminen",
+      "quantityPerDate": "Anzahl je Termin"
     },
     "permission": {
       "loginRequired": "Für Serienbuchungen ist eine Anmeldung erforderlich.",
