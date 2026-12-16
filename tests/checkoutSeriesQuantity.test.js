@@ -14,6 +14,22 @@ import { compiledComponent } from "./support/compiledComponent.js";
 // script and the real price summary; the utilities are the real ones, the
 // API and the other steps are doubles.
 
+// The page runs as in the browser and without its stylesheets, which
+// `compiledComponent` does not provide for.
+vi.mock("vue/compiler-sfc", async (importOriginal) => {
+  const sfc = await importOriginal();
+  return {
+    ...sfc,
+    parse: (source, options) =>
+      sfc.parse(
+        source
+          .replace(/^import\s+["'][^"']+["'];?$/gm, "")
+          .replaceAll("import.meta.client", "true"),
+        options,
+      ),
+  };
+});
+
 const UNIT_PRICE = 10;
 const DATES = [1, 2, 3].map((day) => ({
   start: Date.UTC(2027, 0, day, 10),
@@ -228,7 +244,8 @@ async function mountCheckout(bookables, query = {}) {
   // The current step, and a button to each of them.
   app.component("AppStepper", {
     props: ["modelValue", "steps"],
-    setup: (props, { emit, slots }) =>
+    setup:
+      (props, { emit, slots }) =>
       () => [
         props.steps.map(({ key }, index) =>
           h("button", {
@@ -241,7 +258,8 @@ async function mountCheckout(bookables, query = {}) {
   });
   app.component("USwitch", {
     props: ["modelValue"],
-    setup: (props, { emit }) =>
+    setup:
+      (props, { emit }) =>
       () =>
         h("button", {
           "aria-label": "Serie",
@@ -351,7 +369,9 @@ describe("the quantities of a series in the checkout", () => {
     );
 
     await enter("Getränke", 10);
-    await settled(() => expect(lastCheck()).toEqual({ Raum: 10, Getränke: 10 }));
+    await settled(() =>
+      expect(lastCheck()).toEqual({ Raum: 10, Getränke: 10 }),
+    );
 
     await enter("Getränke", 0);
     await settled(() => expect(lastCheck()).toEqual({ Raum: 5 }));
