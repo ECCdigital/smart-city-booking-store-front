@@ -143,6 +143,11 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  /** The result of the price check of each date, by its start. */
+  groupBookingAttemptStatuses: {
+    type: Object,
+    default: () => ({}),
+  },
 });
 
 const emit = defineEmits(["finish", "back", "edit"]);
@@ -429,6 +434,12 @@ function amountForItem(id) {
   return Number.isFinite(n) && n > 0 ? n : 1;
 }
 
+/** The net price of a date, as in the line of the series, null without one. */
+function attemptPrice(attempt) {
+  if (props.isValidating) return null;
+  return props.groupBookingAttemptStatuses[attempt.start]?.userPriceEur ?? null;
+}
+
 function displayPriceForSummaryRow(row) {
   if (row.priceDisplayEur != null) return row.priceDisplayEur;
   if (row.amountEur != null) return row.amountEur;
@@ -608,6 +619,12 @@ const bookingDiscountDescription = computed(() => {
                       <span class="text-gray-500 dark:text-gray-400">
                         · {{ formatTime(attempt.start) }} –
                         {{ formatTime(attempt.end) }}
+                      </span>
+                      <span
+                        v-if="attemptPrice(attempt) != null"
+                        class="tabular-nums whitespace-nowrap"
+                      >
+                        · {{ formatEur(attemptPrice(attempt)) }}
                       </span>
                     </li>
                   </ul>

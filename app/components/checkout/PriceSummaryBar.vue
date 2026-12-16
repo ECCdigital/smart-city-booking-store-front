@@ -61,6 +61,14 @@ const props = defineProps({
     type: Object,
     default: () => ({}),
   },
+  /**
+   * The positions of a series (`{ id, label }`), which share one line of the
+   * summary: their quantities are chosen in rows of their own.
+   */
+  seriesPositions: {
+    type: Array,
+    default: () => [],
+  },
   /** The tenant's refund scale, sorted; empty where nothing would be refunded. */
   cancellationRefundTiers: {
     type: Array,
@@ -216,7 +224,27 @@ function maxHint(id) {
   return perBookingHint(id) ?? t("checkout.maxAmountHint", { max });
 }
 
+const isSeries = computed(() => props.seriesPositions.length > 0);
+
+/** The rows below the refusals, those of the quantities of a series first. */
+const rows = computed(() => [
+  ...props.seriesPositions.map((position) => ({
+    ...position,
+    key: `position-${position.id}`,
+    hasQuantity: true,
+    hasPrice: false,
+  })),
+  ...(props.summary?.items ?? []).map((item) => ({
+    ...item,
+    key: item.id,
+    hasQuantity: !isSeries.value && !item.skipQuantity,
+    hasPrice: true,
+  })),
+]);
+
 function itemLabel(id) {
+  const position = props.seriesPositions.find((item) => item.id === id);
+  if (position) return position.label;
   const fromItems = props.summary?.items?.find((item) => item.id === id);
   if (fromItems?.label) return fromItems.label;
   const fromErrors = props.summary?.errors?.find((err) => err.id === id);
@@ -343,15 +371,19 @@ const hasContent = computed(() => {
             </span>
           </div>
 
+          <!-- The refusal of a date: its quantities are in their own rows. -->
           <div
-            v-if="isQuantityFixed(err.id)"
+            v-if="!isSeries && isQuantityFixed(err.id)"
             class="tabular-nums text-sm font-medium text-red-800 dark:text-red-200 flex-shrink-0 w-[5.25rem] text-center"
             :title="maxHint(err.id)"
             :aria-label="quantityFixedLabel(err.id)"
           >
             {{ currentAmount(err.id) }}
           </div>
-          <div v-else class="flex items-center gap-0.5 flex-shrink-0">
+          <div
+            v-else-if="!isSeries"
+            class="flex items-center gap-0.5 flex-shrink-0"
+          >
             <button
               type="button"
               class="w-5 h-5 flex items-center justify-center rounded text-red-400 dark:text-red-500 hover:text-red-600 dark:hover:text-red-300 transition-colors disabled:opacity-25 disabled:cursor-not-allowed"
@@ -383,9 +415,15 @@ const hasContent = computed(() => {
           </div>
         </div>
 
+        <p
+          v-if="isSeries"
+          class="text-xs font-medium text-gray-500 dark:text-gray-400"
+        >
+          {{ $t("groupBooking.summary.quantityPerDate") }}
+        </p>
         <div
-          v-for="item in summary.items"
-          :key="item.id"
+          v-for="item in rows"
+          :key="item.key"
           class="flex items-center gap-3 text-sm md:text-base text-gray-700 dark:text-gray-200"
         >
           <div class="flex-1 min-w-0">
@@ -393,7 +431,7 @@ const hasContent = computed(() => {
               item.label
             }}</span>
             <span
-              v-if="!item.skipQuantity && quantityHint(item.id)"
+              v-if="item.hasQuantity && quantityHint(item.id)"
               class="block text-xs text-gray-500 dark:text-gray-400 mt-0.5"
             >
               {{ quantityHint(item.id) }}
@@ -401,7 +439,7 @@ const hasContent = computed(() => {
           </div>
 
           <div
-            v-if="!item.skipQuantity && isQuantityFixed(item.id)"
+            v-if="item.hasQuantity && isQuantityFixed(item.id)"
             class="tabular-nums text-sm font-medium text-gray-900 dark:text-white flex-shrink-0 w-[5.25rem] text-center"
             :title="maxHint(item.id)"
             :aria-label="quantityFixedLabel(item.id)"
@@ -409,7 +447,7 @@ const hasContent = computed(() => {
             {{ currentAmount(item.id) }}
           </div>
           <div
-            v-else-if="!item.skipQuantity"
+            v-else-if="item.hasQuantity"
             class="flex items-center gap-0.5 flex-shrink-0"
           >
             <button
@@ -445,7 +483,7 @@ const hasContent = computed(() => {
 
           <!-- Preis -->
           <div
-            v-if="displayPriceCell(item) != null"
+            v-if="item.hasPrice && displayPriceCell(item) != null"
             class="tabular-nums whitespace-nowrap text-right min-w-[80px]"
           >
             <span
@@ -458,7 +496,10 @@ const hasContent = computed(() => {
               {{ formatEur(displayPriceCell(item)) }}
             </span>
           </div>
-          <span v-else class="text-gray-400 text-right min-w-[80px]">–</span>
+          <span
+            v-else-if="item.hasPrice"
+            class="text-gray-400 text-right min-w-[80px]"
+          >–</span>
         </div>
 
         <!-- MwSt. -->

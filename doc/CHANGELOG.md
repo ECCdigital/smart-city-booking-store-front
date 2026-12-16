@@ -15,6 +15,7 @@ Needs the backend with the signed cancellation link ([ECCdigital/tickets#1707](h
 - Page „Stornierung bestätigen“ ([ECCdigital/tickets#1710](https://github.com/ECCdigital/tickets/issues/1710)): the link in the second mail opens it without a sign-in; one click cancels
 - „Neuen Link anfordern“ ([ECCdigital/tickets#1711](https://github.com/ECCdigital/tickets/issues/1711)): offered where a cancellation link does not count. The new one goes by mail to the address of the booking
 - „Ganze Serie“ ([ECCdigital/tickets#1714](https://github.com/ECCdigital/tickets/issues/1714)): where the backend offers it, the request takes one date or the whole series. The confirmation names for every date whether it is cancelled, and lets failed ones be confirmed again
+- Quantities in the checkout of a series ([ECCdigital/tickets#1725](https://github.com/ECCdigital/tickets/issues/1725)): the price summary lists every position under „Anzahl je Termin“ above the line of the series, with the locks, hints and limits of a single booking and also while dates are refused. The review page names the price of each date
 
 ### Changed
 
