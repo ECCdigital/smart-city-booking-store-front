@@ -9,6 +9,8 @@
  * `eventLocation.url` for an event with registration.
  */
 
+import { httpUrlOf } from "~~/shared/utils/httpUrl";
+
 export const EVENT_FORMAT = Object.freeze({
   PRESENCE: 0,
   HYBRID: 1,
@@ -44,23 +46,6 @@ export function eventFormatLabelKey(event) {
 }
 
 /**
- * An address that may go into an `href`: an http(s) URL, else none.
- *
- * @param {string|null|undefined} url
- * @returns {string|null}
- */
-function httpLinkOf(url) {
-  const trimmed = typeof url === "string" ? url.trim() : "";
-  if (!trimmed) return null;
-  try {
-    const { protocol } = new URL(trimmed);
-    return protocol === "https:" || protocol === "http:" ? trimmed : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
  * The participation link the detail page shows to everyone: only for an
  * online or hybrid event without registration.
  *
@@ -70,7 +55,7 @@ function httpLinkOf(url) {
 export function publicParticipationLinkOf(event) {
   if (event?.attendees?.needsRegistration) return null;
   if (eventFormatOf(event) === EVENT_FORMAT.PRESENCE) return null;
-  return httpLinkOf(event?.eventLocation?.url);
+  return httpUrlOf(event?.eventLocation?.url);
 }
 
 /**
@@ -82,5 +67,5 @@ export function publicParticipationLinkOf(event) {
  * @returns {string|null}
  */
 export function bookingParticipationLinkOf(booking) {
-  return httpLinkOf(booking?.event?.participationLink);
+  return httpUrlOf(booking?.event?.participationLink);
 }

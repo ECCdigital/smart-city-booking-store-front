@@ -185,7 +185,7 @@ describe("the key list of Mobile Key", () => {
   it("labels the tenant in the language of the page", () => {
     expect(/Tenant:/.test(list)).toBe(false);
     expect(/\$t\("tenants\.tenant"\)/.test(list)).toBe(true);
-    expect(translator("de")("tenants.tenant")).toBe("Mandant");
-    expect(translator("en")("tenants.tenant")).toBe("Tenant");
+    expect(translator("de")("tenants.tenant")).toBe("Anbieter");
+    expect(translator("en")("tenants.tenant")).toBe("Provider");
   });
 });

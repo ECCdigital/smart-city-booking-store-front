@@ -15,11 +15,13 @@ Needs the backend with the signed cancellation link ([ECCdigital/tickets#1707](h
 - Page „Stornierung bestätigen“ ([ECCdigital/tickets#1710](https://github.com/ECCdigital/tickets/issues/1710)): the link in the second mail opens it without a sign-in; one click cancels
 - „Neuen Link anfordern“ ([ECCdigital/tickets#1711](https://github.com/ECCdigital/tickets/issues/1711)): offered where a cancellation link does not count. The new one goes by mail to the address of the booking
 - „Ganze Serie“ ([ECCdigital/tickets#1714](https://github.com/ECCdigital/tickets/issues/1714)): where the backend offers it, the request takes one date or the whole series. The confirmation names for every date whether it is cancelled, and lets failed ones be confirmed again
+- „Jetzt bezahlen“ on the booking details ([ECCdigital/tickets#1719](https://github.com/ECCdigital/tickets/issues/1719)): a booking awaiting its online payment (not invoice, not free, not cancelled or rejected) leads to the provider's payment page. The link is asked for fresh at the click (`POST /api/bookings/:tenantID/:bookingId/payment`)
 
 ### Changed
 
 - Amount of a mandatory add-on in the checkout ([ECCdigital/tickets#250](https://github.com/ECCdigital/tickets/issues/250)): the summary shows and checks the amounts the backend books. A synchronous add-on (the default) has the amount of the position that requires it, the largest of several, also where it is the lead offer; its amount is not a choice and a hint names what it follows („Anzahl richtet sich nach: …“). One set to „frei wählbar“ in the Admin UI is chosen from 1 on. Add-ons that an add-on requires are in the cart too, and an add-on whose own mandatory one is gone is no longer offered. An add-on taken out and chosen again starts at 1. The line of a series names the amounts („10 × Raum + 10 × Getränke – Serie mit 2 Terminen“), and the review page no longer divides its price by the amount of the lead offer
 - Mandatory add-ons with a limit: their „Höchstmenge je Buchung“ and their capacity now cap the amount that can be chosen, for a synchronous one the amount of the position it follows. An add-on with a small limit allows less than before
+- The booking details and the Mobile Key name the provider „Anbieter“ instead of „Mandant“ ([ECCdigital/tickets#1719](https://github.com/ECCdigital/tickets/issues/1719))
 - The token of a withdrawal or cancellation link stays out of every other link; only the sign-in on the withdrawal page returns with it ([ECCdigital/tickets#1708](https://github.com/ECCdigital/tickets/issues/1708))
 
 ### Fixed

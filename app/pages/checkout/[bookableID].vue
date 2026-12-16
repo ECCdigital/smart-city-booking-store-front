@@ -66,6 +66,7 @@ import {
   toDiscountPercent,
   useBookingDiscountWaiver,
 } from "~/composables/checkout/useBookingDiscountWaiver";
+import { paymentUrlOf } from "~~/shared/utils/httpUrl";
 import { Splitpanes, Pane } from "splitpanes";
 import "splitpanes/dist/splitpanes.css";
 
@@ -2533,29 +2534,6 @@ function isExternalPaymentLinkProvider(provider) {
   return false;
 }
 
-function firstPaymentContinueUrl(payment) {
-  if (!payment?.data) return null;
-  const d = payment.data;
-  if (!Array.isArray(d)) return null;
-  const row = d.find((x) => {
-    if (!x || typeof x !== "object") return false;
-    const u = x.url ?? x.paymentUrl ?? x.payment_link;
-    return typeof u === "string" && u.trim().length > 0;
-  });
-  if (!row) return null;
-  const u = row.url ?? row.paymentUrl ?? row.payment_link;
-  const trimmed = String(u).trim();
-  if (!trimmed) return null;
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol === "http:" || parsed.protocol === "https:")
-      return trimmed;
-  } catch {
-    return null;
-  }
-  return null;
-}
-
 /**
  * The message of a refused or failed completion for the toast: the offer,
  * cause and action, and the remaining capacity where the refusal names it.
@@ -2685,7 +2663,7 @@ async function handleFinish() {
       typeof payment === "object" &&
       isExternalPaymentLinkProvider(payment.provider);
 
-    const paymentUrl = goPayment ? firstPaymentContinueUrl(payment) : null;
+    const paymentUrl = goPayment ? paymentUrlOf(payment.data) : null;
 
     if (paymentUrl && typeof window !== "undefined") {
       sessionStorage.removeItem(checkoutStateStorageKey.value);

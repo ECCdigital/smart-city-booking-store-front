@@ -469,7 +469,7 @@
   "tenants": {
     "heading": "Anbieter",
     "selectTenant": "Anbieter auswählen",
-    "tenant": "Mandant",
+    "tenant": "Anbieter",
     "tenants": "Mandanten",
     "clearSelection": "Auswahl aufheben"
   },
@@ -1359,6 +1359,15 @@
     "statusLabel": "Status",
     "period": "Buchungszeitraum",
     "paymentInformation": "Zahlungsinformationen",
+    "paymentLink": {
+      "hint": "Die Zahlung ist noch offen. Sie werden zur Online-Zahlung des Zahlungsanbieters weitergeleitet.",
+      "action": "Jetzt bezahlen",
+      "redirecting": "Sie werden zur Online-Zahlung weitergeleitet …",
+      "failedTitle": "Die Online-Zahlung konnte nicht gestartet werden",
+      "failed": "Bitte versuchen Sie es später erneut. Besteht das Problem weiter, wenden Sie sich an den Anbieter.",
+      "alreadyPaid": "Diese Buchung ist bereits bezahlt. Laden Sie die Seite neu, um den aktuellen Stand zu sehen.",
+      "notPayable": "Diese Buchung kann derzeit nicht bezahlt werden. Laden Sie die Seite neu, um den aktuellen Stand zu sehen."
+    },
     "total": "Summe",
     "paymentMethod": "Zahlungsmethode",
     "active": "Aktiv",

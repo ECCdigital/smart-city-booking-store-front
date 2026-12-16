@@ -244,8 +244,26 @@ export function useBookings() {
     return data?.data;
   };
 
+  /**
+   * A fresh payment link of a booking awaiting its online payment. Throws
+   * the BFF error: 400 for a booking not approved or already paid, 502
+   * `payment_link_missing`.
+   * @returns {Promise<string>} The provider's payment page.
+   */
+  const startPayment = async (tenantID, bookingId) => {
+    const api = useApiClient();
+    const { data, error } = await api.post(
+      bookingPath(tenantID, bookingId, "payment"),
+    );
+    if (error) {
+      throw error;
+    }
+    return data?.url;
+  };
+
   return {
     fetchBookings,
+    startPayment,
     getWithdrawalForm,
     requestWithdrawal,
     getBookingReceipt,

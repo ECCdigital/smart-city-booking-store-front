@@ -1,0 +1,217 @@
+import * as h3 from "h3";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  offersPaymentLink,
+  paymentLinkFailureKey,
+} from "~/utils/bookingPaymentLink.js";
+import { httpUrlOf, paymentUrlOf } from "~~/shared/utils/httpUrl";
+
+// „Jetzt bezahlen“ on the booking details: which booking offers the payment
+// link, the message where it fails, and the BFF route that asks the backend
+// for a fresh link.
+
+const due = (overrides = {}) => ({
+  id: "B-1",
+  tenantId: "stadthalle",
+  status: "payment_due",
+  priceEur: 40,
+  paymentProvider: "pmPayment",
+  ...overrides,
+});
+
+describe("offersPaymentLink", () => {
+  it("offers the link for an unpaid booking with an online provider", () => {
+    expect(offersPaymentLink(due())).toBe(true);
+    expect(offersPaymentLink(due({ paymentProvider: "giroCockpit" }))).toBe(
+      true,
+    );
+    expect(offersPaymentLink(due({ paymentProvider: "epaybl" }))).toBe(true);
+  });
+
+  it("reads the flags of a payload without status", () => {
+    expect(
+      offersPaymentLink(
+        due({ status: undefined, isCommitted: true, isPayed: false }),
+      ),
+    ).toBe(true);
+  });
+
+  it("offers none for a paid booking", () => {
+    expect(offersPaymentLink(due({ status: "confirmed" }))).toBe(false);
+  });
+
+  it("offers none for the invoice or without provider", () => {
+    expect(offersPaymentLink(due({ paymentProvider: "invoice" }))).toBe(false);
+    expect(offersPaymentLink(due({ paymentProvider: "Invoice" }))).toBe(false);
+    expect(offersPaymentLink(due({ paymentProvider: "" }))).toBe(false);
+    expect(offersPaymentLink(due({ paymentProvider: undefined }))).toBe(false);
+  });
+
+  it("offers none for a free booking", () => {
+    expect(offersPaymentLink(due({ priceEur: 0 }))).toBe(false);
+  });
+
+  it.each(["requested", "cancelled", "rejected", "withdrawn"])(
+    "offers none for a %s booking",
+    (status) => {
+      expect(offersPaymentLink(due({ status }))).toBe(false);
+    },
+  );
+});
+
+describe("paymentLinkFailureKey", () => {
+  const refused = (code) => ({ data: { data: { code } } });
+
+  it("names an already paid booking", () => {
+    expect(paymentLinkFailureKey(refused(2))).toBe(
+      "booking.paymentLink.alreadyPaid",
+    );
+  });
+
+  it("names a booking no longer approved", () => {
+    expect(paymentLinkFailureKey(refused(1))).toBe(
+      "booking.paymentLink.notPayable",
+    );
+  });
+
+  it("falls back to the general failure", () => {
+    expect(paymentLinkFailureKey(refused(3))).toBe("booking.paymentLink.failed");
+    expect(paymentLinkFailureKey(new Error("x"))).toBe(
+      "booking.paymentLink.failed",
+    );
+    expect(paymentLinkFailureKey(undefined)).toBe("booking.paymentLink.failed");
+  });
+});
+
+describe("paymentUrlOf", () => {
+  it("takes the first http(s) address of the provider's rows", () => {
+    expect(
+      paymentUrlOf([
+        { bookingId: "B-1", url: "" },
+        { bookingId: "B-1", url: " https://pay.example/1 " },
+      ]),
+    ).toBe("https://pay.example/1");
+    expect(
+      paymentUrlOf([{ bookingIds: ["B-1", "B-2"], url: "https://pay.example/g" }]),
+    ).toBe("https://pay.example/g");
+  });
+
+  it("takes no address other than http(s)", () => {
+    expect(paymentUrlOf([{ url: "javascript:alert(1)" }])).toBeNull();
+    expect(paymentUrlOf([{ url: "/relative" }])).toBeNull();
+  });
+
+  it("finds none in an answer without rows, as for the invoice", () => {
+    expect(paymentUrlOf({ manualCreation: true, bookingIds: ["B-1"] })).toBeNull();
+    expect(paymentUrlOf([null])).toBeNull();
+    expect(paymentUrlOf(null)).toBeNull();
+    expect(paymentUrlOf(undefined)).toBeNull();
+  });
+});
+
+describe("httpUrlOf", () => {
+  it("keeps a trimmed http(s) address and drops the rest", () => {
+    expect(httpUrlOf(" http://a.example ")).toBe("http://a.example");
+    expect(httpUrlOf("mailto:a@example.org")).toBeNull();
+    expect(httpUrlOf("")).toBeNull();
+    expect(httpUrlOf(42)).toBeNull();
+  });
+});
+
+vi.mock("~~/server/api/utils/logger.js", () => ({
+  logger: { warn: () => {}, info: () => {}, error: () => {} },
+  currentRequest: () => undefined,
+}));
+
+const calls = [];
+const backend = { answer: undefined, refusal: null };
+
+vi.stubGlobal("useRuntimeConfig", () => ({ apiBaseUrl: "http://backend" }));
+vi.stubGlobal(
+  "$fetch",
+  vi.fn(async (url, { method, body }) => {
+    calls.push({ url, method, body });
+    if (backend.refusal) throw backend.refusal;
+    return backend.answer;
+  }),
+);
+for (const name of [
+  "defineEventHandler",
+  "readBody",
+  "getQuery",
+  "getRouterParam",
+  "getCookie",
+  "setResponseStatus",
+  "createError",
+]) {
+  vi.stubGlobal(name, h3[name]);
+}
+
+const { default: paymentRoute } = await import(
+  "../server/api/bookings/[tenantID]/[bookingId]/payment.post.js"
+);
+
+const app = h3.createApp();
+app.use(
+  h3
+    .createRouter()
+    .post("/api/bookings/:tenantID/:bookingId/payment", paymentRoute),
+);
+const handle = h3.toWebHandler(app);
+
+const pay = () =>
+  handle(
+    new Request("https://shop.example/api/bookings/stadthalle/B-1/payment", {
+      method: "POST",
+    }),
+  );
+
+describe("POST /api/bookings/:tenantID/:bookingId/payment", () => {
+  beforeEach(() => {
+    calls.length = 0;
+    backend.answer = undefined;
+    backend.refusal = null;
+  });
+
+  it("asks the backend for this booking alone and answers the address", async () => {
+    backend.answer = {
+      paymentData: [{ bookingId: "B-1", url: "https://pay.example/1" }],
+      bookings: [],
+    };
+
+    const response = await pay();
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ url: "https://pay.example/1" });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({
+      url: "http://backend/api/stadthalle/payments",
+      method: "POST",
+      body: { bookingIds: ["B-1"], aggregated: false },
+    });
+  });
+
+  it("passes a refusal of the backend on", async () => {
+    backend.refusal = {
+      statusCode: 400,
+      statusMessage: "Bad Request",
+      data: { message: "All bookings must not be payed", code: 2 },
+    };
+
+    const response = await pay();
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).data).toMatchObject({ code: 2 });
+  });
+
+  it("answers 502 where the backend names no address", async () => {
+    backend.answer = { paymentData: [], bookings: [] };
+
+    const response = await pay();
+
+    expect(response.status).toBe(502);
+    expect((await response.json()).data).toEqual({
+      code: "payment_link_missing",
+    });
+  });
+});
