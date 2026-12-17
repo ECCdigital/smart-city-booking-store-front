@@ -10,6 +10,7 @@ Every release `v<major>.<minor>.<patch>` is tagged on its branch `version/<major
 ### Fixed
 
 - Sign-in, sign-in and registration by card and „Passwort vergessen“ count against the backend's per-IP limits of each visitor, not of the storefront server ([ECCdigital/tickets#1511](https://github.com/ECCdigital/tickets/issues/1511), [ECCdigital/tickets#1705](https://github.com/ECCdigital/tickets/issues/1705)). The backend's `TRUSTED_PROXIES` has to name the storefront server and the proxy in front of it. A rate-limited sign-in or registration by card says „Zu viele Versuche“ and when to try again, like the login page
+- A direct link to a bookable no longer asks the backend per tenant ([ECCdigital/tickets#1703](https://github.com/ECCdigital/tickets/issues/1703)): where several tenants come into question, one request names those that deliver the bookable (`GET /api/bookables/public/:id/tenants`), and the detail loads it there alone. An unknown id costs one request instead of two per tenant, each with its lines in the backend's log. Needs the backend with that route (4.6.1); against an older one every tenant is asked as before. The links to events are unchanged
 
 ## [1.5.0] — 2026-12-14
 

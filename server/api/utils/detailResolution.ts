@@ -1,7 +1,12 @@
 /**
  * Resolution of one bookable or event for a direct link, independent of the
- * catalog list. The storefront asks the backend for the offer in every
- * tenant that can hold it; a 404 there is "not available".
+ * catalog list. The storefront asks the backend for the offer in the tenants
+ * that can hold it; a 404 there is "not available".
+ *
+ * For a bookable with several such tenants the backend first names, in one
+ * request, those that deliver it (`/api/bookables/public/:id/tenants`), so
+ * the number of requests does not grow with the tenants of the instance
+ * (ECCdigital/tickets#1703). An event is asked for in every tenant.
  *
  * Two backend routes answer per tenant. The catalog interface (`/json/…`)
  * delivers what the public reaches, in the shape the detail page reads. The
@@ -51,9 +56,10 @@ type CandidateParams = {
 };
 
 /**
- * The tenants a direct link is asked in. The tenant of a single-tenant
- * catalog is asked alone. Otherwise every given tenant is asked, plus the tenant the link names — a hint only
- * ever adds a candidate, the backend still answers for it.
+ * The tenants that can hold the offer of a direct link. The tenant of a
+ * single-tenant catalog alone, otherwise every given tenant plus the tenant
+ * the link names — a hint only ever adds a candidate, the backend still
+ * answers for it.
  */
 export function detailCandidateTenants({
   catalogTenantId = null,
@@ -196,11 +202,38 @@ async function resolveInTenant(
 }
 
 /**
+ * The candidate tenants worth asking for the offer: of several, those the
+ * backend names for the bookable. A backend that does not know the search yet
+ * answers it with a 404; there every candidate is asked, as before the search.
+ *
+ * @throws {DetailResolutionError} when the backend fails to answer the search.
+ */
+async function tenantsToAsk(
+  kind: DetailKind,
+  id: string,
+  tenantIds: string[],
+  fetch: DetailFetch,
+): Promise<string[]> {
+  if (kind !== "bookable" || tenantIds.length < 2) return tenantIds;
+
+  const search = await fetch(
+    `/api/bookables/public/${encodeURIComponent(id)}/tenants?tenantIds=${tenantIds.map(encodeURIComponent).join(",")}`,
+  );
+  const failure = failureOf(search);
+  if (failure) throw new DetailResolutionError(failure);
+  if (search.error) return tenantIds;
+
+  const { tenantIds: holding } = search.data as { tenantIds: string[] };
+  return tenantIds.filter((tenantId) => holding.includes(tenantId));
+}
+
+/**
  * Finds the offer in the first candidate tenant the backend delivers it
- * for; null when it delivers it for none (404 everywhere).
+ * for; null when it delivers it for none.
  *
  * @throws {DetailResolutionError} when no tenant delivers it and the backend
- *   failed for at least one: the offer may well exist.
+ *   failed for at least one, or failed to name the tenants: the offer may
+ *   well exist.
  */
 export async function resolveDetail({
   kind,
@@ -213,8 +246,9 @@ export async function resolveDetail({
   tenantIds: string[];
   fetch: DetailFetch;
 }): Promise<DetailHit | null> {
+  const asked = await tenantsToAsk(kind, id, tenantIds, fetch);
   const answers = await Promise.all(
-    tenantIds.map((tenantId) => resolveInTenant(kind, id, tenantId, fetch)),
+    asked.map((tenantId) => resolveInTenant(kind, id, tenantId, fetch)),
   );
 
   const hit = answers.find((answer) => answer.hit)?.hit;
