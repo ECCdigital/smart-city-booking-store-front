@@ -3,7 +3,8 @@
 // field of „Nachricht an den Anbieter“ still belong together. Their ids come
 // from Vue's `useId()`, which has to count alike on both sides. Only the built
 // client shows whether it does, so a headless Chrome opens the page and hands
-// back its DOM. `CHROME_PATH` names the browser where it is not found.
+// back its DOM. `CHROME_PATH` names the browser where it is not found. Without
+// one the check is skipped, in the CI it fails.
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -14,6 +15,8 @@ import { JSDOM } from "jsdom";
 import { TENANT } from "./backend-stub.js";
 
 const BOOKING = "booking-withdrawal";
+const LABEL = "Nachricht an den Anbieter";
+const HINT = "Höchstens 2000 Zeichen";
 
 const WITHDRAWAL_FORM = {
   booking: {
@@ -76,7 +79,7 @@ function messageFieldProblem(document) {
   const field = document.querySelector("textarea");
   if (!field) return "no message field on the page";
   const label = [...document.querySelectorAll("label")].find((element) =>
-    element.textContent.includes("Nachricht an den Anbieter"),
+    element.textContent.includes(LABEL),
   );
   if (!label) return "no label on the page";
   if (label.htmlFor !== field.id) {
@@ -84,8 +87,9 @@ function messageFieldProblem(document) {
   }
   const hints = field.getAttribute("aria-describedby")?.split(/\s+/) ?? [];
   if (!hints.length) return "the field names no hint";
-  const missing = hints.filter((id) => !document.getElementById(id));
-  if (missing.length) return `the field names a hint that is not there: ${missing.join(", ")}`;
+  if (!hints.some((id) => document.getElementById(id)?.textContent.includes(HINT))) {
+    return `the field names "${hints.join(" ")}", which is not its hint`;
+  }
 }
 
 /**
@@ -98,21 +102,17 @@ function messageFieldProblem(document) {
 export async function labelProblems(base, backend) {
   const name = "labels after hydration";
   const chrome = chromePath();
-  if (!chrome && !process.env.CI) {
-    console.log(`skip ${name}: no Chrome found, set CHROME_PATH`);
-    return [];
+  if (!chrome) {
+    const reason = "no Chrome found, set CHROME_PATH";
+    console.log(`${process.env.CI ? "FAIL" : "skip"} ${name}: ${reason}`);
+    return process.env.CI ? [`${name}: ${reason}`] : [];
   }
   backend.routes[`/api/${TENANT}/bookings/${BOOKING}/withdrawal-request`] = WITHDRAWAL_FORM;
-  let problem;
-  if (chrome) {
-    const url = `${base}/withdrawal/${TENANT}/${BOOKING}?token=smoke`;
-    problem = await hydratedDocument(chrome, url).then(
-      messageFieldProblem,
-      (error) => `Chrome failed: ${error.message}`,
-    );
-  } else {
-    problem = "no Chrome found, set CHROME_PATH";
-  }
+  const url = `${base}/withdrawal/${TENANT}/${BOOKING}?token=smoke`;
+  const problem = await hydratedDocument(chrome, url).then(
+    messageFieldProblem,
+    (error) => `Chrome failed: ${error.message}`,
+  );
   console.log(`${problem ? "FAIL" : "ok  "} ${name}`);
   return problem ? [`${name}: ${problem}`] : [];
 }
