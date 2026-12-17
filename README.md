@@ -70,7 +70,7 @@ The newest branch: `git branch -r --list 'origin/version/[0-9]*.[0-9]*.x' --sort
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) v22.22.2+ (CI tests 22.x; the production image is `node:22-slim`)
+- [Node.js](https://nodejs.org/) v22.22.3+ (CI tests 22.x; the production image is `node:22-slim`)
 - [npm](https://www.npmjs.com/) v10+
 - [Docker](https://www.docker.com/) v20+ (optional, for container deployments)
 - A running **[v4.x backend API](https://github.com/ECCdigital/smart-city-booking-backend)** instance
