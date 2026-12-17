@@ -274,7 +274,7 @@ describe("resolving a bookable direct link", () => {
   });
 
   it("asks every candidate tenant of a backend that does not know the search yet", async () => {
-    const { fetch } = backend({
+    const { fetch, asked } = backend({
       "/json/b/bookables/room?channel=catalog": { id: "room", tenantId: "b" },
       "/api/b/bookables/public/room?populate=true&channel=catalog": {
         id: "room",
@@ -291,6 +291,13 @@ describe("resolving a bookable direct link", () => {
     });
 
     expect(hit?.tenantId).toBe("b");
+    expect(asked).toEqual([
+      "/api/bookables/public/room/tenants?tenantIds=a,b",
+      "/json/a/bookables/room?channel=catalog",
+      "/api/a/bookables/public/room?populate=true&channel=catalog",
+      "/json/b/bookables/room?channel=catalog",
+      "/api/b/bookables/public/room?populate=true&channel=catalog",
+    ]);
   });
 
   it("answers null when the backend delivers it for no tenant", async () => {

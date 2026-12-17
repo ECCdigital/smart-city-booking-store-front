@@ -165,7 +165,7 @@ export class DetailResolutionError extends Error {
 
 type TenantAnswer = { hit: DetailHit | null; failure: DetailFetchFailure | null };
 
-/** A 404 is the backend saying "not available"; every other error is a failure. */
+/** Every error but a 404, which says "not available", or at the search "unknown route". */
 function failureOf(result: DetailFetchResult): DetailFetchFailure | null {
   return result.error && result.error.status !== 404 ? result.error : null;
 }
