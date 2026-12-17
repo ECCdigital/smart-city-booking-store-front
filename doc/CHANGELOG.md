@@ -25,7 +25,7 @@ Needs the backend with the signed cancellation link ([ECCdigital/tickets#1707](h
 
 ### Fixed
 
-- Withdrawal form after opening the link from the booking mail ([ECCdigital/tickets#1694](https://github.com/ECCdigital/tickets/issues/1694)): „Nachricht an den Anbieter“ names its field and its hint again, for screen readers and on a click. Nuxt is now 4.7.1 and Vue 3.5.47, since Nuxt 4.5 let `useId()` count differently on server and client
+- Withdrawal form after opening the link from the booking mail ([ECCdigital/tickets#1694](https://github.com/ECCdigital/tickets/issues/1694)): „Nachricht an den Anbieter“ names its field and its hint again, for screen readers and on a click. Nuxt is now 4.7.1, which needs Node 22.22.3 or newer, and Vue 3.5.47, since Nuxt 4.5 let `useId()` count differently on server and client
 - The refund tier of a cancellation below the lowest deadline reads „unter 2 Tagen vor Beginn“ and after the start „nach Beginn“, also in the account ([ECCdigital/tickets#1708](https://github.com/ECCdigital/tickets/issues/1708))
 - Sign-in, sign-in and registration by card and „Passwort vergessen“ count against the backend's per-IP limits of each visitor, not of the storefront server ([ECCdigital/tickets#1511](https://github.com/ECCdigital/tickets/issues/1511), [ECCdigital/tickets#1705](https://github.com/ECCdigital/tickets/issues/1705)). The backend's `TRUSTED_PROXIES` has to name the storefront server and the proxy in front of it. A rate-limited sign-in or registration by card says „Zu viele Versuche“ and when to try again, like the login page
 
