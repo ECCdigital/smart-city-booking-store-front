@@ -66,6 +66,8 @@ import {
   toDiscountPercent,
   useBookingDiscountWaiver,
 } from "~/composables/checkout/useBookingDiscountWaiver";
+import { paymentUrlOf } from "~~/shared/utils/httpUrl";
+import { isOnlinePaymentProvider } from "~~/shared/utils/paymentProvider";
 import { Splitpanes, Pane } from "splitpanes";
 import "splitpanes/dist/splitpanes.css";
 
@@ -2529,40 +2531,6 @@ function buildGroupCheckoutPayload() {
   return payload;
 }
 
-function isExternalPaymentLinkProvider(provider) {
-  if (provider == null) return false;
-  const s = String(provider).trim();
-  if (!s) return false;
-  const lower = s.toLowerCase();
-  if (lower === "pmpayment") return true;
-  if (lower === "girocockpit") return true;
-  if (lower === "epaybl" || lower.includes("epaybl")) return true;
-  return false;
-}
-
-function firstPaymentContinueUrl(payment) {
-  if (!payment?.data) return null;
-  const d = payment.data;
-  if (!Array.isArray(d)) return null;
-  const row = d.find((x) => {
-    if (!x || typeof x !== "object") return false;
-    const u = x.url ?? x.paymentUrl ?? x.payment_link;
-    return typeof u === "string" && u.trim().length > 0;
-  });
-  if (!row) return null;
-  const u = row.url ?? row.paymentUrl ?? row.payment_link;
-  const trimmed = String(u).trim();
-  if (!trimmed) return null;
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol === "http:" || parsed.protocol === "https:")
-      return trimmed;
-  } catch {
-    return null;
-  }
-  return null;
-}
-
 /**
  * The message of a refused or failed completion for the toast: the offer,
  * cause and action, and the remaining capacity where the refusal names it.
@@ -2690,9 +2658,9 @@ async function handleFinish() {
       bookingStatus === BOOKING_STATUS.PAYMENT_DUE &&
       payment &&
       typeof payment === "object" &&
-      isExternalPaymentLinkProvider(payment.provider);
+      isOnlinePaymentProvider(payment.provider);
 
-    const paymentUrl = goPayment ? firstPaymentContinueUrl(payment) : null;
+    const paymentUrl = goPayment ? paymentUrlOf(payment.data) : null;
 
     if (paymentUrl && typeof window !== "undefined") {
       sessionStorage.removeItem(checkoutStateStorageKey.value);

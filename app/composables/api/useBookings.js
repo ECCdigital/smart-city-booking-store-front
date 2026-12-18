@@ -244,8 +244,31 @@ export function useBookings() {
     return data?.data;
   };
 
+  /**
+   * A fresh payment link of a booking awaiting its online payment, for a
+   * date of a series one for its open dates together. Throws the BFF error:
+   * 400 for a booking not approved or already paid, 404 for one that is
+   * not the user's, 409 for one not paid online or whose locker is gone,
+   * 409 `payment_scope_changed` where the series is other than the page
+   * named, 502 `payment_link_missing`.
+   * @param {{ seriesId: string | null }} scope The series the page named
+   * @returns {Promise<string>} The provider's payment page.
+   */
+  const startPayment = async (tenantID, bookingId, { seriesId }) => {
+    const api = useApiClient();
+    const { data, error } = await api.post(
+      bookingPath(tenantID, bookingId, "payment"),
+      { seriesId },
+    );
+    if (error) {
+      throw error;
+    }
+    return data?.data?.url;
+  };
+
   return {
     fetchBookings,
+    startPayment,
     getWithdrawalForm,
     requestWithdrawal,
     getBookingReceipt,

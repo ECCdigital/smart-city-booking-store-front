@@ -143,6 +143,7 @@
           </div>
         </div>
       </div>
+      <BookingPaymentAction :booking="booking" />
     </div>
 
     <!-- customer uploads ("Nachweise") -->
@@ -214,6 +215,7 @@ import BookingStatusChip from "~/components/user/bookings/BookingStatusChip.vue"
 import BookingDetailsBookableCard from "~/components/user/bookings/BookingDetailsBookableCard.vue";
 import BookingPayedChip from "~/components/user/bookings/BookingPayedChip.vue";
 import BookingDetailsAttachmentCard from "~/components/user/bookings/BookingDetailsAttachmentCard.vue";
+import BookingPaymentAction from "~/components/user/bookings/BookingPaymentAction.vue";
 import BookingCancellationAction from "~/components/user/bookings/BookingCancellationAction.vue";
 import BookingWithdrawalAction from "~/components/user/bookings/BookingWithdrawalAction.vue";
 import BookingOpenCancellationRequestChip from "~/components/user/bookings/BookingOpenCancellationRequestChip.vue";

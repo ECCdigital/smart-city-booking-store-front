@@ -469,7 +469,7 @@
   "tenants": {
     "heading": "Anbieter",
     "selectTenant": "Anbieter auswählen",
-    "tenant": "Mandant",
+    "tenant": "Anbieter",
     "tenants": "Mandanten",
     "clearSelection": "Auswahl aufheben"
   },
@@ -1359,6 +1359,19 @@
     "statusLabel": "Status",
     "period": "Buchungszeitraum",
     "paymentInformation": "Zahlungsinformationen",
+    "paymentLink": {
+      "hint": "Die Zahlung ist noch offen. Sie werden zur Online-Zahlung des Zahlungsanbieters weitergeleitet.",
+      "seriesHint": "Die Zahlung ist noch offen. Sie bezahlen alle noch offenen Termine der Serie zusammen und werden zur Online-Zahlung des Zahlungsanbieters weitergeleitet.",
+      "action": "Jetzt bezahlen",
+      "redirecting": "Sie werden zur Online-Zahlung weitergeleitet …",
+      "failedTitle": "Die Online-Zahlung konnte nicht gestartet werden",
+      "failed": "Bitte versuchen Sie es später erneut. Besteht das Problem weiter, wenden Sie sich an den Anbieter.",
+      "alreadyPaid": "Diese Buchung ist bereits bezahlt.",
+      "notPayable": "Diese Buchung kann derzeit nicht online bezahlt werden.",
+      "scopeChanged": "Die Angaben zur Serie haben sich geändert. Bitte prüfen Sie den aktualisierten Stand und versuchen Sie es erneut.",
+      "refreshFailed": "Der aktuelle Stand der Buchung konnte nicht geladen werden. Bitte laden Sie die Seite neu, bevor Sie bezahlen.",
+      "lockerGone": "Das Schließfach dieser Buchung ist nicht mehr verfügbar. Bitte wenden Sie sich an den Anbieter."
+    },
     "total": "Summe",
     "paymentMethod": "Zahlungsmethode",
     "active": "Aktiv",

@@ -22,6 +22,21 @@ export const useBookingStore = defineStore("booking", {
         booking.customerUploadState = customerUploadState;
       }
     },
+    /**
+     * Loads the bookings anew, as the backend has them now. A failed request
+     * keeps the bookings loaded, so the page does not lose what it shows,
+     * and answers the error.
+     * @returns {Promise<{ data: object[], error: unknown }>}
+     */
+    async refreshBookings() {
+      const { data, error } = await useApiClient().get(`/api/bookings/`);
+      if (error || !Array.isArray(data)) {
+        return { data: this.bookings, error: error ?? new Error("No bookings") };
+      }
+      this.bookings = data;
+      this.initialized = true;
+      return { data: this.bookings, error: null };
+    },
     async fetchBookings({ force = false } = {}) {
       if (this.initialized && !force) return this.bookings;
       const { fetchBookings } = useBookings();
