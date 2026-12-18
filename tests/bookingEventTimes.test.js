@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   bookingEventFallback,
@@ -6,6 +6,7 @@ import {
   enrichBookingsWithEventDateTimes,
   loadCatalogEventsForBookings,
 } from "~/utils/bookingEventTimes.js";
+import { useEvents } from "~/composables/api/useEvents.js";
 
 const TENANT = "tenant-1";
 
@@ -243,5 +244,117 @@ describe("buildEventDateTime", () => {
 
   it("returns null for an unparsable date", () => {
     expect(buildEventDateTime("nope", "10:00")).toBeNull();
+  });
+});
+
+/**
+ * „Meine Buchungen“ (ECCdigital/tickets#1776): the page takes the event
+ * lookup from `useEvents()` in its setup and runs it in the handler of
+ * `useAsyncData`, after `await bookingsStore.fetchBookings()`. On the server
+ * the Nuxt context is gone by then, and `useApiClient()` (`useRequestFetch()`)
+ * throws NUXT_E1001, which Nuxt also writes to the log. In the browser the
+ * context stays.
+ */
+describe("the booking list's event lookup", () => {
+  const EVENT_ROUTE = `/api/events/${TENANT}/event/event-1`;
+  const catalogEvent = {
+    information: {
+      startDate: "2026-09-20",
+      startTime: "18:00",
+      endDate: "2026-09-20",
+      endTime: "20:00",
+    },
+  };
+  const bookingEvent = {
+    id: "event-1",
+    title: "Sommerfest",
+    timeBegin: 1789920000000,
+    timeEnd: 1789927200000,
+  };
+
+  let inNuxtContext;
+  let diagnostics;
+  let requests;
+
+  /** `useApiClient()` as Nuxt has it: only within the context. */
+  function apiClientOf(catalog) {
+    return () => {
+      if (!inNuxtContext) {
+        diagnostics.push("NUXT_E1001");
+        throw new Error("[nuxt] [NUXT_E1001] instance unavailable");
+      }
+      return {
+        get: async (url) => {
+          requests.push(url);
+          return url in catalog
+            ? { data: catalog[url], error: null }
+            : { data: null, error: { statusCode: 404, statusMessage: "Not found" } };
+        },
+      };
+    };
+  }
+
+  /** The page: setup, then the handler of `useAsyncData` with its first await. */
+  async function renderBookingList(bookings, { server }) {
+    inNuxtContext = true;
+    const { fetchEventById } = useEvents();
+    const handler = async () => {
+      const fetched = await Promise.resolve(bookings);
+      return enrichBookingsWithEventDateTimes(fetched, fetchEventById);
+    };
+    const rendered = handler();
+    if (server) inNuxtContext = false;
+    return rendered;
+  }
+
+  beforeEach(() => {
+    inNuxtContext = false;
+    diagnostics = [];
+    requests = [];
+  });
+
+  afterEach(() => {
+    delete globalThis.useApiClient;
+  });
+
+  it("takes the times from the catalog on the server, without NUXT_E1001", async () => {
+    globalThis.useApiClient = apiClientOf({ [EVENT_ROUTE]: catalogEvent });
+
+    const [result] = await renderBookingList(
+      [{ ...eventBooking("a", "event-1"), event: bookingEvent }],
+      { server: true },
+    );
+
+    expect(diagnostics).toEqual([]);
+    expect(requests).toEqual([EVENT_ROUTE]);
+    expect(result.eventBegin).toBe(new Date("2026-09-20T18:00").getTime());
+    expect(result.eventEnd).toBe(new Date("2026-09-20T20:00").getTime());
+  });
+
+  it("takes the times from the catalog when navigating in the app", async () => {
+    globalThis.useApiClient = apiClientOf({ [EVENT_ROUTE]: catalogEvent });
+
+    const [result] = await renderBookingList(
+      [{ ...eventBooking("a", "event-1"), event: bookingEvent }],
+      { server: false },
+    );
+
+    expect(diagnostics).toEqual([]);
+    expect(result.eventBegin).toBe(new Date("2026-09-20T18:00").getTime());
+    expect(result.eventEnd).toBe(new Date("2026-09-20T20:00").getTime());
+  });
+
+  it("falls back to the booking's own event when the catalog does not answer", async () => {
+    globalThis.useApiClient = apiClientOf({});
+
+    const [result] = await renderBookingList(
+      [{ ...eventBooking("a", "event-1"), event: bookingEvent }],
+      { server: true },
+    );
+
+    expect(diagnostics).toEqual([]);
+    expect(requests).toEqual([EVENT_ROUTE]);
+    expect(result.eventBegin).toBe(bookingEvent.timeBegin);
+    expect(result.eventEnd).toBe(bookingEvent.timeEnd);
   });
 });
