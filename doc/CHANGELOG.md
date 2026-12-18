@@ -15,6 +15,7 @@ Every release `v<major>.<minor>.<patch>` is tagged on its branch `version/<major
 - The button that books an event follows the storefront's language: „Book now“ and „Book“ in English instead of „Jetzt buchen“ and „Buchen“ ([ECCdigital/tickets#1775](https://github.com/ECCdigital/tickets/issues/1775))
 - „Meine Buchungen“ loaded in full no longer writes `NUXT_E1001` to the log, and the server's HTML already carries the event times from the catalog ([ECCdigital/tickets#1776](https://github.com/ECCdigital/tickets/issues/1776)). The server render lost the Nuxt context before it asked the catalog, so a full load showed the booking's own event times instead of the catalog's
 - The checkout's completion, single and group, names the visitor's address to the backend in `X-Forwarded-For`, like every other route the backend limits per IP ([ECCdigital/tickets#1763](https://github.com/ECCdigital/tickets/issues/1763)). Today without effect: the backend checks its upload limit per IP only on the completion with files
+- „Buchungsstatus“ names no proofs while customer uploads are off ([ECCdigital/tickets#1764](https://github.com/ECCdigital/tickets/issues/1764)): for guests and someone else's booking the hint names the fields „Vor Freigabe der Buchung“ the backend sends in `releaseUploadFields`, none while the tenant's or the instance's switch is off, and no longer reads them off the bookable's `uploadFieldDefinitions`. Needs backend 4.6.1; against an older one the hint shows only for the person's own bookings
 
 ## [1.5.0] — 2026-12-14
 

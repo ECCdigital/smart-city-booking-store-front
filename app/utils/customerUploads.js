@@ -782,7 +782,8 @@ export function customerUploadErrorOf(error) {
 /**
  * The upload fields a checkout asks for, as the
  * backend answers them with the offer: those "in the checkout", only while
- * the tenant has customer uploads on, each with the size limit that counts.
+ * customer uploads hold for the tenant, by its switch and the instance's,
+ * each with the size limit that counts.
  *
  * @param {Object|null} bookable The offer of `GET /api/checkout/:id`
  * @returns {Array<{ id: string, label: string, hint: string,
@@ -817,19 +818,18 @@ export function checkoutUploadFieldsOfBookables(bookables = []) {
 
 /**
  * The upload fields „Vor Freigabe der Buchung“ of a bookable, as the page
- * „Buchungsstatus“ names them: required ones first, each group in the
- * bookable's order.
+ * „Buchungsstatus“ names them: as the backend answers them with the offer
+ * (`releaseUploadFields`), only while customer uploads hold for the tenant,
+ * by its switch and the instance's; required ones first, each group in the
+ * bookable's order. None from a backend that does not send them yet.
  *
  * @param {Object|null} bookable The offer of `GET /api/checkout/:id`
- * @returns {Array<{ id: string, label: string, required: boolean,
- *   timing: string }>}
+ * @returns {Array<{ id: string, label: string, required: boolean }>}
  */
 export function releaseUploadFieldsOf(bookable) {
-  const fields = bookable?.uploadFieldDefinitions;
+  const fields = bookable?.releaseUploadFields;
   if (!Array.isArray(fields)) return [];
-  return requiredFirst(
-    fields.filter((field) => field?.timing === UPLOAD_TIMING_BEFORE_RELEASE),
-  );
+  return requiredFirst(fields);
 }
 
 const requiredFirst = (fields) => [
@@ -841,9 +841,9 @@ const requiredFirst = (fields) => [
  * The upload fields „Vor Freigabe der Buchung“ some bookings of the booking
  * person still want a file for, read off their `customerUploadState`:
  * open, rejected or overdue, not those handed in or checked. The backend
- * sends no field while the tenant has customer uploads off, and the fields
- * of every offer of a booking, add-ons too. Each field once, required ones
- * first.
+ * sends no field while customer uploads are off, by the tenant's switch or
+ * the instance's, and the fields of every offer of a booking, add-ons too.
+ * Each field once, required ones first.
  *
  * @param {Object[]} bookings As `GET /api/bookings` answers them
  * @returns {Array<{ id: string, label: string, required: boolean,
