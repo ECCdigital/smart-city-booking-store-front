@@ -1,3 +1,4 @@
+import type { RuntimeNuxtHooks } from "#app";
 import { createHooks } from "hookable";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { reportBrowserErrors } from "~/utils/browserErrorReporter";
@@ -13,7 +14,7 @@ import { reportBrowserErrors } from "~/utils/browserErrorReporter";
 const ORIGIN = "https://buchen.example.de";
 const ROUTE = "/t/:tenantID/bookables/:id()";
 
-type Hooks = ReturnType<typeof createHooks<Record<string, (...args: never[]) => unknown>>>;
+type Hooks = ReturnType<typeof createHooks<RuntimeNuxtHooks>>;
 
 let hooks: Hooks;
 let target: EventTarget;
