@@ -126,3 +126,104 @@ describe("quantity of a mandatory add-on in the summary", () => {
     expect(updates).toEqual([{ id: "room", amount: 0 }]);
   });
 });
+
+// The quantities of a series (ECCdigital/tickets#1725): its one line holds
+// the price of all positions and dates, so the positions have rows of their
+// own, also while dates are refused.
+describe("quantities of a series in the summary", () => {
+  const line = {
+    id: "room",
+    label: "Raum + 4 × Stühle – Serie mit 3 Terminen",
+    amountEur: 150,
+    skipQuantity: true,
+  };
+  const series = (props) => ({
+    summary: { items: [line], errors: [], taxAmount: 0, total: 150 },
+    leadBookableId: "room",
+    mandatoryIds: ["chairs"],
+    seriesPositions: [
+      { id: "room", label: "Raum" },
+      { id: "chairs", label: "Stühle" },
+    ],
+    amounts: { room: 1, chairs: 4 },
+    ...props,
+  });
+  const button = (root, label) => root.querySelector(`[aria-label="${label}"]`);
+  const inputLabels = (root) =>
+    [...root.querySelectorAll("input")].map((input) =>
+      input.getAttribute("aria-label"),
+    );
+
+  it("are chosen beside the line of all dates", () => {
+    const { root, updates } = mountSummary(series());
+
+    expect(root.textContent).toContain("Anzahl je Termin");
+    expect(inputLabels(root)).toEqual(["Anzahl für Raum", "Anzahl für Stühle"]);
+    button(root, "Anzahl erhöhen: Stühle").click();
+    button(root, "Anzahl erhöhen: Raum").click();
+    expect(updates).toEqual([
+      { id: "chairs", amount: 5 },
+      { id: "room", amount: 2 },
+    ]);
+    expect(root.textContent).toContain(line.label);
+    expect(root.textContent).toContain("150 €");
+  });
+
+  it("keep a mandatory add-on in, from 1 on", () => {
+    const { root, updates } = mountSummary(
+      series({ amounts: { room: 1, chairs: 1 } }),
+    );
+
+    expect(button(root, "Anzahl verringern: Stühle").disabled).toBe(true);
+    const input = button(root, "Anzahl für Stühle");
+    input.value = "0";
+    input.dispatchEvent(new Event("change"));
+    expect(updates).toEqual([{ id: "chairs", amount: 1 }]);
+  });
+
+  it("are locked where they follow another position", () => {
+    const { root } = mountSummary(
+      series({
+        amounts: { room: 3, chairs: 3 },
+        followedTitles: { chairs: "Raum" },
+      }),
+    );
+
+    expect(inputLabels(root)).toEqual(["Anzahl für Raum"]);
+    expect(button(root, "Anzahl für Stühle: 3").textContent.trim()).toBe("3");
+    expect(root.textContent).toContain("Anzahl richtet sich nach: Raum");
+  });
+
+  it("stop at the limit", () => {
+    const { root } = mountSummary(
+      series({
+        amounts: { room: 1, chairs: 2 },
+        maxAmounts: { chairs: 2 },
+        maxAmountsPerBooking: { chairs: 2 },
+      }),
+    );
+
+    expect(button(root, "Anzahl erhöhen: Stühle").disabled).toBe(true);
+    expect(root.textContent).toContain("Höchstens 2 je Buchung");
+  });
+
+  it("can be lowered while the dates are refused", () => {
+    const { root, updates } = mountSummary(
+      series({
+        summary: {
+          items: [],
+          errors: [
+            { id: "room@1", label: "Raum", reason: "x" },
+            { id: "room@2", label: "Raum", reason: "x" },
+          ],
+          taxAmount: 0,
+          total: 0,
+        },
+      }),
+    );
+
+    expect(inputLabels(root)).toEqual(["Anzahl für Raum", "Anzahl für Stühle"]);
+    button(root, "Anzahl verringern: Stühle").click();
+    expect(updates).toEqual([{ id: "chairs", amount: 3 }]);
+  });
+});

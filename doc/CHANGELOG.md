@@ -16,6 +16,7 @@ Needs the backend with the signed cancellation link ([ECCdigital/tickets#1707](h
 - „Neuen Link anfordern“ ([ECCdigital/tickets#1711](https://github.com/ECCdigital/tickets/issues/1711)): offered where a cancellation link does not count. The new one goes by mail to the address of the booking
 - „Ganze Serie“ ([ECCdigital/tickets#1714](https://github.com/ECCdigital/tickets/issues/1714)): where the backend offers it, the request takes one date or the whole series. The confirmation names for every date whether it is cancelled, and lets failed ones be confirmed again
 - „Jetzt bezahlen“ on the booking details ([ECCdigital/tickets#1719](https://github.com/ECCdigital/tickets/issues/1719)): a booking awaiting its online payment over pmPayment, GiroCockpit or ePayBL (not invoice, not free, not cancelled or rejected) leads to the provider's payment page; a date of a series pays all open dates of the series together. The link is asked for fresh at the click (`POST /api/bookings/:tenantID/:bookingId/payment`), for the signed-in user's own bookings only
+- Quantities in the checkout of a series ([ECCdigital/tickets#1725](https://github.com/ECCdigital/tickets/issues/1725)): the price summary lists every position under „Anzahl je Termin“ above the line of the series, with the locks, hints and limits of a single booking and also while dates are refused. The review page names the price of each date
 
 ### Changed
 
@@ -26,6 +27,7 @@ Needs the backend with the signed cancellation link ([ECCdigital/tickets#1707](h
 
 ### Fixed
 
+- Withdrawal form after opening the link from the booking mail ([ECCdigital/tickets#1694](https://github.com/ECCdigital/tickets/issues/1694)): „Nachricht an den Anbieter“ names its field and its hint again, for screen readers and on a click. Nuxt is now 4.7.1, which needs Node 22.22.3 or newer, and Vue 3.5.47, since Nuxt 4.5 let `useId()` count differently on server and client
 - The refund tier of a cancellation below the lowest deadline reads „unter 2 Tagen vor Beginn“ and after the start „nach Beginn“, also in the account ([ECCdigital/tickets#1708](https://github.com/ECCdigital/tickets/issues/1708))
 - Sign-in, sign-in and registration by card and „Passwort vergessen“ count against the backend's per-IP limits of each visitor, not of the storefront server ([ECCdigital/tickets#1511](https://github.com/ECCdigital/tickets/issues/1511), [ECCdigital/tickets#1705](https://github.com/ECCdigital/tickets/issues/1705)). The backend's `TRUSTED_PROXIES` has to name the storefront server and the proxy in front of it. A rate-limited sign-in or registration by card says „Zu viele Versuche“ and when to try again, like the login page
 

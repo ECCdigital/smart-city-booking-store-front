@@ -1232,6 +1232,13 @@ const isGroupBookingActive = computed(
   () => groupBookingEnabled.value && useGroupBooking.value,
 );
 
+/** The positions of every date of a series, whose quantities are chosen. */
+const seriesPositions = computed(() =>
+  isGroupBookingActive.value
+    ? cart.value.map(({ id }) => ({ id, label: bookableOf(id)?.title }))
+    : [],
+);
+
 // Another series, or none: the files chosen for the dates of the old one
 // name them by position, so they go.
 watch(
@@ -2845,6 +2852,7 @@ function onReviewEdit(section) {
             :mandatory-ids="requiredIds"
             :min-amounts="minAmounts"
             :followed-titles="followedTitles"
+            :series-positions="seriesPositions"
             :cancellation-refund-tiers="cancellationRefundTiers"
             @update:amount="handleAmountUpdate"
           />
@@ -3265,6 +3273,7 @@ function onReviewEdit(section) {
               :group-booking-attempts="
                 isGroupBookingActive ? groupBookingAttempts : []
               "
+              :group-booking-attempt-statuses="groupBookingAttemptStatuses"
               @finish="handleFinish"
               @back="onReviewBack"
               @edit="onReviewEdit"

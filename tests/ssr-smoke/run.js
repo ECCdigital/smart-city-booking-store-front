@@ -3,7 +3,8 @@
 // asks for each page once. Red when a page does not answer 200, misses its
 // marker, or the server logs a request error. The unit tests never boot Nuxt,
 // so a break that only shows on the server - as ECCdigital/tickets#395 did -
-// passes them. Run after `npm run build`: `npm run test:ssr`.
+// passes them. Run after `npm run build`: `npm run test:ssr`. One check needs a
+// Chrome, see `labels.js`.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import net from "node:net";
@@ -15,6 +16,7 @@ import {
   THEMES,
 } from "./backend-stub.js";
 import { fontProblems } from "./font.js";
+import { labelProblems } from "./labels.js";
 import { browserErrorProblems } from "./browser-errors.js";
 import { checkoutProblems } from "./checkout.js";
 import { logProblems, outputProblems } from "./log.js";
@@ -328,6 +330,7 @@ try {
       failures.push(...(await logProblems(base, () => stdout.join(""))));
       failures.push(...(await browserErrorProblems(base, () => stdout.join(""))));
       failures.push(...(await checkoutProblems(base, backend, () => log.join(""))));
+      failures.push(...(await labelProblems(base, backend)));
     }
 
     failures.push(

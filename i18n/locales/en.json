@@ -1638,7 +1638,8 @@
       "heading": "Recurring booking · {count} occurrences"
     },
     "summary": {
-      "line": "{title} – series with {count} occurrences"
+      "line": "{title} – series with {count} occurrences",
+      "quantityPerDate": "Quantity per occurrence"
     },
     "permission": {
       "loginRequired": "Recurring bookings require you to be signed in.",
