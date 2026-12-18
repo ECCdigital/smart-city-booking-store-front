@@ -244,3 +244,50 @@ describe("„Widerruf absenden“ after a navigation within the app", () => {
     expect(requestWithdrawal).toHaveBeenCalledTimes(1);
   });
 });
+
+// A free booking is unpaid too, but there is nothing to pay
+// (ECCdigital/tickets#1777): the card names it „Kostenfrei“ and says nothing
+// of a payment. The details come from the backend's answer.
+describe("the payment state on the card", () => {
+  const FORM = de.booking.withdrawal.form;
+  const answerOf = (priceEur, overrides = {}) => ({
+    ...UNPAID,
+    booking: { ...UNPAID.booking, priceEur },
+    ...overrides,
+  });
+  const cardOf = (answer) =>
+    openInApp({ details: bookingWithdrawal.readWithdrawalForm(answer) })
+      .textContent;
+
+  it("names a booking with a price of 0 free, without a hint on the payment", () => {
+    const card = cardOf(answerOf(0));
+
+    expect(card).toContain(de.booking.payment.free);
+    expect(card).not.toContain(FORM.unpaidTitle);
+    expect(card).not.toContain(FORM.nothingPaid);
+    expect(card).not.toContain(FORM.paidTitleNoAmount);
+  });
+
+  it("names a paid booking paid, as before", () => {
+    const card = cardOf(answerOf(20, { paid: true, amountEur: 20 }));
+
+    expect(card).toContain("Bezahlt: 20 €");
+    expect(card).toContain(FORM.paidText);
+    expect(card).not.toContain(de.booking.payment.free);
+  });
+
+  it("names an unpaid booking with a price not paid yet, as before", () => {
+    const card = cardOf(answerOf(20));
+
+    expect(card).toContain(FORM.unpaidTitle);
+    expect(card).toContain(FORM.nothingPaid);
+    expect(card).not.toContain(de.booking.payment.free);
+  });
+
+  it("does not name a booking free whose price it does not know", () => {
+    const card = cardOf(answerOf(undefined));
+
+    expect(card).toContain(FORM.unpaidTitle);
+    expect(card).not.toContain(de.booking.payment.free);
+  });
+});
