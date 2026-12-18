@@ -46,6 +46,9 @@ const NOT_PAYABLE_CODES = new Set([
   "payment_not_online",
 ]);
 
+/** The BFF's refusal where the series is other than the page named. */
+const SCOPE_CHANGED_CODE = "payment_scope_changed";
+
 /**
  * The i18n key of the message for a payment link that could not be had:
  * already paid (the page is older than the payment), not payable any more,
@@ -57,6 +60,9 @@ export function paymentLinkFailureKey(error) {
   const code = backendErrorBodyOf(error)?.code;
   if (code === PAYMENT_REFUSAL_CODE.ALREADY_PAID) {
     return "booking.paymentLink.alreadyPaid";
+  }
+  if (code === SCOPE_CHANGED_CODE) {
+    return "booking.paymentLink.scopeChanged";
   }
   if (code === PAYMENT_REFUSAL_CODE.LOCKER_GONE) {
     return "booking.paymentLink.lockerGone";
@@ -76,6 +82,7 @@ export function paymentLinkFailureKey(error) {
 export function isStaleStateFailure(failureKey) {
   return (
     failureKey === "booking.paymentLink.alreadyPaid" ||
-    failureKey === "booking.paymentLink.notPayable"
+    failureKey === "booking.paymentLink.notPayable" ||
+    failureKey === "booking.paymentLink.scopeChanged"
   );
 }

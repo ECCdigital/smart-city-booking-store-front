@@ -5,7 +5,7 @@ import {
   offersPaymentLink,
   paymentLinkFailureKey,
 } from "~/utils/bookingPaymentLink.js";
-import { httpUrlOf, paymentUrlOf } from "~~/shared/utils/httpUrl";
+import { httpUrlOf, paymentUrlFor, paymentUrlOf } from "~~/shared/utils/httpUrl";
 import { isOnlinePaymentProvider } from "~~/shared/utils/paymentProvider";
 
 // „Jetzt bezahlen“ on the booking details: which booking offers the payment
@@ -91,6 +91,12 @@ describe("paymentLinkFailureKey", () => {
     );
   });
 
+  it("names a series other than the page showed", () => {
+    expect(paymentLinkFailureKey(refused("payment_scope_changed"))).toBe(
+      "booking.paymentLink.scopeChanged",
+    );
+  });
+
   it("names a locker that is gone", () => {
     expect(paymentLinkFailureKey(refused(3))).toBe(
       "booking.paymentLink.lockerGone",
@@ -112,6 +118,7 @@ describe("isStaleStateFailure", () => {
   it("reloads the bookings where the state is other than shown", () => {
     expect(isStaleStateFailure("booking.paymentLink.alreadyPaid")).toBe(true);
     expect(isStaleStateFailure("booking.paymentLink.notPayable")).toBe(true);
+    expect(isStaleStateFailure("booking.paymentLink.scopeChanged")).toBe(true);
     expect(isStaleStateFailure("booking.paymentLink.lockerGone")).toBe(false);
     expect(isStaleStateFailure("booking.paymentLink.failed")).toBe(false);
   });
@@ -154,6 +161,48 @@ describe("paymentUrlOf", () => {
     expect(paymentUrlOf([null])).toBeNull();
     expect(paymentUrlOf(null)).toBeNull();
     expect(paymentUrlOf(undefined)).toBeNull();
+  });
+});
+
+describe("paymentUrlFor", () => {
+  it("takes the row of the one booking", () => {
+    expect(
+      paymentUrlFor(
+        [
+          { bookingId: "B-2", url: "https://pay.example/2" },
+          { bookingId: "B-1", url: "https://pay.example/1" },
+        ],
+        ["B-1"],
+      ),
+    ).toBe("https://pay.example/1");
+  });
+
+  it("takes the aggregated row that names every booking, in any order", () => {
+    expect(
+      paymentUrlFor(
+        [{ bookingIds: ["B-2", "B-1"], url: "https://pay.example/g" }],
+        ["B-1", "B-2"],
+      ),
+    ).toBe("https://pay.example/g");
+  });
+
+  it("takes no link for fewer or other bookings", () => {
+    expect(
+      paymentUrlFor([{ bookingId: "B-1", url: "https://pay.example/1" }], [
+        "B-1",
+        "B-2",
+      ]),
+    ).toBeNull();
+    expect(
+      paymentUrlFor(
+        [{ bookingIds: ["B-1", "B-2", "B-3"], url: "https://pay.example/g" }],
+        ["B-1", "B-2"],
+      ),
+    ).toBeNull();
+    expect(
+      paymentUrlFor([{ bookingId: "B-1", url: "javascript:x" }], ["B-1"]),
+    ).toBeNull();
+    expect(paymentUrlFor(null, ["B-1"])).toBeNull();
   });
 });
 
@@ -220,11 +269,15 @@ app.use(
 );
 const handle = h3.toWebHandler(app);
 
-const pay = (bookingId = "B-1") =>
+const pay = (bookingId = "B-1", body = { seriesId: null }) =>
   handle(
     new Request(
       `https://shop.example/api/bookings/stadthalle/${bookingId}/payment`,
-      { method: "POST" },
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      },
     ),
   );
 
@@ -271,14 +324,55 @@ describe("POST /api/bookings/:tenantID/:bookingId/payment", () => {
       { id: "G-9", bookingIds: ["X-1"] },
       { id: "G-1", bookingIds: ["B-1", "B-2", "B-3", "B-4", "B-5"] },
     ];
+    backend.answer = {
+      paymentData: [{ bookingIds: ["B-1", "B-2"], url: "https://pay.example/g" }],
+    };
 
-    const response = await pay();
+    const response = await pay("B-1", { seriesId: "G-1" });
 
     expect(response.status).toBe(200);
+    expect((await response.json()).data).toEqual({
+      url: "https://pay.example/g",
+    });
     expect(paymentCalls()[0].body).toEqual({
       bookingIds: ["B-1", "B-2"],
       aggregated: true,
     });
+  });
+
+  it("takes no link that covers fewer dates of the series", async () => {
+    backend.assigned = [due({ id: "B-1" }), due({ id: "B-2" })];
+    backend.groups = [{ id: "G-1", bookingIds: ["B-1", "B-2"] }];
+    backend.answer = {
+      paymentData: [{ bookingId: "B-1", url: "https://pay.example/1" }],
+    };
+
+    const response = await pay("B-1", { seriesId: "G-1" });
+
+    expect(response.status).toBe(502);
+    expect((await response.json()).data).toEqual({
+      code: "payment_link_missing",
+    });
+  });
+
+  it("refuses where the page showed no series but the backend has one", async () => {
+    backend.assigned = [due({ id: "B-1" }), due({ id: "B-2" })];
+    backend.groups = [{ id: "G-1", bookingIds: ["B-1", "B-2"] }];
+
+    const response = await pay("B-1", { seriesId: null });
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).data).toEqual({
+      code: "payment_scope_changed",
+    });
+    expect(paymentCalls()).toHaveLength(0);
+  });
+
+  it("refuses where the page showed a series the backend no longer has", async () => {
+    const response = await pay("B-1", { seriesId: "G-1" });
+
+    expect(response.status).toBe(409);
+    expect(paymentCalls()).toHaveLength(0);
   });
 
   it("refuses without a sign-in and asks for no payment", async () => {

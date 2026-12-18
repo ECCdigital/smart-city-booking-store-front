@@ -28,3 +28,29 @@ export function paymentUrlOf(paymentData: unknown): string | null {
   }
   return null;
 }
+
+/**
+ * The payment page that covers exactly the bookings asked for, from what
+ * `POST /api/:tenant/payments` answers: a row `{ bookingId, url }` for one
+ * booking, a row `{ bookingIds, url }` for an aggregated payment. `null`
+ * where no row names them all, so a link for fewer dates is never taken
+ * for the whole series.
+ */
+export function paymentUrlFor(
+  paymentData: unknown,
+  bookingIds: string[],
+): string | null {
+  if (!Array.isArray(paymentData) || bookingIds.length === 0) return null;
+  const wanted = [...bookingIds].sort().join("\n");
+  for (const row of paymentData) {
+    const r = row as { bookingId?: unknown; bookingIds?: unknown; url?: unknown } | null;
+    const ids = Array.isArray(r?.bookingIds)
+      ? r.bookingIds
+      : r?.bookingId != null
+        ? [r.bookingId]
+        : [];
+    const url = httpUrlOf(r?.url);
+    if (url && [...ids].map(String).sort().join("\n") === wanted) return url;
+  }
+  return null;
+}

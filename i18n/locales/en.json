@@ -1048,6 +1048,7 @@
       "failed": "Please try again later. If the problem persists, contact the provider.",
       "alreadyPaid": "This booking has already been paid.",
       "notPayable": "This booking cannot be paid online at the moment.",
+      "scopeChanged": "The details of the series have changed. Please check the updated details and try again.",
       "lockerGone": "The locker of this booking is no longer available. Please contact the provider."
     },
     "total": "Total",

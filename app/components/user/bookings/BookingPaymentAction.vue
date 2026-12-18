@@ -72,11 +72,11 @@ const failureKey = ref(null);
 const refreshing = ref(false);
 
 // The bookings as the backend has them now: the button goes once the
-// booking is paid or no longer payable.
+// booking is paid or no longer payable. A failed load keeps the page.
 async function refreshBookings() {
   refreshing.value = true;
   try {
-    await bookingStore.fetchBookings({ force: true });
+    await bookingStore.refreshBookings();
   } finally {
     refreshing.value = false;
   }
@@ -92,18 +92,30 @@ function resetOnReturn(event) {
     refreshBookings();
   }
 }
-onMounted(() => window.addEventListener("pageshow", resetOnReturn));
-onBeforeUnmount(() => window.removeEventListener("pageshow", resetOnReturn));
+// Left before the link came (Back during the request): no redirect then.
+let mounted = false;
+onMounted(() => {
+  mounted = true;
+  window.addEventListener("pageshow", resetOnReturn);
+});
+onBeforeUnmount(() => {
+  mounted = false;
+  window.removeEventListener("pageshow", resetOnReturn);
+});
 
 async function pay() {
   if (starting.value || refreshing.value) return;
   starting.value = true;
   failureKey.value = null;
   try {
-    const url = await startPayment(props.booking.tenantId, props.booking.id);
+    // The series the page names, so the click pays what the hint said.
+    const url = await startPayment(props.booking.tenantId, props.booking.id, {
+      seriesId: props.booking.series?.id ?? null,
+    });
     if (!url) {
       throw new Error("No payment link");
     }
+    if (!mounted) return;
     // Stays busy: the page is left.
     window.location.assign(url);
   } catch (error) {
