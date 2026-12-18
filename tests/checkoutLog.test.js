@@ -15,6 +15,7 @@ vi.mock("~~/server/api/utils/serverFetch.ts", () => ({
 
 vi.stubGlobal("defineEventHandler", (handler) => handler);
 vi.stubGlobal("readBody", async (event) => event.body);
+vi.stubGlobal("getRequestHeader", (event, name) => event.headers[name]);
 vi.stubGlobal("createError", (input) =>
   Object.assign(new Error(input.statusMessage), input),
 );
@@ -27,6 +28,8 @@ const MAIL = "erika.mustermann@example.org";
 const PHONE = "+49 170 1234567";
 
 const event = {
+  node: { req: { socket: { remoteAddress: "203.0.113.7" } } },
+  headers: {},
   body: {
     tenantID: "tenant-1",
     bookableItems: [{ bookableId: "room-1", amount: 1 }],
