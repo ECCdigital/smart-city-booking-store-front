@@ -1,5 +1,6 @@
 import { serverFetch } from "~~/server/api/utils/serverFetch.ts";
 import { proxyErrorOf } from "~~/server/utils/proxyError";
+import { clientIpHeaders } from "~~/server/utils/rateLimit";
 
 export default defineEventHandler(async (event) => {
   const body = await readBody(event);
@@ -31,6 +32,7 @@ export default defineEventHandler(async (event) => {
     `/api/v2/${encodeURIComponent(tenantID)}/checkout/group?simulate=${simulate ? "true" : "false"}`,
     {
       method: "POST",
+      headers: clientIpHeaders(event),
       body: checkoutBody,
     }
   );
