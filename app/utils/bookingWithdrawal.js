@@ -213,6 +213,11 @@ function positiveOrNull(value) {
   return Number.isFinite(value) && value > 0 ? value : null;
 }
 
+/** Free: unpaid with nothing to pay, by the price of `priced`. */
+function isFreeUnpaid(paid, priced) {
+  return paid !== true && isFreeBooking(priced);
+}
+
 function countOf(value) {
   const count = Number(value);
   return Number.isFinite(count) ? count : 0;
@@ -234,7 +239,7 @@ function seriesOf(group) {
     // The open dates paid for: the refund `amountEur` is theirs.
     paidCount: countOf(group.paidCount),
     amountEur: positiveOrNull(Number(group.amountEur)),
-    free: group.paid !== true && isFreeBooking(group),
+    free: isFreeUnpaid(group.paid, group),
   };
 }
 
@@ -288,7 +293,7 @@ export function readWithdrawalForm(answer) {
     tenantName: typeof answer.tenantName === "string" ? answer.tenantName : "",
     group: seriesOf(answer.group),
     paid: answer.paid === true,
-    free: answer.paid !== true && isFreeBooking(booking),
+    free: isFreeUnpaid(answer.paid, booking),
     amountEur: positiveOrNull(amountEur),
     withdrawalOffered: answer.withdrawalOffered === true,
     openRequest: withdrawalRequestOf(answer.openRequest),
