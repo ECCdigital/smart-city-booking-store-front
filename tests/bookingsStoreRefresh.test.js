@@ -23,8 +23,9 @@ describe("refreshBookings", () => {
     answer.data = [{ id: "B-1", status: "confirmed" }];
     answer.error = null;
 
-    await store.refreshBookings();
+    const result = await store.refreshBookings();
 
+    expect(result.error).toBeNull();
     expect(store.bookings).toEqual([{ id: "B-1", status: "confirmed" }]);
     expect(store.initialized).toBe(true);
   });
@@ -36,8 +37,10 @@ describe("refreshBookings", () => {
     answer.data = null;
     answer.error = { statusCode: 502 };
 
-    await store.refreshBookings();
+    const result = await store.refreshBookings();
 
+    expect(result.error).toEqual({ statusCode: 502 });
+    expect(result.data).toEqual([{ id: "B-1", status: "payment_due" }]);
     expect(store.bookings).toEqual([{ id: "B-1", status: "payment_due" }]);
   });
 });

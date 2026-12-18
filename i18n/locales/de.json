@@ -1369,6 +1369,7 @@
       "alreadyPaid": "Diese Buchung ist bereits bezahlt.",
       "notPayable": "Diese Buchung kann derzeit nicht online bezahlt werden.",
       "scopeChanged": "Die Angaben zur Serie haben sich geändert. Bitte prüfen Sie den aktualisierten Stand und versuchen Sie es erneut.",
+      "refreshFailed": "Der aktuelle Stand der Buchung konnte nicht geladen werden. Bitte laden Sie die Seite neu, bevor Sie bezahlen.",
       "lockerGone": "Das Schließfach dieser Buchung ist nicht mehr verfügbar. Bitte wenden Sie sich an den Anbieter."
     },
     "total": "Summe",

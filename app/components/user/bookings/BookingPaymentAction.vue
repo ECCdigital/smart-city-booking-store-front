@@ -43,6 +43,14 @@
       :title="$t('booking.paymentLink.failedTitle')"
       :description="$t(failureKey)"
     />
+    <UAlert
+      v-if="refreshFailed"
+      class="mt-3"
+      color="warning"
+      variant="soft"
+      icon="i-lucide-triangle-alert"
+      :description="$t('booking.paymentLink.refreshFailed')"
+    />
   </div>
 </template>
 
@@ -70,13 +78,16 @@ const offered = computed(() => offersPaymentLink(props.booking));
 const starting = ref(false);
 const failureKey = ref(null);
 const refreshing = ref(false);
+const refreshFailed = ref(false);
 
 // The bookings as the backend has them now: the button goes once the
-// booking is paid or no longer payable. A failed load keeps the page.
+// booking is paid or no longer payable. A failed load keeps the page and
+// says that what it shows may be out of date.
 async function refreshBookings() {
   refreshing.value = true;
   try {
-    await bookingStore.refreshBookings();
+    const { error } = await bookingStore.refreshBookings();
+    refreshFailed.value = Boolean(error);
   } finally {
     refreshing.value = false;
   }
@@ -107,6 +118,7 @@ async function pay() {
   if (starting.value || refreshing.value) return;
   starting.value = true;
   failureKey.value = null;
+  refreshFailed.value = false;
   try {
     // The series the page names, so the click pays what the hint said.
     const url = await startPayment(props.booking.tenantId, props.booking.id, {
