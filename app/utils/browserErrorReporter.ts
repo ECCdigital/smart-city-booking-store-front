@@ -1,3 +1,4 @@
+import type { NuxtApp } from "#app";
 import { isChunkLoadFailure } from "~~/shared/utils/chunkLoadFailure";
 import { routeTemplate } from "~/utils/routeTemplate";
 
@@ -21,17 +22,13 @@ const MAX_REPORTS_PER_PAGE = 5;
 const MAX_BODY_BYTES = 8 * 1024 - 256;
 const MAX_MESSAGE_CHARS = 500;
 
-type Hookable = {
-  hook: (name: never, fn: (...args: never[]) => unknown) => unknown;
-};
-
 type RouterLike = {
   currentRoute: { value: { matched: { path: string }[] } };
 };
 
 export type BrowserErrorReporterOptions = {
   /** Nuxt's app: its hooks `vue:error`, `app:error` and `app:chunkError`. */
-  nuxtApp: Hookable;
+  nuxtApp: Pick<NuxtApp, "hook">;
   router: RouterLike;
   /** Where `error` and `unhandledrejection` are heard, the window. */
   target: EventTarget;
@@ -130,10 +127,9 @@ export function reportBrowserErrors({
     }
   }
 
-  const on = nuxtApp.hook as (name: string, fn: (...args: unknown[]) => void) => unknown;
-  on("vue:error", (error) => report(error));
-  on("app:error", (error) => report(error));
-  on("app:chunkError", (payload) => report((payload as { error?: unknown } | undefined)?.error));
+  nuxtApp.hook("vue:error", (error) => report(error));
+  nuxtApp.hook("app:error", (error) => report(error));
+  nuxtApp.hook("app:chunkError", (payload) => report(payload?.error));
   target.addEventListener("error", (event) => report((event as ErrorEvent).error));
   target.addEventListener("unhandledrejection", (event) =>
     report((event as PromiseRejectionEvent).reason),
