@@ -1,6 +1,18 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 
+/*
+ * Primary as a text colour. In dark mode a dark primary is unreadable as text
+ * on the dark ground, so the theme stylesheet (`server/utils/themeCss.ts`)
+ * declares a lightened `--ui-primary-text` there; everywhere else it is
+ * absent and the text is primary itself. Only `text-primary` reads it — the
+ * text of every `soft`, `ghost`, `outline` and `link` button — while grounds,
+ * borders and rings keep `--ui-primary`.
+ */
+@theme inline {
+    --text-color-primary: var(--ui-primary-text, var(--ui-primary));
+}
+
 /* Cursor rules for interactive elements, including ARIA roles.*/
 @layer base {
     button:not(:disabled),
@@ -264,8 +276,9 @@ body {
 
 /*
  * The five named colours, resolved the way a Block resolves its own: the
- * theme's `--ui-primary` / `--ui-secondary` from the stylesheet route behind
- * `text-primary` and `text-secondary`, `--ui-accent` with primary as its
+ * theme's `--ui-primary` / `--ui-secondary` from the stylesheet route (primary
+ * itself, not the text variant behind `text-primary`, see
+ * `HERO_COLOR_CLASSES`), `--ui-accent` with primary as its
  * fallback, and `default` following the colour mode. There is no `hero-color-black`; a run that names nothing inherits the
  * Block's colour, which is the whole of "follows the Block".
  *
@@ -278,7 +291,7 @@ body {
 }
 
 .hero-richtext span.hero-color-primary {
-    @apply text-primary;
+    @apply text-[color:var(--ui-primary)];
 }
 
 .hero-richtext span.hero-color-secondary {
