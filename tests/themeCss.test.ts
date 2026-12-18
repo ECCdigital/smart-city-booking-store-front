@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+
+import { compile } from "tailwindcss";
 import { describe, expect, it } from "vitest";
 
 import { renderThemeCss } from "~~/server/utils/themeCss";
@@ -532,5 +535,185 @@ describe("renderThemeCss: accent", () => {
 
     expect(block(css, ":root")["--ui-primary"]).toBe("#FF8B00");
     expect(block(css, ":root")["--ui-accent"]).toBe("#7c3aed");
+  });
+});
+
+/**
+ * `text-primary` — the text of every `soft`, `ghost`, `outline` and `link`
+ * button — reads `--ui-primary-text` before `--ui-primary` (main.css). In dark
+ * mode a dark primary gets a lightened variant there, so the text stays
+ * readable on the dark ground (ECCdigital/tickets#1774). Primary itself, the
+ * ground of solid buttons, stays as it is.
+ */
+describe("renderThemeCss: primary as text in dark mode", () => {
+  /** The declarations of one block (`:root` or `.dark`), by name. */
+  function block(css: string, selector: ":root" | ".dark"): Record<string, string> {
+    const start = css.indexOf(`${selector} {`);
+    const body = css.slice(start, css.indexOf("}", start));
+    return Object.fromEntries(
+      [...body.matchAll(/(--[\w-]+): ([^;]+);/g)].map((match) => [match[1]!, match[2]!]),
+    );
+  }
+
+  /** Contrast ratio of two #rrggbb colours by WCAG 2.x. */
+  function ratio(a: string, b: string): number {
+    const luminance = (hex: string): number => {
+      const [r, g, b] = [1, 3, 5].map((at) => {
+        const c = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (light! + 0.05) / (dark! + 0.05);
+  }
+
+  /**
+   * The dark grounds text in primary stands on: the page (gray-950), the
+   * cards and the footer (gray-900), dialogs (slate-900, Nuxt UI's
+   * `bg-default`) and the lightest of them, slate-800 (`bg-elevated`).
+   */
+  const DARK_GROUNDS = ["#020617", "#101828", "#0f172b", "#1d293d"];
+
+  it("lightens a dark primary for text in dark mode to at least 4.5 : 1 on every dark ground", () => {
+    const css = renderThemeCss({
+      etag: "primary-text-dark",
+      colors: { primary: "#1A237E", secondary: "#445566" },
+      defaults: DEFAULTS,
+    });
+
+    const text = block(css, ".dark")["--ui-primary-text"];
+    expect(text).toMatch(/^#[0-9a-f]{6}$/);
+    for (const ground of DARK_GROUNDS) {
+      expect(ratio(text!, ground), ground).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("keeps the hue of the dark primary rather than turning white", () => {
+    const css = renderThemeCss({
+      etag: "primary-text-hue",
+      colors: { primary: "#1A237E", secondary: "#445566" },
+      defaults: DEFAULTS,
+    });
+
+    const text = block(css, ".dark")["--ui-primary-text"]!;
+    const [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(text.slice(at, at + 2), 16));
+    // #1A237E is a deep blue: blue stays the strongest channel.
+    expect(b).toBeGreaterThan(r!);
+    expect(b).toBeGreaterThan(g!);
+    expect(text).not.toBe("#ffffff");
+  });
+
+  it("leaves primary itself and the text on it alone in both colour modes", () => {
+    const css = renderThemeCss({
+      etag: "primary-text-ground",
+      colors: { primary: "#1A237E", secondary: "#445566" },
+      defaults: DEFAULTS,
+    });
+
+    for (const selector of [":root", ".dark"] as const) {
+      expect(block(css, selector)["--ui-primary"]).toBe("#1A237E");
+      expect(block(css, selector)["--ui-primary-contrast"]).toBe("#ffffff");
+    }
+  });
+
+  it("declares no text variant in light mode", () => {
+    const css = renderThemeCss({
+      etag: "primary-text-light-mode",
+      colors: { primary: "#1A237E", secondary: "#445566" },
+      defaults: DEFAULTS,
+    });
+
+    expect(block(css, ":root")["--ui-primary-text"]).toBeUndefined();
+  });
+
+  it("declares no text variant for a primary that already reads on the dark ground", () => {
+    for (const primary of ["#FFE066", "#7CA9D5", "#FF8B00"]) {
+      const css = renderThemeCss({
+        etag: `primary-text-light-${primary}`,
+        colors: { primary, secondary: "#445566" },
+        defaults: DEFAULTS,
+      });
+
+      expect(css, primary).not.toContain("--ui-primary-text");
+    }
+  });
+
+  it("keeps black text on #FFE066 (ECCdigital/tickets#1618)", () => {
+    const css = renderThemeCss({
+      etag: "primary-text-yellow",
+      colors: { primary: "#FFE066", secondary: "#445566" },
+      defaults: DEFAULTS,
+    });
+
+    expect(block(css, ":root")["--ui-primary-contrast"]).toBe("#000000");
+    expect(block(css, ".dark")["--ui-primary-contrast"]).toBe("#000000");
+  });
+
+  it("computes no text variant from a colour name or rgb()", () => {
+    for (const [index, primary] of ["navy", "rgb(26, 35, 126)"].entries()) {
+      const css = renderThemeCss({
+        etag: `primary-text-not-hex-${index}`,
+        colors: { primary, secondary: "#445566" },
+        defaults: DEFAULTS,
+      });
+
+      expect(css, primary).not.toContain("--ui-primary-text");
+    }
+  });
+
+  it("reads a dark #rrggbbaa primary without its alpha", () => {
+    const css = renderThemeCss({
+      etag: "primary-text-alpha",
+      colors: { primary: "#1A237EFF", secondary: "#445566" },
+      defaults: DEFAULTS,
+    });
+
+    const text = block(css, ".dark")["--ui-primary-text"];
+    expect(text).toMatch(/^#[0-9a-f]{6}$/);
+    expect(ratio(text!, "#1d293d")).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+/**
+ * The other half of the variant: main.css points Tailwind's `text-primary`
+ * at `--ui-primary-text`, falling back to `--ui-primary`. Only the text
+ * utilities read it; grounds, rings and borders keep primary itself.
+ */
+describe("main.css: primary as text", () => {
+  /** The utilities main.css's own theme makes of the candidates. */
+  async function utilities(candidates: string[]): Promise<string> {
+    const stylesheet = readFileSync("app/assets/css/main.css", "utf8");
+    const themes = stylesheet.match(/@theme[^{]*\{[^}]*\}/g) ?? [];
+    // What Nuxt UI declares for each of its colours (`#build/ui.css`).
+    const nuxtUi = "@theme default inline {\n  --color-primary: var(--ui-primary);\n}";
+    const compiler = await compile(
+      [nuxtUi, ...themes, "@tailwind utilities;"].join("\n"),
+    );
+    return compiler.build(candidates);
+  }
+
+  /** The value of `property` in the rule of `selector`. */
+  function valueOf(css: string, selector: string, property: string): string | undefined {
+    const start = css.indexOf(`${selector} {`);
+    if (start === -1) return undefined;
+    const body = css.slice(start, css.indexOf("}", start));
+    return new RegExp(`${property}: ([^;]+);`).exec(body)?.[1];
+  }
+
+  it("colours text-primary from the text variant, with primary as its fallback", async () => {
+    const css = await utilities(["text-primary"]);
+
+    expect(valueOf(css, ".text-primary", "color")).toBe(
+      "var(--ui-primary-text, var(--ui-primary))",
+    );
+  });
+
+  it("keeps primary itself for grounds, borders and rings", async () => {
+    const css = await utilities(["bg-primary", "border-primary", "ring-primary"]);
+
+    expect(valueOf(css, ".bg-primary", "background-color")).toBe("var(--ui-primary)");
+    expect(valueOf(css, ".border-primary", "border-color")).toBe("var(--ui-primary)");
+    expect(valueOf(css, ".ring-primary", "--tw-ring-color")).toBe("var(--ui-primary)");
   });
 });

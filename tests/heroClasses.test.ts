@@ -288,7 +288,10 @@ describe("the Hero class tables", () => {
   it("paints the named colours from the theme and leaves hex to the inline style", () => {
     expect(HERO_COLOR_CLASSES).toEqual({
       default: "text-black dark:text-white",
-      primary: "text-primary",
+      // Primary itself, not `text-primary`: that lightens a dark primary in
+      // dark mode (ECCdigital/tickets#1774), and a Panel stays the same in
+      // both modes, so a light one would lose the text on it.
+      primary: "text-[color:var(--ui-primary)]",
       secondary: "text-secondary",
       // The stylesheet declares no accent unless the instance set one.
       accent: "text-[color:var(--ui-accent,var(--ui-primary))]",
