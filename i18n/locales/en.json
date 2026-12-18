@@ -1041,12 +1041,14 @@
     "paymentInformation": "Payment information",
     "paymentLink": {
       "hint": "The payment is still open. You will be taken to the online payment of the payment provider.",
+      "seriesHint": "The payment is still open. You pay all open dates of the series together and will be taken to the online payment of the payment provider.",
       "action": "Pay now",
       "redirecting": "Taking you to the online payment …",
       "failedTitle": "The online payment could not be started",
       "failed": "Please try again later. If the problem persists, contact the provider.",
-      "alreadyPaid": "This booking has already been paid. Reload the page to see its current state.",
-      "notPayable": "This booking cannot be paid at the moment. Reload the page to see its current state."
+      "alreadyPaid": "This booking has already been paid.",
+      "notPayable": "This booking cannot be paid online at the moment.",
+      "lockerGone": "The locker of this booking is no longer available. Please contact the provider."
     },
     "total": "Total",
     "paymentMethod": "Payment method",

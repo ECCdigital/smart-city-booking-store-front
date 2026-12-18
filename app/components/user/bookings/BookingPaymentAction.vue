@@ -3,19 +3,25 @@
     The payment link of a booking awaiting its online payment. The link is
     asked for at the click, fresh, as a provider's link can expire; the
     browser then leaves for the provider's payment page and comes back to
-    the checkout status.
+    the checkout status. A date of a series pays every open date of the
+    series together, as the checkout does.
   -->
   <div
     v-if="offered"
     class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
   >
     <p :id="hintId" class="text-sm">
-      {{ $t("booking.paymentLink.hint") }}
+      {{
+        booking.series
+          ? $t("booking.paymentLink.seriesHint")
+          : $t("booking.paymentLink.hint")
+      }}
     </p>
     <UButton
       icon="i-lucide-credit-card"
       class="self-start md:self-auto shrink-0"
       :loading="starting"
+      :disabled="refreshing"
       :aria-describedby="hintId"
       data-test="booking-pay-now"
       @click="pay"
@@ -42,7 +48,9 @@
 
 <script setup>
 import { useBookings } from "~/composables/api/useBookings.js";
+import { useBookingStore } from "~~/stores/bookings.js";
 import {
+  isStaleStateFailure,
   offersPaymentLink,
   paymentLinkFailureKey,
 } from "~/utils/bookingPaymentLink.js";
@@ -55,24 +63,40 @@ const props = defineProps({
 });
 
 const { startPayment } = useBookings();
+const bookingStore = useBookingStore();
 
 const hintId = useId();
 const offered = computed(() => offersPaymentLink(props.booking));
 const starting = ref(false);
 const failureKey = ref(null);
+const refreshing = ref(false);
+
+// The bookings as the backend has them now: the button goes once the
+// booking is paid or no longer payable.
+async function refreshBookings() {
+  refreshing.value = true;
+  try {
+    await bookingStore.fetchBookings({ force: true });
+  } finally {
+    refreshing.value = false;
+  }
+}
 
 // Back from the provider's page out of the back-forward cache, the button
-// would still spin.
+// would still spin, and the booking may be paid by now. It is offered again
+// only once the bookings are loaded anew. A payment page that stays open
+// can still be paid; the backend does not void it.
 function resetOnReturn(event) {
   if (event.persisted) {
     starting.value = false;
+    refreshBookings();
   }
 }
 onMounted(() => window.addEventListener("pageshow", resetOnReturn));
 onBeforeUnmount(() => window.removeEventListener("pageshow", resetOnReturn));
 
 async function pay() {
-  if (starting.value) return;
+  if (starting.value || refreshing.value) return;
   starting.value = true;
   failureKey.value = null;
   try {
@@ -85,6 +109,9 @@ async function pay() {
   } catch (error) {
     failureKey.value = paymentLinkFailureKey(error);
     starting.value = false;
+    if (isStaleStateFailure(failureKey.value)) {
+      await refreshBookings();
+    }
   }
 }
 </script>

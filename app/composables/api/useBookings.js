@@ -245,9 +245,11 @@ export function useBookings() {
   };
 
   /**
-   * A fresh payment link of a booking awaiting its online payment. Throws
-   * the BFF error: 400 for a booking not approved or already paid, 502
-   * `payment_link_missing`.
+   * A fresh payment link of a booking awaiting its online payment, for a
+   * date of a series one for its open dates together. Throws the BFF error:
+   * 400 for a booking not approved or already paid, 404 for one that is
+   * not the user's, 409 for one not paid online or whose locker is gone,
+   * 502 `payment_link_missing`.
    * @returns {Promise<string>} The provider's payment page.
    */
   const startPayment = async (tenantID, bookingId) => {
@@ -258,7 +260,7 @@ export function useBookings() {
     if (error) {
       throw error;
     }
-    return data?.url;
+    return data?.data?.url;
   };
 
   return {
