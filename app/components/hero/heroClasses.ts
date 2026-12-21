@@ -234,12 +234,15 @@ export const HERO_IMAGE_HEIGHT_CLASSES: Record<HeroImageMaxHeight, string> = {
 /**
  * The named colours. `primary` and `secondary` are the theme's colours from
  * the stylesheet route; a hex colour is the one text value that goes inline.
- * `accent` falls back to primary: the stylesheet declares `--ui-accent` only
- * when the instance set one.
+ * `primary` is the colour itself rather than `text-primary`, which lightens a
+ * dark primary in dark mode: a Panel is the same in both modes, and on a
+ * light one that would take the contrast away. `accent` falls back to
+ * primary: the stylesheet declares `--ui-accent` only when the instance set
+ * one.
  */
 export const HERO_COLOR_CLASSES: Record<HeroColorToken, string> = {
   default: "text-black dark:text-white",
-  primary: "text-primary",
+  primary: "text-[color:var(--ui-primary)]",
   secondary: "text-secondary",
   accent: "text-[color:var(--ui-accent,var(--ui-primary))]",
   white: "text-white",

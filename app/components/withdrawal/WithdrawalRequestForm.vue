@@ -3,7 +3,8 @@
     The withdrawal request, laid out like the
     booking status page (`pages/checkout/status.vue`): the booking as a grey
     card with its payment state as a badge, the refund as a hint box and the
-    key facts in a grid; below it the refund for a paid booking and an
+    key facts in a grid - a free booking without badge and hint box, its
+    amount „Kostenfrei“; below it the refund for a paid booking and an
     optional message to the tenant; on the right a grey side card with the
     actions.
   -->
@@ -19,6 +20,7 @@
         class="rounded-md bg-gray-50 p-6 dark:bg-gray-900/60 md:p-8"
       >
         <span
+          v-if="!details.free"
           class="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium"
           :class="
             details.paid
@@ -35,7 +37,8 @@
 
         <h2
           id="withdrawal-booking-heading"
-          class="mt-4 text-xl font-semibold text-gray-900 dark:text-white md:text-2xl"
+          class="text-xl font-semibold text-gray-900 dark:text-white md:text-2xl"
+          :class="{ 'mt-4': !details.free }"
         >
           {{
             $t("booking.withdrawal.form.bookingTitle", {
@@ -62,6 +65,7 @@
 
         <!-- The payment state and what comes back, up front. -->
         <div
+          v-if="!scoped.free"
           class="mt-6 flex items-start gap-2 rounded-xl px-4 py-3 text-sm"
           :class="
             scoped.paid
@@ -463,7 +467,11 @@ const facts = computed(() => {
     { label: t("booking.withdrawal.form.tenant"), value: tenantName },
     {
       label: t("booking.withdrawal.form.amount"),
-      value: amountEur ? formatPrice(amountEur) : "",
+      value: props.details.free
+        ? t("booking.payment.free")
+        : amountEur
+          ? formatPrice(amountEur)
+          : "",
     },
     {
       label: t("booking.withdrawal.form.series"),

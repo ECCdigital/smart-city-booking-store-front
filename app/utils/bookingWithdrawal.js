@@ -1,4 +1,4 @@
-import { isLiveBooking } from "~/utils/bookingStatus.js";
+import { isFreeBooking, isLiveBooking } from "~/utils/bookingStatus.js";
 import {
   isValidBic,
   isValidIban,
@@ -182,15 +182,23 @@ export function rightOfWithdrawalUrlOf(tenant) {
  * answer serves the guest with the token from the mail and the signed-in
  * owner without one:
  *
- * `{ booking: { id, tenantId, title, bookableTitles, timeBegin, timeEnd }, tenantName,
- *    group: { id, bookingCount, withdrawableCount, paid, paidCount, amountEur } | null,
+ * `{ booking: { id, tenantId, title, bookableTitles, timeBegin, timeEnd, priceEur }, tenantName,
+ *    group: { id, bookingCount, withdrawableCount, paid, paidCount, amountEur, priceEur } | null,
  *    paid, amountEur, withdrawalOffered,
  *    openRequest: { timeCreated, refundMethod, ibanMasked } | null }`
+ *
+ * A price of 0 makes the booking, or the series' open dates, `free`: unpaid
+ * with nothing to pay. Without a price - an older backend - it is not.
  *
  * `null` for an answer that names no booking.
  */
 function positiveOrNull(value) {
   return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+/** Free: unpaid with nothing to pay, by the price of `priced`. */
+function isFreeUnpaid(paid, priced) {
+  return paid !== true && isFreeBooking(priced);
 }
 
 function countOf(value) {
@@ -214,6 +222,7 @@ function seriesOf(group) {
     // The open dates paid for: the refund `amountEur` is theirs.
     paidCount: countOf(group.paidCount),
     amountEur: positiveOrNull(Number(group.amountEur)),
+    free: isFreeUnpaid(group.paid, group),
   };
 }
 
@@ -231,13 +240,14 @@ export function offersSeriesWithdrawal(details) {
 /** The figures the form works with for the scope chosen. */
 export function withdrawalScopeOf(details, scope) {
   if (scope === WITHDRAWAL_SCOPE.SERIES && offersSeriesWithdrawal(details)) {
-    const { paid, amountEur, paidCount } = details.group;
-    return { paid, amountEur, paidCount };
+    const { paid, amountEur, paidCount, free } = details.group;
+    return { paid, amountEur, paidCount, free };
   }
   return {
     paid: details.paid,
     amountEur: details.amountEur,
     paidCount: details.paid ? 1 : 0,
+    free: details.free,
   };
 }
 
@@ -252,6 +262,8 @@ export function readWithdrawalForm(answer) {
     tenantName: typeof answer.tenantName === "string" ? answer.tenantName : "",
     group: seriesOf(answer.group),
     paid: answer.paid === true,
+    // By the answer's booking: the one read for the page carries no price.
+    free: isFreeUnpaid(answer.paid, answer.booking),
     amountEur: positiveOrNull(amountEur),
     withdrawalOffered: answer.withdrawalOffered === true,
     openRequest: withdrawalRequestOf(answer.openRequest),

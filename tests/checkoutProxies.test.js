@@ -16,6 +16,7 @@ vi.stubGlobal("defineEventHandler", (handler) => handler);
 vi.stubGlobal("getRouterParam", (event, name) => event.params[name]);
 vi.stubGlobal("getQuery", (event) => event.query);
 vi.stubGlobal("readBody", async (event) => event.body);
+vi.stubGlobal("getRequestHeader", (event, name) => event.headers[name]);
 vi.stubGlobal("createError", (input) =>
   Object.assign(new Error(input.statusMessage), input),
 );
@@ -34,6 +35,8 @@ const { default: groupCompleteRoute } = await import(
 );
 
 const event = {
+  node: { req: { socket: { remoteAddress: "203.0.113.7" } } },
+  headers: {},
   params: { bookableID: "login-room" },
   query: { tenantID: "tenant-1" },
   body: {

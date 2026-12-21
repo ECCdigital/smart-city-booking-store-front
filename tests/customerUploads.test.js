@@ -1022,12 +1022,16 @@ describe("the link to „Nachweise einreichen“", () => {
 describe("the proofs due before the release on „Buchungsstatus“", () => {
   const field = (id, timing, required) => ({ id, label: id, timing, required });
 
-  it("names only the fields „Vor Freigabe der Buchung“, required ones first", () => {
+  // As the backend sends them in `releaseUploadFields`: only fields „Vor
+  // Freigabe der Buchung“, none while customer uploads are off
+  // (ECCdigital/tickets#1764).
+  const releaseField = (id, required) => ({ id, label: id, required });
+
+  it("names the fields „Vor Freigabe der Buchung“ the backend sends, required ones first", () => {
     const bookable = {
-      uploadFieldDefinitions: [
-        field("checkout", "checkout", true),
-        field("optional", "beforeRelease", false),
-        field("required", "beforeRelease", true),
+      releaseUploadFields: [
+        releaseField("optional", false),
+        releaseField("required", true),
       ],
     };
 
@@ -1040,14 +1044,14 @@ describe("the proofs due before the release on „Buchungsstatus“", () => {
   it.each([
     ["no bookable", null],
     ["no fields", {}],
-    ["an empty list", { uploadFieldDefinitions: [] }],
-    ["null", { uploadFieldDefinitions: null }],
+    ["an empty list", { releaseUploadFields: [] }],
+    ["null", { releaseUploadFields: null }],
     [
-      "only other timings",
+      "only the definitions, as an older backend or one with customer uploads off sends them",
       {
         uploadFieldDefinitions: [
-          field("a", "checkout", true),
-          field("b", "afterConfirmation", true),
+          field("a", "beforeRelease", true),
+          field("b", "checkout", true),
         ],
       },
     ],
@@ -1057,9 +1061,7 @@ describe("the proofs due before the release on „Buchungsstatus“", () => {
 
   const waiting = { id: "B1", statusKey: "status.awaiting_approval" };
   const confirmed = { id: "B2", statusKey: "status.confirmed_without_payment" };
-  const bookable = {
-    uploadFieldDefinitions: [field("f", "beforeRelease", true)],
-  };
+  const bookable = { releaseUploadFields: [releaseField("f", true)] };
 
   it("counts a booking waiting for the release, not one the backend did not find", () => {
     expect(waitsForRelease(waiting)).toBe(true);
@@ -1078,6 +1080,19 @@ describe("the proofs due before the release on „Buchungsstatus“", () => {
       expect(releaseProofsHintOf({ rows: [confirmed], bookable })).toBeNull();
       expect(releaseProofsHintOf({ rows: [waiting], bookable: {} })).toBeNull();
       expect(releaseProofsHintOf()).toBeNull();
+    });
+
+    it("shows nothing where the backend sends no fields before the release (ECCdigital/tickets#1764)", () => {
+      const withoutReleaseFields = {
+        uploadFieldDefinitions: [field("f", "beforeRelease", true)],
+      };
+
+      expect(
+        releaseProofsHintOf({
+          rows: [waiting],
+          bookable: withoutReleaseFields,
+        }),
+      ).toBeNull();
     });
 
     it("shows nothing for a booking the backend did not find", () => {
