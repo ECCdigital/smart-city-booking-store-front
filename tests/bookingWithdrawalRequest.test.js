@@ -158,8 +158,10 @@ describe("readWithdrawalForm", () => {
         paid: true,
         paidCount: 2,
         amountEur: 60,
+        free: false,
       },
       paid: true,
+      free: false,
       amountEur: 30,
       withdrawalOffered: true,
       openRequest: null,
@@ -178,6 +180,7 @@ describe("readWithdrawalForm", () => {
       paid: false,
       paidCount: 0,
       amountEur: null,
+      free: false,
     });
   });
 
@@ -213,6 +216,62 @@ describe("readWithdrawalForm", () => {
         },
       }).booking.bookableTitles,
     ).toEqual(["Sporthalle", "Beamer"]);
+  });
+
+  // A free booking is unpaid too; only its price of 0 tells the two apart
+  // (ECCdigital/tickets#1777).
+  it("knows a booking with a price of 0 as free", () => {
+    const read = readWithdrawalForm({
+      ...answer,
+      booking: { ...answer.booking, priceEur: 0 },
+      paid: false,
+      amountEur: null,
+    });
+    expect(read).toMatchObject({ paid: false, free: true, amountEur: null });
+  });
+
+  it("knows a paid booking and an unpaid one with a price as not free", () => {
+    const paid = readWithdrawalForm({
+      ...answer,
+      booking: { ...answer.booking, priceEur: 30 },
+    });
+    expect(paid).toMatchObject({ paid: true, free: false, amountEur: 30 });
+    const unpaid = readWithdrawalForm({
+      ...answer,
+      booking: { ...answer.booking, priceEur: 30 },
+      paid: false,
+      amountEur: null,
+    });
+    expect(unpaid).toMatchObject({ paid: false, free: false });
+  });
+
+  it("knows a booking without a price as not free, as from an older backend", () => {
+    for (const priceEur of [undefined, null, ""]) {
+      const read = readWithdrawalForm({
+        ...answer,
+        booking: { ...answer.booking, priceEur },
+        paid: false,
+        amountEur: null,
+      });
+      expect(read.free).toBe(false);
+    }
+  });
+
+  it("knows a series whose open dates cost nothing as free", () => {
+    const series = (priceEur) =>
+      readWithdrawalForm({
+        ...answer,
+        group: {
+          ...answer.group,
+          paid: false,
+          paidCount: 0,
+          amountEur: null,
+          priceEur,
+        },
+      }).group.free;
+    expect(series(0)).toBe(true);
+    expect(series(45)).toBe(false);
+    expect(series(undefined)).toBe(false);
   });
 
   it("answers null without a booking", () => {
@@ -321,13 +380,38 @@ describe("withdrawalScopeOf", () => {
       paid: false,
       amountEur: null,
       paidCount: 0,
+      free: false,
     });
     // Of the three open dates two are paid: the 60 € are theirs.
     expect(withdrawalScopeOf(details, WITHDRAWAL_SCOPE.SERIES)).toEqual({
       paid: true,
       amountEur: 60,
       paidCount: 2,
+      free: false,
     });
+  });
+
+  it("takes whether the booking or the series' open dates are free", () => {
+    const free = readWithdrawalForm({
+      booking: { id: "B-1", priceEur: 0 },
+      group: {
+        id: "G-1",
+        bookingCount: 4,
+        withdrawableCount: 3,
+        paid: false,
+        paidCount: 0,
+        priceEur: 0,
+      },
+      paid: false,
+    });
+    expect(withdrawalScopeOf(free, WITHDRAWAL_SCOPE.BOOKING).free).toBe(true);
+    expect(withdrawalScopeOf(free, WITHDRAWAL_SCOPE.SERIES).free).toBe(true);
+    expect(withdrawalScopeOf(details, WITHDRAWAL_SCOPE.BOOKING).free).toBe(
+      false,
+    );
+    expect(withdrawalScopeOf(details, WITHDRAWAL_SCOPE.SERIES).free).toBe(
+      false,
+    );
   });
 });
 

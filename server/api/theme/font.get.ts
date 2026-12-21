@@ -19,7 +19,9 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: "No instance font" });
   }
 
-  if (serveVersionedAsset(event, entry?.etag ?? null)) return null;
+  // The font's URL carries the bare etag: its bytes do not depend on the
+  // render revision (`uploadedFontHref` in `server/utils/themeFont`).
+  if (serveVersionedAsset(event, entry?.etag ?? null, (etag) => etag)) return null;
 
   const loaded = await loadThemeFont(entry);
   if (!loaded?.bytes) {

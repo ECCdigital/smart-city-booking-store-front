@@ -9,7 +9,8 @@ import {
 
 /**
  * A direct link loads its offer independently of the catalog list: the BFF
- * asks the backend for the offer in every tenant that can hold it. The
+ * asks the backend for the offer in the tenants that can hold it, for a
+ * bookable in those of them the backend names (ECCdigital/tickets#1703). The
  * backend decides whether the public reaches it; the detail page shows only
  * what also asks to be listed in the catalog (`isListedInCatalog`), an
  * `unlisted` offer is reached by its checkout alone (ECCdigital/tickets#225).
@@ -186,8 +187,94 @@ describe("resolving a bookable direct link", () => {
     });
   });
 
-  it("finds the bookable in whichever candidate tenant holds it", async () => {
-    const { fetch } = backend({
+  describe("with several candidate tenants", () => {
+    const search = (id: string, tenantIds: string[]) =>
+      `/api/bookables/public/${id}/tenants?tenantIds=${tenantIds.join(",")}`;
+
+    it("asks once for the tenant and loads the bookable there alone", async () => {
+      const listed = { id: "room", tenantId: "c" };
+      const { fetch, asked } = backend({
+        [search("room", ["a", "b", "c"])]: { success: true, tenantIds: ["c"] },
+        "/json/c/bookables/room?channel=catalog": listed,
+        "/api/c/bookables/public/room?populate=true&channel=catalog": {
+          id: "room",
+          tenantId: "c",
+          isListedInCatalog: true,
+        },
+      });
+
+      const hit = await resolveDetail({
+        kind: "bookable",
+        id: "room",
+        tenantIds: ["a", "b", "c"],
+        fetch,
+      });
+
+      expect(hit).toEqual({ tenantId: "c", item: listed });
+      expect(asked).toEqual([
+        search("room", ["a", "b", "c"]),
+        "/json/c/bookables/room?channel=catalog",
+        "/api/c/bookables/public/room?populate=true&channel=catalog",
+      ]);
+    });
+
+    it("answers null after the one question when no tenant delivers it", async () => {
+      const { fetch, asked } = backend({
+        [search("gone", ["a", "b", "c"])]: { success: true, tenantIds: [] },
+      });
+
+      expect(
+        await resolveDetail({
+          kind: "bookable",
+          id: "gone",
+          tenantIds: ["a", "b", "c"],
+          fetch,
+        }),
+      ).toBeNull();
+      expect(asked).toEqual([search("gone", ["a", "b", "c"])]);
+    });
+
+    it("does not show an unlisted bookable the search names", async () => {
+      const { fetch } = backend({
+        [search("room", ["a", "b"])]: { success: true, tenantIds: ["b"] },
+        "/json/b/bookables/room?channel=catalog": { id: "room", tenantId: "b" },
+        "/api/b/bookables/public/room?populate=true&channel=catalog": {
+          id: "room",
+          tenantId: "b",
+          isPublic: true,
+          isListedInCatalog: false,
+        },
+      });
+
+      expect(
+        await resolveDetail({ kind: "bookable", id: "room", tenantIds: ["a", "b"], fetch }),
+      ).toBeNull();
+    });
+
+    it("surfaces a failing search instead of calling the bookable not available", async () => {
+      const asked: string[] = [];
+      const fetch: DetailFetch = async (path) => {
+        asked.push(path);
+        return { data: null, error: { status: 500, message: "Internal Server Error" } };
+      };
+
+      await expect(
+        resolveDetail({ kind: "bookable", id: "room", tenantIds: ["a", "b"], fetch }),
+      ).rejects.toMatchObject({ upstream: { status: 500 } });
+      expect(asked).toEqual([search("room", ["a", "b"])]);
+    });
+
+    it("sends the id and the tenants encoded", async () => {
+      const { fetch, asked } = backend({});
+
+      await resolveDetail({ kind: "bookable", id: "a/b?c", tenantIds: ["t&1", "t2"], fetch });
+
+      expect(asked[0]).toBe("/api/bookables/public/a%2Fb%3Fc/tenants?tenantIds=t%261,t2");
+    });
+  });
+
+  it("asks every candidate tenant of a backend that does not know the search yet", async () => {
+    const { fetch, asked } = backend({
       "/json/b/bookables/room?channel=catalog": { id: "room", tenantId: "b" },
       "/api/b/bookables/public/room?populate=true&channel=catalog": {
         id: "room",
@@ -204,6 +291,13 @@ describe("resolving a bookable direct link", () => {
     });
 
     expect(hit?.tenantId).toBe("b");
+    expect(asked).toEqual([
+      "/api/bookables/public/room/tenants?tenantIds=a,b",
+      "/json/a/bookables/room?channel=catalog",
+      "/api/a/bookables/public/room?populate=true&channel=catalog",
+      "/json/b/bookables/room?channel=catalog",
+      "/api/b/bookables/public/room?populate=true&channel=catalog",
+    ]);
   });
 
   it("answers null when the backend delivers it for no tenant", async () => {
@@ -225,10 +319,14 @@ describe("resolving a bookable direct link", () => {
 
   it("surfaces an infrastructure error instead of calling the bookable not available", async () => {
     // Tenant `a` answers 404 on both routes, the backend fails for tenant `b`.
-    const fetch: DetailFetch = async (path) =>
-      path.includes("/b/")
+    const fetch: DetailFetch = async (path) => {
+      if (path === "/api/bookables/public/court/tenants?tenantIds=a,b") {
+        return { data: { success: true, tenantIds: ["a", "b"] }, error: null };
+      }
+      return path.includes("/b/")
         ? { data: null, error: { status: 502, message: "Backend unreachable" } }
         : { data: null, error: { status: 404, message: "Not Found" } };
+    };
 
     await expect(
       resolveDetail({ kind: "bookable", id: "court", tenantIds: ["a", "b"], fetch }),
@@ -248,6 +346,9 @@ describe("resolving a bookable direct link", () => {
 
   it("still delivers a bookable one tenant holds while another tenant fails", async () => {
     const fetch: DetailFetch = async (path) => {
+      if (path === "/api/bookables/public/court/tenants?tenantIds=a,b") {
+        return { data: { success: true, tenantIds: ["a", "b"] }, error: null };
+      }
       if (path === "/json/a/bookables/court?channel=catalog") {
         return { data: { id: "court", tenantId: "a" }, error: null };
       }

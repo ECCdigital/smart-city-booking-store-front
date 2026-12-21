@@ -16,7 +16,7 @@
           :color="bookingDisabled ? '' : 'primary'"
           :disabled="bookingDisabled"
           :icon="isDirectConnection ? 'i-lucide-shopping-cart' : ''"
-          :label="isDirectConnection ? 'Jetzt buchen' : 'Buchen'"
+          :label="isDirectConnection ? $t('bookableDetail.bookNow') : $t('bookableDetail.book')"
           :style="{
             color: bookingDisabled ? '' : 'var(--ui-primary-contrast)',
           }"

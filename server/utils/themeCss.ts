@@ -1,7 +1,8 @@
 /**
  * Renders the instance's colours as the stylesheet the storefront links in its
  * document head: primary and secondary, the accent if the instance set one,
- * the text colour on each, and the colours of the header bar. The contrast is computed here, on the server, so
+ * the text colour on each, a lightened primary for text in dark mode if
+ * primary is too dark for it, and the colours of the header bar. The contrast is computed here, on the server, so
  * text on a colour is right in the first paint, without JavaScript. With an
  * instance font it also declares the font, its fallbacks and `--font-sans`.
  *
@@ -82,6 +83,28 @@ function linear(channel: number): number {
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 }
 
+/** A colour as its three sRGB channels, 0–255 each. */
+type Rgb = [number, number, number];
+
+/** The colour as its channels, if it is a hex colour. */
+function channelsOf(color: string): Rgb | null {
+  const match = HEX_COLOR.exec(color.trim());
+  if (!match) return null;
+
+  const digits = (match[1] ?? match[2])!;
+  const hex =
+    digits.length === 3
+      ? [...digits].map((digit) => digit + digit).join("")
+      : digits;
+  const rgb = Number.parseInt(hex, 16);
+  return [(rgb >> 16) & 0xff, (rgb >> 8) & 0xff, rgb & 0xff];
+}
+
+/** The relative luminance of sRGB channels, as WCAG 2.x defines it. */
+function luminanceOf([r, g, b]: Rgb): number {
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+}
+
 /**
  * The text colour on a colour: black or white, whichever has the higher
  * contrast ratio by WCAG 2.x (relative luminance L; black wins where
@@ -91,20 +114,49 @@ function linear(channel: number): number {
  * white, as it did before.
  */
 function contrastOf(color: string): string {
-  const match = HEX_COLOR.exec(color.trim());
-  if (!match) return WHITE;
+  const channels = channelsOf(color);
+  if (!channels) return WHITE;
 
-  const digits = (match[1] ?? match[2])!;
-  const hex =
-    digits.length === 3
-      ? [...digits].map((digit) => digit + digit).join("")
-      : digits;
-  const rgb = Number.parseInt(hex, 16);
-  const r = (rgb >> 16) & 0xff;
-  const g = (rgb >> 8) & 0xff;
-  const b = rgb & 0xff;
-  const luminance = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+  const luminance = luminanceOf(channels);
   return (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05) ? BLACK : WHITE;
+}
+
+/**
+ * The lightest ground text in primary stands on in dark mode: slate-800,
+ * Nuxt UI's `bg-elevated`. The page (gray-950), cards and footer (gray-900)
+ * and dialogs (slate-900, `bg-default`) are all darker, so text that reaches
+ * AA on this ground reaches it on each of them.
+ */
+const DARK_GROUND_LUMINANCE = luminanceOf([0x1d, 0x29, 0x3d]);
+
+/** WCAG AA for normal text. */
+const AA = 4.5;
+
+const readsOnDarkGround = (channels: Rgb): boolean =>
+  (luminanceOf(channels) + 0.05) / (DARK_GROUND_LUMINANCE + 0.05) >= AA;
+
+const toHex = (channels: Rgb): string =>
+  `#${channels.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+
+/**
+ * Primary as a text colour in dark mode, where `text-primary` (the text of
+ * every `soft`, `ghost`, `outline` and `link` button) stands on a dark ground.
+ * A primary that reaches AA there needs nothing, and gets nothing; a darker
+ * one is mixed with white in steps of 1 % until it does, so it keeps its hue
+ * and lightens no more than it must. White itself reaches 14.6 : 1, so the
+ * mix always gets there. Only hex colours are computed, as in
+ * {@link contrastOf}; any other value is left alone.
+ */
+function darkTextOf(color: string): string | null {
+  const channels = channelsOf(color);
+  if (!channels || readsOnDarkGround(channels)) return null;
+
+  for (let step = 1; ; step++) {
+    const mixed = channels.map((channel) =>
+      Math.round(channel + ((255 - channel) * step) / 100),
+    ) as Rgb;
+    if (readsOnDarkGround(mixed)) return toHex(mixed);
+  }
 }
 
 /**
@@ -209,8 +261,14 @@ function render(
     ];
   };
 
+  // Only in dark mode, and only for a primary too dark to read there: the
+  // text falls back to `--ui-primary` everywhere else (main.css).
+  const darkText = darkTextOf(colors.primary);
+  const textIn = (mode: keyof typeof NEUTRAL_HEADER): string[] =>
+    mode === "dark" && darkText ? [`  --ui-primary-text: ${darkText};`] : [];
+
   const block = (mode: keyof typeof NEUTRAL_HEADER): string =>
-    [...colorDeclarations, ...headerIn(mode), ...activeTab].join("\n");
+    [...colorDeclarations, ...textIn(mode), ...headerIn(mode), ...activeTab].join("\n");
   return `:root {\n${block("light")}\n}\n.dark {\n${block("dark")}\n}\n`;
 }
 
